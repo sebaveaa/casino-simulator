@@ -81,11 +81,11 @@ export function BetPanel({
   const empty = chips.length === 0;
 
   return (
-    <div className="cr-panel-body">
+    <div className="bj-panel-body">
       <div className="bj-panel-main">
         <div className="bj-bet">
           <div className="bj-bet-head">
-            <span id={betId} className="cr-field-label">
+            <span id={betId} className="bj-sticker">
               Tu apuesta
             </span>
             <output className="bj-bet-total amount" aria-labelledby={betId} aria-live="polite">
@@ -147,11 +147,11 @@ export function BetPanel({
               </button>
             ))}
           </fieldset>
-          <p className="cr-help">Cada ficha suma a tu apuesta: entre 10 y 500 créditos.</p>
+          <p className="bj-help">Cada ficha suma a tu apuesta: entre 10 y 500 créditos.</p>
 
           <button
             type="button"
-            className="button button-large cr-primary"
+            className="button button-large bj-wide"
             disabled={disabled || stake === null}
             onClick={() => stake !== null && onStart(stake)}
           >
@@ -160,25 +160,25 @@ export function BetPanel({
         </div>
       </div>
 
-      <section className="cr-paytable" aria-labelledby={payId}>
-        <h2 id={payId} className="cr-subtitle">
+      <section className="bj-paytable" aria-labelledby={payId}>
+        <h2 id={payId} className="bj-subtitle">
           Así se paga
         </h2>
-        <dl className="cr-paytable-grid">
-          <div className="cr-paytable-item">
+        <dl className="bj-paytable-grid">
+          <div className="bj-paytable-item">
             <dt>Blackjack</dt>
             <dd className="amount">3:2</dd>
           </div>
-          <div className="cr-paytable-item">
+          <div className="bj-paytable-item">
             <dt>Ganar</dt>
             <dd className="amount">1:1</dd>
           </div>
-          <div className="cr-paytable-item">
+          <div className="bj-paytable-item">
             <dt>Empate</dt>
             <dd className="amount">Devuelve</dd>
           </div>
         </dl>
-        <p className="cr-note">
+        <p className="bj-note">
           Gana quien quede más cerca de 21 sin pasarse. La banca pide hasta llegar a 17. Con tus dos
           primeras cartas puedes doblar (recibes una carta más y te plantas) o, si son un par,
           separarlas en dos manos.

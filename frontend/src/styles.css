@@ -1735,10 +1735,6 @@ main {
   padding: 24px 16px;
 }
 
-.wallet h1 {
-  margin: 0;
-}
-
 .wallet-card {
   padding: 20px;
   border: var(--outline);
@@ -1755,6 +1751,26 @@ main {
 .wallet-balance {
   margin: 0;
   font-size: 1.5rem;
+}
+
+/* The balance card is the lobby's credits bubble laid flat: sun, an uppercase tracked label and
+   the amount large in Space Mono. */
+.wallet-card-balance {
+  background: var(--sun);
+}
+
+.wallet-card-balance h2 {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Smaller on a phone, and a long amount breaks before it overflows the card. */
+.wallet-card-balance .amount {
+  font-size: clamp(1.75rem, 8vw, 2.5rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .wallet-row {
@@ -1843,10 +1859,6 @@ main {
   padding: 24px 16px;
 }
 
-.auth h1 {
-  margin: 0;
-}
-
 .auth-card {
   display: flex;
   flex-direction: column;
@@ -1884,6 +1896,86 @@ main {
   white-space: nowrap;
 }
 
+/* Page head of the game, wallet and account screens: the lobby's title, heavy and tight with a
+   sun underline, in one row with a kind pill, a floating sun sticker and the page's extras. */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.page-head-kind {
+  padding: 2px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.page-head-sticker {
+  padding: 4px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.95rem;
+  font-weight: 800;
+  transform: rotate(-3deg);
+  animation: sticker-float 3.2s ease-in-out infinite;
+}
+
+.page-head-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* A balance in the head: a chalk pill, the amount in Space Mono. Like the stickers, it may wrap
+   rather than push a phone's page sideways. */
+.page-head-balance {
+  margin: 0;
+  padding: 4px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  box-shadow: var(--shadow-sm);
+  font-weight: 700;
+}
+
+/* The not-found page is the lobby's hero, with some air above it. */
+.not-found {
+  padding-top: 32px;
+}
+
+/* The lobby's entrance: blocks rise into place one after another; --i comes from the markup. */
+.rise-in {
+  animation: card-in 480ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-head-sticker,
+  .rise-in {
+    animation: none;
+  }
+
+  .page-head-sticker {
+    transform: none;
+  }
+}
+
 /* Roulette page: wheel and summary on the left, felt and controls on the right. */
 .roulette {
   --pocket-red: #d62839;
@@ -1898,23 +1990,6 @@ main {
   flex-direction: column;
   gap: 10px;
   padding: 0 0 16px;
-}
-
-.roulette-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 24px;
-  min-height: 40px;
-}
-
-.roulette-head h1,
-.roulette-balance {
-  margin: 0;
-}
-
-.roulette-head h1 {
-  font-size: 1.6rem;
 }
 
 .roulette-main {
@@ -1954,10 +2029,12 @@ main {
   white-space: nowrap;
 }
 
-/* Wheel: as large as the viewport allows, so the page fits 1440x900 without scrolling. */
+/* Wheel: as large as the viewport allows, so the page fits 1440x900 without scrolling. The 600px
+   are the rest of the page above and below it: the site header, the back link and the page head,
+   the history, the result and the summary. */
 .roulette-wheel-wrap {
   align-self: center;
-  width: min(100%, 380px, calc(100vh - 540px));
+  width: min(100%, 380px, calc(100vh - 600px));
   min-width: 220px;
 }
 
@@ -3923,8 +4000,8 @@ main {
 }
 
 /* Blackjack: a patterned green felt with the dealer on top and the player below; the panel
-   reuses the Cruza la Calle panel classes. The felt greens #1f7a4d, #17633e and the legend's
-   #3d9a6a are the only colors outside the tokens. */
+   beside it has its own rules, not the Cruza la Calle ones. The felt greens #1f7a4d, #17633e
+   and the legend's #3d9a6a are the only colors outside the tokens. */
 .blackjack {
   --back-base: var(--tomato);
   --back-pattern: repeating-linear-gradient(45deg, var(--sun) 0 6px, var(--tomato) 6px 12px);
@@ -3934,12 +4011,181 @@ main {
   gap: 24px;
 }
 
-/* The sound toggle: a speaker drawn like the rest of the icons, in a round chip. */
+/* The felt takes the room; the panel wraps below it once the row is too narrow for both. */
+.bj-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.bj-stage {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+/* The panel is a lobby card: chalk, ink outline, the large shadow. */
+.bj-panel {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  background: var(--chalk);
+  box-shadow: var(--shadow-lg);
+  container-type: inline-size;
+}
+
+.bj-panel p {
+  margin: 0;
+}
+
+.bj-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Each state of the panel opens with a tilted sticker, like the lobby's "Destacado del día": sun,
+   or after a round the result's tone (tomato for a loss, lilac for an even round). */
+.bj-sticker {
+  align-self: flex-start;
+  padding: 4px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  font-size: 0.9rem;
+  font-weight: 800;
+  transform: rotate(-2deg);
+}
+
+.bj-sticker.is-lost {
+  background: var(--tomato);
+}
+
+.bj-sticker.is-even {
+  background: var(--lilac);
+}
+
+.bj-help,
+.bj-note {
+  color: var(--muted);
+}
+
+.bj-wide {
+  justify-content: center;
+  width: 100%;
+  padding: 0 12px;
+  text-align: center;
+}
+
+.bj-sun {
+  background: var(--sun);
+}
+
+.bj-panel .button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
+/* The hand's total once dealt, and the stake on it. */
+.bj-big-total {
+  font-size: 3.25rem;
+  line-height: 1;
+}
+
+.bj-stake {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+  font-weight: 700;
+}
+
+.bj-stake strong {
+  white-space: nowrap;
+}
+
+/* How hands pay: the three boxes wrap when the panel is narrow, so "Devuelve" fits. */
+.bj-subtitle {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.bj-paytable-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.bj-paytable-item {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+}
+
+.bj-paytable-item dd {
+  margin: 0;
+}
+
+/* "Tus últimas manos" under the felt: gains on sun, losses on tomato, even rounds plain. */
+.bj-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.bj-history-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.bj-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bj-history-pill {
+  padding: 2px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+}
+
+.bj-history-pill.is-win {
+  background: var(--sun);
+  font-family: var(--font-amount);
+}
+
+.bj-history-pill.is-lost {
+  background: var(--tomato);
+}
+
+/* The sound toggle: a speaker drawn like the rest of the icons, in a round chip that lifts and
+   presses like the lobby's buttons. */
 .bj-sound {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: var(--outline);
   border-radius: var(--radius-pill);
@@ -3953,7 +4199,12 @@ main {
 }
 
 .bj-sound[aria-pressed="false"] {
-  background: var(--lilac);
+  background: var(--chalk);
+}
+
+.bj-sound:hover {
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translate(-1px, -1px);
 }
 
 .bj-sound:active {
@@ -4220,14 +4471,18 @@ main {
   cursor: pointer;
   transition:
     background 120ms ease,
-    transform 120ms ease;
+    transform 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .bj-wager:hover:not(:disabled) {
   background: var(--sun);
+  box-shadow: 2px 2px 0 var(--ink);
+  transform: translate(-1px, -1px);
 }
 
 .bj-wager:active:not(:disabled) {
+  box-shadow: none;
   transform: translate(1px, 1px);
 }
 
@@ -4261,7 +4516,8 @@ main {
 
 .bj-bet-head {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
@@ -4312,6 +4568,8 @@ main {
 
 .bj-bet-tool:hover:not(:disabled) {
   background: var(--sun);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
 }
 
 .bj-bet-tool:active:not(:disabled) {
@@ -4342,15 +4600,18 @@ main {
   border: 0;
   background: none;
   cursor: pointer;
-  transition: transform 120ms ease;
+  transition: transform 220ms var(--ease-spring);
 }
 
+/* Like the lobby's game circles, a chip lifts and tilts under the pointer and a press pushes it
+   down. */
 .bj-chip-button:hover:not(:disabled) {
-  transform: translateY(-3px);
+  transform: translate(-2px, -4px) rotate(-8deg);
 }
 
 .bj-chip-button:active:not(:disabled) {
-  transform: translateY(1px) scale(0.96);
+  transform: translate(1px, 1px) scale(0.96);
+  transition-duration: 90ms;
 }
 
 .bj-chip-button:disabled {
@@ -4536,6 +4797,8 @@ button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-chil
 
 .bj-shoe:hover:not(:disabled) {
   background: var(--sun);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
 }
 
 .bj-shoe:active:not(:disabled) {
@@ -4850,11 +5113,7 @@ button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-chil
 /* The panel's own layout. On a narrow panel everything stacks; once the panel is wide (below the
    felt on a tablet or a small laptop) the bet's felt patch, or the hand's total once dealt,
    keeps a small width on the left and the buttons sit beside it, so neither stretches across
-   the page. */
-.blackjack .cr-panel {
-  container-type: inline-size;
-}
-
+   the page. `.bj-panel` is the container. */
 .bj-panel-main,
 .bj-panel-controls,
 .bj-result-panel-actions {
@@ -4902,14 +5161,9 @@ button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-chil
     flex: 1;
   }
 
-  .blackjack .cr-paytable {
+  .bj-paytable {
     max-width: 704px;
   }
-}
-
-/* How hands pay: the three boxes wrap when the panel is narrow, so "Devuelve" fits. */
-.blackjack .cr-paytable-grid {
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
 }
 
 /* The result pops up over the felt once the last card has landed. */
@@ -5098,8 +5352,26 @@ button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-chil
   }
 
   .bj-card-inner,
-  .bj-shoe-fill {
+  .bj-shoe-fill,
+  .bj-sound,
+  .bj-wager,
+  .bj-bet-tool,
+  .bj-shoe,
+  .bj-chip-button,
+  .bj-deck {
     transition: none;
+  }
+
+  /* No lifts, presses or tilts: the colors still answer the pointer. */
+  .bj-sound:is(:hover, :active),
+  .bj-wager:is(:hover, :active):not(:disabled),
+  .bj-bet-tool:is(:hover, :active):not(:disabled),
+  .bj-shoe:is(:hover, :active):not(:disabled),
+  .bj-chip-button:is(:hover, :active):not(:disabled),
+  .bj-deck:hover:not(:disabled),
+  .bj-sticker,
+  .bj-result-title {
+    transform: none;
   }
 }
 
@@ -5113,26 +5385,10 @@ button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-chil
   padding: 0 0 16px;
 }
 
-.races-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 24px;
-  min-height: 40px;
-}
-
-.races-head h1,
-.races-balance {
-  margin: 0;
-}
-
-.races-head h1 {
-  font-size: 1.6rem;
-}
-
-/* Discreet: a small pill that only shows while the live stream reconnects. */
+/* Discreet: a small pill at the end of the page head that only shows while the live stream
+   reconnects. */
 .races-connection {
-  margin: 0 0 0 auto;
+  margin: 0;
   font-size: 0.85rem;
   font-weight: 700;
 }

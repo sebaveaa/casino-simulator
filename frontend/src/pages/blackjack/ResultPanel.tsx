@@ -2,8 +2,9 @@ import type { BlackjackSettledHand } from "@casino/shared";
 import { credits, roundSummary } from "./format";
 
 /**
- * The panel after a round: the result itself pops up over the felt; here "Repetir apuesta" deals
- * again with the same stake, and "Cambiar apuesta" goes back to the chips.
+ * The panel after a round: the result itself pops up over the felt; here a sticker in the
+ * result's tone recalls it, "Repetir apuesta" deals again with the same stake, and
+ * "Cambiar apuesta" goes back to the chips.
  */
 export function ResultPanel({
   hand,
@@ -19,13 +20,14 @@ export function ResultPanel({
   onChangeBet: () => void;
   disabled: boolean;
 }) {
+  const { title, tone } = roundSummary(hand);
   return (
-    <div className="cr-panel-body">
-      <p className="cr-progress">Mano terminada · {roundSummary(hand).title}</p>
+    <div className="bj-panel-body">
+      <p className={`bj-sticker is-${tone}`}>Mano terminada · {title}</p>
       <div className="bj-result-panel-actions">
         <button
           type="button"
-          className="button button-large cr-primary"
+          className="button button-large bj-wide"
           disabled={disabled || !canRepeat}
           onClick={onRepeat}
         >
@@ -33,7 +35,7 @@ export function ResultPanel({
         </button>
         <button
           type="button"
-          className="button button-large cr-cashout"
+          className="button button-large bj-wide bj-sun"
           disabled={disabled}
           onClick={onChangeBet}
         >

@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation } from "react-router";
 import { ApiError, useApi } from "../api";
 import { redirectTarget } from "../app/RequireSession";
 import { useSession, useSessionStore } from "../session";
+import { PageHead } from "./PageHead";
 
 type Mode = "login" | "register";
 
@@ -114,8 +115,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <div className="auth">
-      <h1>{copy.title}</h1>
-      <form className="auth-card" onSubmit={submit} noValidate>
+      <PageHead
+        title={<span className="underline">{copy.title}</span>}
+        sticker="Créditos ficticios · cero dinero real"
+      />
+      <form className="auth-card rise-in" onSubmit={submit} noValidate>
         <label htmlFor="auth-email">Correo electrónico</label>
         <input
           id="auth-email"

@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   type FocusEvent,
   type FormEvent,
   useCallback,
@@ -10,6 +11,7 @@ import {
 import { ApiError, useApi } from "../api";
 import { newUuid } from "../api/uuid";
 import { BALANCE_LOADING, useApplyBalance, useBalance, useRefreshBalance } from "../app/useBalance";
+import { BackLink, PageHead } from "./PageHead";
 import { animalName } from "./races/animals";
 import { BetPanel } from "./races/BetPanel";
 import { Countdown } from "./races/Countdown";
@@ -267,9 +269,18 @@ export function RacesPage() {
       }}
       onBlurCapture={onBlurCapture}
     >
-      <header className="races-head">
-        <h1>Carreras de animales</h1>
-        <p className="races-balance">
+      <BackLink to="/">Volver al inicio</BackLink>
+
+      <PageHead
+        title={
+          <>
+            Carreras de <span className="underline">animales</span>
+          </>
+        }
+        kind="Rondas en vivo"
+        sticker="Paga 4,5x"
+      >
+        <p className="page-head-balance">
           Saldo:{" "}
           <strong className="amount" data-loading={balanceText === BALANCE_LOADING || undefined}>
             {balanceText}
@@ -279,10 +290,10 @@ export function RacesPage() {
         <p className="races-connection" role="status">
           {reconnecting ? "Reconectando…" : ""}
         </p>
-      </header>
+      </PageHead>
 
       <div className="races-main">
-        <section className="races-stage" aria-label="Carrera">
+        <section className="races-stage rise-in" aria-label="Carrera">
           <div
             ref={statusRef}
             tabIndex={-1}
@@ -318,7 +329,11 @@ export function RacesPage() {
           />
         </section>
 
-        <section className="races-side" aria-label="Su apuesta">
+        <section
+          className="races-side rise-in"
+          style={{ "--i": 1 } as CSSProperties}
+          aria-label="Su apuesta"
+        >
           {myBet && (
             <p className="races-bet-summary">
               Apuesta registrada: {animalName(myBet.animal)}, {creditsText(myBet.stake)}

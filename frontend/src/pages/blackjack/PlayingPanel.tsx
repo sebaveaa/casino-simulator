@@ -32,16 +32,16 @@ export function PlayingPanel({
   const stake = credits(hand.stake);
   const hint = wagerHint(hand, canAffordStake);
   return (
-    <div className="cr-panel-body">
+    <div className="bj-panel-body">
       <div className="bj-panel-main">
         <div className="bj-score">
-          <p className="cr-progress">
+          <p className="bj-sticker">
             {split
               ? `Tu turno · Mano ${hand.activeHand + 1} de ${hand.playerHands.length}`
               : "Tu turno"}
           </p>
-          <p className="cr-big-mult amount">{active ? totalLabel(active.total) : "…"}</p>
-          <div className="cr-prize">
+          <p className="bj-big-total amount">{active ? totalLabel(active.total) : "…"}</p>
+          <div className="bj-stake">
             <span>{split ? "Apuesta por mano" : "Apuesta"}</span>
             <strong className="amount">{stake} créditos</strong>
           </div>
@@ -50,7 +50,7 @@ export function PlayingPanel({
           <div className="bj-actions">
             <button
               type="button"
-              className="button button-large cr-primary"
+              className="button button-large bj-wide"
               disabled={disabled}
               onClick={() => onAction("hit")}
             >
@@ -58,7 +58,7 @@ export function PlayingPanel({
             </button>
             <button
               type="button"
-              className="button button-large cr-cashout"
+              className="button button-large bj-wide bj-sun"
               disabled={disabled}
               onClick={() => onAction("stand")}
             >
