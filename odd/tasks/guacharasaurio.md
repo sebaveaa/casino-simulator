@@ -49,7 +49,7 @@ TDD: off (no project or session setting turns it on); ordinary functional checks
 - [x] T2 Rename: "Dino Crash" becomes "Guacharasaurio" on the hub card and the crash page, the card
   description no longer says "dino", tests assert the new name and that "Dino" never shows. Route:
   inline.
-- [ ] T3 Docs: `README.md` §1, §4.6 and §5.2 use the new name, and §4.6 notes that `dino-crash` is
+- [x] T3 Docs: `README.md` §1, §4.6 and §5.2 use the new name, and §4.6 notes that `dino-crash` is
   the internal id. `docs/` has no mention of the game. Route: inline.
 - [ ] T4 Close-out: lint, typecheck and frontend tests. Route: inline.
 
@@ -111,3 +111,10 @@ npm test -w frontend
   - Left as they are, being ids or data: `dino-crash` in the route, API calls, `MiniGameId`, the
     mock, `backend/` and `shared/`. `backend/` and `shared/` hold no display label for the game.
   - Checks: Biome clean, crash and hub tests 48/48.
+- T3 done.
+  - `README.md`: the §1 scope table, the §4.6 heading and the §5.2 note say "Guacharasaurio"; §4.6
+    now says the game is `dino-crash` in the code (next to `aviator` for Despegue), that neither id
+    reaches the interface, and that the character mixes a guacharaca with a dinosaur.
+  - `docs/` (the races design and plan) never mentions the game; no anchor links pointed at the old
+    §4.6 heading.
+  - Check: `rg -i dino README.md docs` finds only the `dino-crash` id.
