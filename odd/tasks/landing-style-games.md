@@ -1,0 +1,81 @@
+# landing-style-games
+
+Issue: none yet; requested directly by the user (open one before the PR, AGENTS.md workflow step 1).
+Branch: `feat/landing-style-games`, from `origin/integration/todo` at 311ee98 (`main` + Blackjack + the two Crash games).
+Status: in progress
+
+## Objective
+
+Give Blackjack, and then the other non-mini-game screens, the same visual style as the landing (the lobby at `/`). Frontend only: the server still decides every outcome and balance (README §2.2, §4.2).
+
+## Why
+
+The lobby and the mini games hub speak one visual language (Arcade identity with the Candy Box layout, #21 and #43). The game screens grew their own headers: Blackjack borrows the Cruza la Calle title row and panel classes, Roulette and Races show a small plain title with no way back to the lobby, and the wallet, account and not-found screens use bare headings.
+
+## Scope
+
+In scope: `BlackjackPage` and `pages/blackjack/*`, `RoulettePage` and `pages/roulette/*` (markup only), `RacesPage` and `pages/races/*` (markup only), `WalletPage`, `AuthForm`, `NotFoundPage`, a new shared `PageHead`, their tests, and only their sections of `frontend/src/styles.css`.
+
+Out of scope, owned by a parallel branch: the mini games hub (`MiniGamesPage.tsx`, `pages/mini-games/*`), Cruza la Calle (`ChickenRoadPage.tsx`, `pages/chicken-road/*`), the Crash games (`pages/crash/*`, `crash.css`) and their sections of `styles.css`. Also out: `:root` tokens and the shared primitives (`.button`, `.hero`, `.back-link`, ...) keep their rules, so the landing renders as before; `backend/`, `shared/`, API clients and mocks, and the behavior of the game state hooks.
+
+## Landing traits applied
+
+Read from `LobbyPage.tsx`, `Shell.tsx` and the lobby and shared sections of `styles.css`:
+
+1. **Palette.** Lilac ground, ink text and outlines, tomato for the primary action, sun for highlights and credits, chalk for cards, muted for secondary text; nothing new outside the tokens.
+2. **Ink outlines and hard shadows.** `--outline` (3px ink) on every card, pill and button; offset shadows with no blur (`--shadow-sm/md/lg`); radii 12/18/22 px and full pills.
+3. **Title.** Heavy (800) and tight (-0.04em) with a sun underline (`.underline`) on the word that matters.
+4. **Stickers.** Pills with an ink outline and a small shadow, tilted a few degrees; the hero's floats gently (`sticker-float`); `.pick-sticker` heads a card.
+5. **Cards.** Chalk, 3px outline, `--radius-lg`, `--shadow-lg`, like `.pick`.
+6. **Credits.** The amount in Space Mono; the credits bubble is sun with an uppercase, tracked label.
+7. **Buttons and press motion.** `.button` (tomato, chalk for secondary): a hover lifts it up-left and grows the shadow, a press pushes it into the shadow. Round things lift and tilt on hover (`.game-circle`).
+8. **Back link.** `.back-link` with the chevron, "Volver al inicio" from a top-level screen.
+9. **Entrance.** Blocks rise into place one after another (`card-in`, 90 ms apart).
+10. **Reduced motion.** Floating, tilts, lifts and entrances stop under `prefers-reduced-motion`; layouts hold at phone width.
+
+## Design decisions
+
+- One shared `PageHead` (title, kind pill, floating sun sticker, the page's extras at the end of the row) and `BackLink` for every game, wallet and account screen, styled in a new `.page-head` section of `styles.css`. It follows the row the game screens already use (title, kind, top-payout sticker, balance), so it reads the same next to Cruza la Calle and the Crash games.
+- Blackjack stops borrowing the Cruza la Calle classes (`cr-*`) for its layout, panel, pay table and history: they move to `bj-*` rules in the Blackjack section, so the parallel rework of Cruza la Calle cannot restyle Blackjack. It still renders the `FairnessBlock` component of `pages/chicken-road/`, which keeps its `cr-fair` styles.
+- The felt and the cards stay a card table (greens, card faces, chips); the chrome around them takes the landing's language.
+- The not-found page reuses the lobby's `.hero` as is.
+
+## Tasks
+
+- [x] T1 `PageHead` and `BackLink` with their styles, the `rise-in` entrance utility, and tests.
+  Route: inline (parent delegated the whole branch to this writer).
+- [ ] T2 Blackjack: back link and `PageHead`; layout, panel, pay table and history on their own `bj-*` rules instead of `cr-*`; the history test filter follows the new class.
+  Route: inline, same writer.
+- [ ] T3 Blackjack dressing: sticker heads on the panel states, the landing's hover and press on chips, wager buttons, bet tools, Mazos and the sound toggle, the entrance, and reduced motion for all of it.
+  Route: inline, same writer.
+- [ ] T4 Roulette and Races: back link and `PageHead` with kind, sticker and balance; the wheel's fit at 1440x900 accounts for the taller head; fairness summaries as 44 px targets; the entrance.
+  Route: inline, same writer.
+- [ ] T5 Wallet, sign-in and sign-up, not found: `PageHead`, a sun balance card in the credits bubble's manner, the entrance, and the not-found page on the lobby's hero.
+  Route: inline, same writer.
+
+## Acceptance criteria
+
+- Blackjack's back link, head, panel, buttons, chips, result dialog, history, sound toggle and shoe meter use the landing traits above; the felt still reads as a card table.
+- Roulette, Races, Wallet, sign-in, sign-up and not found either use the traits or are listed below as already on style.
+- No `:root` token or shared primitive changes; the mini games hub, Cruza la Calle and Crash files and sections are untouched.
+- Accessible names and roles the tests rely on are kept; no horizontal scroll at 360 px; motion stops under `prefers-reduced-motion`.
+- `npm run lint`, `npm run typecheck` and `npm test -w frontend` pass.
+
+## Checks
+
+- `npm run lint`
+- `npm run typecheck`
+- `npm test -w frontend`
+
+## TDD
+
+Mode: off. Source: carried from the user's choice on earlier tickets (`8-review-fixes.md`). Runner: Vitest. Ordinary functional checks run per task.
+
+## Progress
+
+- Planned: T1-T5.
+- T1: `PageHead` and `BackLink` in `pages/PageHead.tsx`, the `.page-head` section and the `rise-in` utility before the Roulette section of `styles.css`. Checks: PageHead tests pass (4); Biome clean on the touched files.
+
+## Next step
+
+T2.
