@@ -5,7 +5,7 @@ import {
   totalStake,
   validateSpin,
 } from "@casino/shared";
-import { useRef, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 import { ApiError, useApi } from "../api";
 import { newUuid } from "../api/uuid";
 import {
@@ -16,6 +16,7 @@ import {
   useRefreshBalance,
 } from "../app/useBalance";
 import { betErrorMessage } from "./betErrorMessage";
+import { BackLink, PageHead } from "./PageHead";
 import {
   betsFromResponse,
   type Chip,
@@ -149,19 +150,24 @@ export function RoulettePage() {
 
   return (
     <div className="roulette">
-      <header className="roulette-head">
-        <h1>Ruleta</h1>
-        <p className="roulette-balance">
+      <BackLink to="/">Volver al inicio</BackLink>
+
+      <PageHead
+        title={<span className="underline">Ruleta</span>}
+        kind="Número, color o docena"
+        sticker="Hasta x36"
+      >
+        <p className="page-head-balance">
           Saldo:{" "}
           <strong className="amount" data-loading={balanceText === BALANCE_LOADING || undefined}>
             {balanceText}
           </strong>{" "}
           créditos
         </p>
-      </header>
+      </PageHead>
 
       <div className="roulette-main">
-        <section className="roulette-left" aria-label="Rueda y resumen">
+        <section className="roulette-left rise-in" aria-label="Rueda y resumen">
           <div className="roulette-wheel-wrap">
             <RouletteWheel
               target={round ? round.response.result.number : null}
@@ -198,7 +204,11 @@ export function RoulettePage() {
           {revealed && <FairnessDetails fairness={round.response.fairness} />}
         </section>
 
-        <section className="roulette-right" aria-label="Mesa">
+        <section
+          className="roulette-right rise-in"
+          style={{ "--i": 1 } as CSSProperties}
+          aria-label="Mesa"
+        >
           <RouletteTable
             stacks={tableBets}
             outcome={revealed ? round.response.result.number : null}

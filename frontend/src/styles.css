@@ -1391,23 +1391,6 @@ main {
   padding: 0 0 16px;
 }
 
-.roulette-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 24px;
-  min-height: 40px;
-}
-
-.roulette-head h1,
-.roulette-balance {
-  margin: 0;
-}
-
-.roulette-head h1 {
-  font-size: 1.6rem;
-}
-
 .roulette-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1445,10 +1428,12 @@ main {
   white-space: nowrap;
 }
 
-/* Wheel: as large as the viewport allows, so the page fits 1440x900 without scrolling. */
+/* Wheel: as large as the viewport allows, so the page fits 1440x900 without scrolling. The 600px
+   are the rest of the page above and below it: the site header, the back link and the page head,
+   the history, the result and the summary. */
 .roulette-wheel-wrap {
   align-self: center;
-  width: min(100%, 380px, calc(100vh - 540px));
+  width: min(100%, 380px, calc(100vh - 600px));
   min-width: 220px;
 }
 
@@ -4063,26 +4048,10 @@ button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-chil
   padding: 0 0 16px;
 }
 
-.races-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 24px;
-  min-height: 40px;
-}
-
-.races-head h1,
-.races-balance {
-  margin: 0;
-}
-
-.races-head h1 {
-  font-size: 1.6rem;
-}
-
-/* Discreet: a small pill that only shows while the live stream reconnects. */
+/* Discreet: a small pill at the end of the page head that only shows while the live stream
+   reconnects. */
 .races-connection {
-  margin: 0 0 0 auto;
+  margin: 0;
   font-size: 0.85rem;
   font-weight: 700;
 }
