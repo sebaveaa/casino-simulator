@@ -104,9 +104,9 @@ export function DinoStage({ phase, hundredths }: CrashStageProps) {
               <path d="M6 62h-26M2 78h-34M8 94h-20" />
             </g>
             <g className="crash-dust">
-              <circle cx="74" cy="98" r="5" />
-              <circle cx="92" cy="99" r="4" />
-              <circle cx="66" cy="96" r="3" />
+              <circle className="crash-dust-puff" cx="74" cy="98" r="5" />
+              <circle className="crash-dust-puff" cx="92" cy="99" r="4" />
+              <circle className="crash-dust-puff" cx="66" cy="96" r="3" />
             </g>
             <DinoFigure />
           </g>

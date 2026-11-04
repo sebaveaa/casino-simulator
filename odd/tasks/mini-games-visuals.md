@@ -66,7 +66,7 @@ TDD: off (no project or session setting turns it on); ordinary functional checks
 - [x] T5 Dino Crash stage: sky and parallax hills, a scrolling ground, the existing dino figure
   (isolated, not redrawn) running and advancing with the multiplier, the meteor strike and the
   safe finish. Route: inline.
-- [ ] T6 Despegue stage: night sky with stars and grid, the flight curve drawn up to the live
+- [x] T6 Despegue stage: night sky with stars and grid, the flight curve drawn up to the live
   multiplier with the plane at its tip, the fly-away and the cloud finish. Route: inline.
 - [ ] T7 Close-out: lint, typecheck and frontend tests. Route: inline.
 
@@ -179,3 +179,19 @@ npm test -w frontend
     `DinoStage` tests (the runner advances, the pace rises, the figure stays its own group; the flag
     only on a cap).
   - Checks: Biome clean, `tsc` clean, crash and hub tests 42/42, the new tests 8/8.
+- T6 done.
+  - `PlaneStage` (now 320×180): a night sky fading to tomato at the horizon, a faint grid, twinkling
+    stars, clouds that drift while it flies, and a dashed runway with blinking lights.
+  - The flight curve is drawn whole and revealed up to the live multiplier with a dash offset
+    (`pathLength` 1, offset from the curve's own arc length); the plane sits on its tip, turned to
+    its heading, with a faint area under the curve. A short linear transition on both turns the
+    steps between two multiplier values into a smooth climb.
+  - Waiting: the plane rumbles on the runway. Impact ("¡Se fue volando!"): it flies off along its
+    heading and fades out, leaving streaks. Cap: a cloud swells at the tip over a sun glow and the
+    plane climbs into it.
+  - The plane drawing is the existing one, now outlined in ink; the background clouds use their own
+    class, so `.crash-cloud` still means the cap cloud only.
+  - Reduced motion: no transitions or loops; after an impact the plane shows faded at the tip.
+  - Test: the plane starts on the runway with no curve drawn, climbs right and up with the
+    multiplier, and the whole curve is drawn at the cap.
+  - Checks: Biome clean, `tsc` clean, crash tests 38/38.

@@ -935,21 +935,21 @@
   stroke-width: 2;
 }
 
-.crash-dust circle {
+.crash-dust-puff {
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.crash-scene-dino[data-phase="flying"] .crash-dust circle {
+.crash-scene-dino[data-phase="flying"] .crash-dust-puff {
   animation: crash-dust 0.6s ease-out infinite;
 }
 
-.crash-scene-dino[data-phase="flying"] .crash-dust circle:nth-child(2) {
+.crash-scene-dino[data-phase="flying"] .crash-dust-puff:nth-child(2) {
   animation-delay: -0.2s;
 }
 
-.crash-scene-dino[data-phase="flying"] .crash-dust circle:nth-child(3) {
+.crash-scene-dino[data-phase="flying"] .crash-dust-puff:nth-child(3) {
   animation-delay: -0.4s;
 }
 
@@ -1092,46 +1092,207 @@
   }
 }
 
-/* Despegue scene: ink sky, tomato curve, sun plane. */
+/* Despegue: a night sky with a faint grid, twinkling stars and clouds that drift while it flies;
+   the cap lights a sun glow in the corner the plane reaches. */
 .crash-scene-plane {
-  background: var(--ink);
+  background: linear-gradient(
+    180deg,
+    var(--ink) 55%,
+    color-mix(in srgb, var(--ink) 78%, var(--tomato))
+  );
 }
+
+.crash-scene-plane[data-phase="cap"] {
+  background:
+    radial-gradient(
+      circle at 86% 22%,
+      color-mix(in srgb, var(--sun) 45%, transparent),
+      transparent 40%
+    ),
+    linear-gradient(180deg, var(--ink) 55%, color-mix(in srgb, var(--ink) 78%, var(--tomato)));
+}
+
+.crash-grid {
+  fill: none;
+  stroke: color-mix(in srgb, var(--chalk) 9%, transparent);
+}
+
+.crash-stars {
+  fill: var(--chalk);
+}
+
+.crash-star {
+  animation: crash-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes crash-twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.crash-sky-clouds {
+  fill: color-mix(in srgb, var(--chalk) 14%, transparent);
+  animation: crash-slide-clouds 16s linear infinite paused;
+}
+
+.crash-scene-plane[data-phase="flying"] .crash-sky-clouds {
+  animation-play-state: running;
+}
+
+@keyframes crash-slide-clouds {
+  to {
+    transform: translateX(-420px);
+  }
+}
+
+.crash-runway {
+  fill: none;
+  stroke: color-mix(in srgb, var(--chalk) 55%, transparent);
+  stroke-dasharray: 10 10;
+}
+
+.crash-runway-lights {
+  fill: var(--sun);
+}
+
+.crash-light {
+  animation: crash-blink 1s steps(2) infinite;
+}
+
+.crash-light:nth-child(even) {
+  animation-delay: -0.5s;
+}
+
+@keyframes crash-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* The curve is drawn whole and revealed up to the live multiplier (PlaneStage sets the offset);
+   the plane follows its tip. Both move with the same short transition, so the steps between two
+   values of the multiplier read as a smooth climb. */
+.crash-area {
+  fill: color-mix(in srgb, var(--tomato) 20%, transparent);
+}
+
 .crash-curve {
   stroke: var(--tomato);
-  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  transition: stroke-dashoffset 200ms linear;
 }
-.crash-plane {
-  fill: var(--sun);
+
+.crash-plane-pos {
+  transition: transform 200ms linear;
+}
+
+.crash-plane-bob {
   transform-box: fill-box;
   transform-origin: center;
-  transform: translate(8px, 84px) rotate(-12deg);
 }
+
+.crash-plane {
+  fill: var(--sun);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
 .crash-plane-tail {
   fill: var(--sun);
 }
+
 .crash-plane-wing {
   fill: var(--chalk);
 }
+
 .crash-plane-window {
   fill: var(--ink);
 }
-.crash-cloud {
-  fill: var(--chalk);
+
+/* Before takeoff the engines rumble; in flight the plane rides the air. */
+.crash-scene-plane[data-phase="waiting"] .crash-plane-bob {
+  animation: crash-rumble 0.24s linear infinite;
 }
-.crash-scene-plane[data-phase="flying"] .crash-plane {
-  animation: crash-climb 1.4s var(--ease-spring) forwards;
+
+.crash-scene-plane[data-phase="flying"] .crash-plane-bob {
+  animation: crash-hover 0.8s ease-in-out infinite;
 }
-@keyframes crash-climb {
+
+@keyframes crash-rumble {
+  50% {
+    transform: translateY(0.6px);
+  }
+}
+
+@keyframes crash-hover {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+/* Impact: the plane flies off along its heading and out of the frame, leaving streaks behind. */
+.crash-scene-plane[data-phase="impact"] .crash-plane-bob {
+  animation: crash-fly-away 900ms ease-in forwards;
+}
+
+@keyframes crash-fly-away {
+  to {
+    opacity: 0;
+    transform: translate(160px, -30px) scale(0.6);
+  }
+}
+
+.crash-whoosh {
+  fill: none;
+  stroke: var(--chalk);
+  animation: crash-whoosh 1.2s ease-out forwards;
+}
+
+@keyframes crash-whoosh {
   from {
-    transform: translate(8px, 84px) rotate(-8deg);
+    opacity: 1;
   }
   to {
-    transform: translate(140px, 14px) rotate(-22deg);
+    opacity: 0;
+    transform: translateX(-12px);
   }
 }
-.crash-scene-plane[data-phase="impact"] .crash-plane,
-.crash-scene-plane[data-phase="cap"] .crash-plane {
-  transform: translate(160px, 10px) rotate(-22deg);
+
+/* Cap: a cloud swells at the tip with a sun glow, and the plane climbs into it. */
+.crash-cloud-glow {
+  fill: color-mix(in srgb, var(--sun) 35%, transparent);
+}
+
+.crash-cloud {
+  fill: var(--chalk);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crash-cloud-in 520ms var(--ease-spring) both;
+}
+
+@keyframes crash-cloud-in {
+  from {
+    transform: scale(0.3);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.crash-scene-plane[data-phase="cap"] .crash-plane-bob {
+  animation: crash-into-cloud 700ms ease-in 200ms forwards;
+}
+
+@keyframes crash-into-cloud {
+  to {
+    opacity: 0;
+    transform: translateX(12px) scale(0.5);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1163,7 +1324,7 @@
   .crash-scene-dino[data-phase="flying"] .crash-dino-leg-b,
   .crash-scene-dino[data-phase] .crash-dino-figure,
   .crash-scene-dino[data-phase="flying"]:not([data-pace="1"]) .crash-speed,
-  .crash-scene-dino[data-phase="flying"] .crash-dust circle,
+  .crash-scene-dino[data-phase="flying"] .crash-dust-puff,
   .crash-meteor,
   .crash-blast,
   .crash-blast-ring,
@@ -1175,8 +1336,22 @@
   .crash-dino-runner {
     transition: none;
   }
-  .crash-scene-plane[data-phase="flying"] .crash-plane {
+  .crash-star,
+  .crash-sky-clouds,
+  .crash-light,
+  .crash-scene-plane[data-phase] .crash-plane-bob,
+  .crash-whoosh,
+  .crash-cloud {
     animation: none;
-    transform: translate(80px, 52px) rotate(-16deg);
+  }
+
+  .crash-curve,
+  .crash-plane-pos {
+    transition: none;
+  }
+
+  /* Without the fly-away, a faded plane tells that it is gone. */
+  .crash-scene-plane[data-phase="impact"] .crash-plane-bob {
+    opacity: 0.3;
   }
 }
