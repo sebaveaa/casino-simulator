@@ -2,7 +2,7 @@
 
 Issue: none yet (requested directly; link one before opening the PR).
 Branch: `feat/mini-games-visuals`, from `origin/integration/todo` at 311ee98.
-Status: in progress.
+Status: implemented and checked; browser review and PR pending.
 
 ## Objective
 
@@ -68,7 +68,7 @@ TDD: off (no project or session setting turns it on); ordinary functional checks
   safe finish. Route: inline.
 - [x] T6 Despegue stage: night sky with stars and grid, the flight curve drawn up to the live
   multiplier with the plane at its tip, the fly-away and the cloud finish. Route: inline.
-- [ ] T7 Close-out: lint, typecheck and frontend tests. Route: inline.
+- [x] T7 Close-out: lint, typecheck and frontend tests. Route: inline.
 
 ## Acceptance criteria
 
@@ -195,3 +195,14 @@ npm test -w frontend
   - Test: the plane starts on the runway with no curve drawn, climbs right and up with the
     multiplier, and the whole curve is drawn at the cap.
   - Checks: Biome clean, `tsc` clean, crash tests 38/38.
+- T7 done.
+  - The multiplier plate's smallest size drops to 1.6rem, so it covers less of the scene at 320 px.
+  - `npm run lint`: clean (322 files).
+  - `npm run typecheck`: clean.
+  - `npm test -w frontend`: 39 files, 439/439 (432 before, plus 7 new).
+  - `styles.css` changes only between the mini-games section header and `.mini-scene-art`, and
+    inside the Cruza la Calle section; every rule Blackjack shares stays as it was.
+  - Not checked in a browser (out of scope for this pass): the hub's car and chicken timing, the
+    road and stage geometry at 320 px and at wide screens, and reduced motion need a look.
+- Delivery: about 3,300 added lines, mostly CSS, over three areas (hub, Cruza la Calle, Crash). Six
+  work-unit commits, one per area task, so the branch can go up as one PR or as stacked PRs.

@@ -251,7 +251,7 @@
   box-shadow: var(--shadow-sm);
   color: var(--ink);
   font-family: var(--font-amount);
-  font-size: clamp(1.9rem, 7vw, 3.5rem);
+  font-size: clamp(1.6rem, 7vw, 3.5rem);
   font-weight: 700;
   line-height: 1.15;
   white-space: nowrap;
