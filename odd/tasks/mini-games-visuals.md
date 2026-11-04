@@ -43,6 +43,9 @@ pages, the Lobby and the Shell are restyled on a parallel branch, so their files
   already uses.
 - Texts, accessible names and roles the tests rely on stay the same. UI copy in neutral Spanish.
 - `prefers-reduced-motion: reduce` turns every decorative animation off.
+- The dino figure itself is not redesigned and "Dino Crash" keeps its name: a follow-up branch from
+  this tip turns it into the "Guacharasaurio". The figure stays isolated in its own component
+  (stage) and SVG group (hub card), so that branch can swap it cleanly.
 
 ## Tasks
 
@@ -51,7 +54,7 @@ TDD: off (no project or session setting turns it on); ordinary functional checks
 - [x] T1 Hub: richer card panels (road, dino and plane scenes that idle and liven up on hover or
   focus), staggered entry, clearer card hierarchy, ¡Jugar! button and top-multiplier sticker,
   reduced motion. Route: inline (one writer).
-- [ ] T2 Cruza la Calle road: sidewalk and curb, crosswalk, lane states, moving traffic, the
+- [x] T2 Cruza la Calle road: sidewalk and curb, crosswalk, lane states, moving traffic, the
   chicken's shadow and hops, a stronger hit (shake, ¡PAF! burst, feathers) and a win flourish.
   Route: inline.
 - [ ] T3 Cruza la Calle page and panels: title badge, stake field and quick amounts, the
@@ -60,8 +63,9 @@ TDD: off (no project or session setting turns it on); ordinary functional checks
 - [ ] T4 Crash page and panels: header with live pill and balance chip, the multiplier plate over
   the scene, the betting window bar, bet form, cash-out button, result cards, history and
   fairness; contrast fixes. Route: inline.
-- [ ] T5 Dino Crash stage: sky, volcano and parallax hills, a scrolling ground, the running dino
-  that advances with the multiplier, the meteor strike and the safe finish. Route: inline.
+- [ ] T5 Dino Crash stage: sky and parallax hills, a scrolling ground, the existing dino figure
+  (isolated, not redrawn) running and advancing with the multiplier, the meteor strike and the
+  safe finish. Route: inline.
 - [ ] T6 Despegue stage: night sky with stars and grid, the flight curve drawn up to the live
   multiplier with the plane at its tip, the fly-away and the cloud finish. Route: inline.
 - [ ] T7 Close-out: lint, typecheck and frontend tests. Route: inline.
@@ -105,3 +109,20 @@ npm test -w frontend
   - Reduced motion stops every animation; the cars park below the crosswalk and the chicken waits
     on the curb.
   - Checks: Biome clean on the touched files, `tsc` clean, `MiniGamesPage` and `LobbyPage` tests 13/13.
+- T2 done.
+  - `Road`: a lilac sidewalk with a chalk and tomato curb; asphalt lanes with long sun dashes and a
+    crosswalk band under the chicken's feet; the next lane glows tomato with a nudging chevron on the
+    crosswalk; lane pills with an ink shadow, the next one pulsing; the check badge pops in; a flag
+    on a chalk badge at the foot of the finish.
+  - Traffic drives: each car not crossed yet loops along its lane (odd lanes down, even lanes up) at
+    its own pace, starting from its old parked height. The road clips the cars, so the scroller
+    never grows. With reduced motion they stay parked as before.
+  - The chicken gets a shadow that shrinks in the air, and squashes on take-off and landing.
+  - Hit: a sun starburst spins in behind ¡PAF!, four feathers fly off and the road card shakes once
+    the car lands. Win (cash-out or goal): the chicken cheers twice, three sparkles pop around it
+    and the card flashes a sun ring.
+  - Markup only: the classes, roles and test ids the tests read are kept; `useChickenRoad` is
+    untouched.
+  - Checks: Biome clean, `ChickenRoadPage` tests 26/26.
+- Scope change from the coordinator: the dino figure is not redesigned and the game keeps the name
+  "Dino Crash"; a follow-up branch replaces the figure. Recorded under Constraints.

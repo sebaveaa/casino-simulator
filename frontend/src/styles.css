@@ -2709,7 +2709,7 @@ main {
   margin: 0;
 }
 
-/* Only the road scrolls sideways; the page never does. */
+/* Only the road scrolls sideways; the page never does. A hit shakes the card, a win rings it. */
 .cr-road-card {
   overflow: hidden;
   border: var(--outline);
@@ -2718,16 +2718,63 @@ main {
   box-shadow: var(--shadow-lg);
 }
 
+.cr-road-card.is-hit {
+  animation: cr-shake 380ms ease-in-out 420ms;
+}
+
+.cr-road-card.is-won {
+  animation: cr-win-ring 1.2s ease-out;
+}
+
+@keyframes cr-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translate(-6px, 2px) rotate(-0.6deg);
+  }
+  40% {
+    transform: translate(5px, -2px) rotate(0.5deg);
+  }
+  60% {
+    transform: translate(-4px, 1px);
+  }
+  80% {
+    transform: translate(3px, 0);
+  }
+}
+
+@keyframes cr-win-ring {
+  0% {
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 0 var(--sun);
+  }
+  40% {
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 8px var(--sun);
+  }
+  100% {
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 0 transparent;
+  }
+}
+
 .cr-road-scroll {
   overflow-x: auto;
 }
 
+/* Cars drive past the road's edges; the road clips them, so the scroller never grows. */
 .cr-road {
   position: relative;
   display: grid;
   grid-template-columns: 96px repeat(6, minmax(72px, 1fr)) 84px;
   min-width: 620px;
   height: 360px;
+  overflow: hidden;
 }
 
 .cr-start,
@@ -2740,26 +2787,129 @@ main {
   padding-top: 12px;
 }
 
+/* The sidewalk: lilac tiles, and a chalk and tomato curb along the road. */
 .cr-start {
   border-right: var(--outline);
-  background: var(--lilac);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 34px,
+      color-mix(in srgb, var(--ink) 12%, transparent) 34px 36px
+    ),
+    var(--lilac);
 }
 
+.cr-start::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  border-left: var(--outline);
+  background: repeating-linear-gradient(180deg, var(--chalk) 0 14px, var(--tomato) 14px 28px);
+  content: "";
+}
+
+/* Asphalt with the crosswalk the chicken walks on (y 150 to 206, under its feet), and long sun
+   dashes between lanes. */
 .cr-lane {
-  border-right: 3px dashed var(--sun);
-  background: #2f2f33;
+  --cr-zebra:
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--chalk) 24%, transparent) 0 9px,
+      transparent 9px 18px
+    )
+    0 150px / 100% 56px no-repeat;
+  background: var(--cr-zebra), #2f2f33;
+}
+
+.cr-lane + .cr-lane {
+  background:
+    linear-gradient(var(--sun) 0 22px, transparent 22px) left 0 top 6px / 4px 40px repeat-y,
+    var(--cr-zebra),
+    #2f2f33;
 }
 
 .cr-lane.is-crossed {
-  background: #4d4a57;
+  background-color: #4d4a57;
 }
 
 .cr-lane[data-lane="6"] {
   border-right: var(--outline);
 }
 
+/* The next lane glows, and a chevron on the crosswalk points the way. */
+.cr-lane.is-next {
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--tomato) 75%, transparent);
+}
+
+.cr-lane.is-next::before {
+  position: absolute;
+  top: 168px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -12px;
+  border-top: 5px solid var(--sun);
+  border-right: 5px solid var(--sun);
+  transform: rotate(45deg);
+  animation: cr-nudge 1s ease-in-out infinite;
+  content: "";
+}
+
+@keyframes cr-nudge {
+  0%,
+  100% {
+    transform: translateX(0) rotate(45deg);
+  }
+  50% {
+    transform: translateX(6px) rotate(45deg);
+  }
+}
+
 .cr-finish {
   background: repeating-conic-gradient(var(--ink) 0 25%, var(--chalk) 0 50%) 0 0 / 20px 20px;
+}
+
+/* The goal flag on a chalk badge at the foot of the finish. */
+.cr-finish-flag {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-left: -26px;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--chalk);
+  box-shadow: var(--shadow-sm);
+}
+
+.cr-flag-art {
+  width: 24px;
+  height: 40px;
+  overflow: visible;
+}
+
+.cr-flag-cloth {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: cr-flag-wave 2.6s ease-in-out infinite;
+}
+
+@keyframes cr-flag-wave {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: skewY(-8deg) scaleX(0.92);
+  }
+  75% {
+    transform: skewY(5deg) scaleX(0.97);
+  }
 }
 
 .cr-road-label {
@@ -2767,15 +2917,20 @@ main {
   border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
   background: var(--chalk);
+  box-shadow: 2px 2px 0 var(--ink);
   font-size: 0.85rem;
   font-weight: 800;
 }
 
+/* Lane pills sit above the traffic; the next one pulses. */
 .cr-mult {
+  position: relative;
+  z-index: 1;
   padding: 2px 8px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
   background: var(--chalk);
+  box-shadow: 2px 2px 0 var(--ink);
   font-family: var(--font-amount);
   font-size: 0.8rem;
   font-weight: 700;
@@ -2787,6 +2942,17 @@ main {
 
 .cr-mult.is-next {
   background: var(--tomato);
+  animation: cr-pill-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes cr-pill-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
 }
 
 .cr-check {
@@ -2799,6 +2965,17 @@ main {
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: var(--sun);
+  box-shadow: 2px 2px 0 var(--ink);
+  animation: cr-pop 320ms var(--ease-spring) both;
+}
+
+@keyframes cr-pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
 /* Traffic in the lanes not crossed yet; the hit car drops onto the chicken. */
@@ -2816,6 +2993,30 @@ main {
   height: 100%;
 }
 
+/* With motion each car drives its lane on a loop (Road.tsx sets its pace and starting point);
+   without, it stays parked at --car-top. */
+.cr-traffic {
+  top: 0;
+  animation: cr-drive var(--car-time, 3s) linear var(--car-delay, 0s) infinite;
+}
+
+.cr-traffic.is-up {
+  animation-direction: reverse;
+}
+
+.cr-traffic.is-up .cr-car-art {
+  transform: rotate(180deg);
+}
+
+@keyframes cr-drive {
+  from {
+    transform: translateY(-64px);
+  }
+  to {
+    transform: translateY(380px);
+  }
+}
+
 .cr-hit {
   position: absolute;
   inset: 0;
@@ -2828,6 +3029,17 @@ main {
   animation: cr-car-drop 450ms var(--ease-spring) both;
 }
 
+/* ¡PAF! sits on a sun starburst that spins in as the car lands. */
+.cr-paf-burst {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  width: 104px;
+  height: 104px;
+  margin-left: -52px;
+  animation: cr-burst 420ms var(--ease-spring) 200ms both;
+}
+
 .cr-paf {
   position: absolute;
   top: 92px;
@@ -2837,10 +3049,11 @@ main {
   border-radius: var(--radius-pill);
   background: var(--tomato);
   box-shadow: var(--shadow-sm);
+  font-size: 1.05rem;
   font-weight: 800;
   white-space: nowrap;
   transform: translateX(-50%) rotate(-10deg);
-  animation: cr-paf-pop 320ms var(--ease-spring) 200ms both;
+  animation: cr-paf-pop 320ms var(--ease-spring) 260ms both;
 }
 
 @keyframes cr-car-drop {
@@ -2851,6 +3064,15 @@ main {
   to {
     transform: translateY(0) rotate(-12deg);
     opacity: 1;
+  }
+}
+
+@keyframes cr-burst {
+  from {
+    transform: scale(0) rotate(-90deg);
+  }
+  to {
+    transform: scale(1) rotate(0);
   }
 }
 
@@ -2879,6 +3101,39 @@ main {
   transition: transform 400ms var(--ease-spring);
 }
 
+/* The chicken's spot at the mover's left edge: its shadow, the chicken, then feathers or
+   sparkles. The chicken's center is 176px down. */
+.cr-chicken-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* A soft shadow under the feet; it shrinks while the chicken is in the air. */
+.cr-chicken-shadow {
+  position: absolute;
+  top: 198px;
+  left: -22px;
+  width: 44px;
+  height: 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+  animation: cr-shadow 400ms var(--ease-spring);
+}
+
+@keyframes cr-shadow {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  45% {
+    opacity: 0.5;
+    transform: scaleX(0.55);
+  }
+}
+
+/* Squashes from its feet on take-off and landing. */
 .cr-chicken {
   position: absolute;
   top: 148px;
@@ -2886,6 +3141,7 @@ main {
   width: 56px;
   height: 56px;
   margin-left: -28px;
+  transform-origin: 50% 100%;
   animation: cr-hop 400ms var(--ease-spring);
 }
 
@@ -2897,16 +3153,27 @@ main {
 
 .cr-chicken.is-hit {
   transform: rotate(84deg);
+  transform-origin: center;
   animation: cr-knocked 300ms ease-out 150ms both;
+}
+
+.cr-chicken.is-won {
+  animation: cr-cheer 700ms var(--ease-spring) 2;
 }
 
 @keyframes cr-hop {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateY(0) scale(1, 1);
+  }
+  15% {
+    transform: translateY(0) scale(1.12, 0.86);
   }
   45% {
-    transform: translateY(-26px);
+    transform: translateY(-30px) scale(0.92, 1.08);
+  }
+  80% {
+    transform: translateY(0) scale(1.1, 0.9);
   }
 }
 
@@ -2916,6 +3183,98 @@ main {
   }
   to {
     transform: rotate(84deg);
+  }
+}
+
+@keyframes cr-cheer {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  35% {
+    transform: translateY(-24px) rotate(-8deg);
+  }
+  65% {
+    transform: translateY(-10px) rotate(6deg);
+  }
+}
+
+/* Feathers fly off once the car lands; Road.tsx sets where each one goes. */
+.cr-feather {
+  position: absolute;
+  top: 164px;
+  left: -8px;
+  width: 16px;
+  height: 24px;
+  animation: cr-feather 900ms ease-out 420ms both;
+}
+
+.cr-feather-art,
+.cr-sparkle-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes cr-feather {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0) scale(0.6);
+  }
+  5%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(1);
+  }
+}
+
+/* Sparkles pop around the chicken after a win and stay. */
+.cr-sparkle {
+  position: absolute;
+  top: calc(176px + var(--sy));
+  left: var(--sx);
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  animation: cr-sparkle 900ms ease-in-out 2 both;
+}
+
+@keyframes cr-sparkle {
+  0% {
+    transform: scale(0) rotate(-45deg);
+  }
+  50% {
+    transform: scale(1.2) rotate(0);
+  }
+  100% {
+    transform: scale(1) rotate(15deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-road-card.is-hit,
+  .cr-road-card.is-won,
+  .cr-lane.is-next::before,
+  .cr-mult.is-next,
+  .cr-check,
+  .cr-flag-cloth,
+  .cr-paf-burst,
+  .cr-chicken-shadow,
+  .cr-chicken.is-won,
+  .cr-sparkle {
+    animation: none;
+  }
+
+  .cr-traffic {
+    top: var(--car-top);
+    animation: none;
+  }
+
+  .cr-feather {
+    display: none;
   }
 }
 

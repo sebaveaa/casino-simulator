@@ -1,6 +1,6 @@
 import { CHICKEN_ROAD_MULTIPLIERS, LANE_COUNT } from "@casino/shared";
 import type { CSSProperties } from "react";
-import { CarArt, CheckArt, ChickenArt } from "./art";
+import { BurstArt, CarArt, CheckArt, ChickenArt, FeatherArt, FlagArt, SparkleArt } from "./art";
 import { formatMultiplier } from "./format";
 import type { ChickenRoadView } from "./useChickenRoad";
 
@@ -25,6 +25,38 @@ function laneState(view: ChickenRoadView, lane: number): LaneState {
 // Cars sit at different heights and cycle tomato, chalk and sun (the token values, as in the SVG).
 const CAR_TOPS = [36, 214, 82, 246, 54, 190];
 const CAR_COLORS = ["#ff5a36", "#fff", "#ffc933"];
+// With motion, each car drives its lane on its own loop (odd lanes down, even lanes up); its
+// parked height becomes the point where the loop starts. Only scenery: it never decides a step.
+const CAR_SECONDS = [3.2, 2.6, 3.8, 2.9, 3.4, 2.4];
+/** The drive runs from 64px above the road to 380px down, as `cr-drive` in the CSS. */
+const DRIVE_FROM = -64;
+const DRIVE_LENGTH = 444;
+
+function trafficStyle(index: number): CSSProperties {
+  const top = CAR_TOPS[index] ?? 0;
+  const seconds = CAR_SECONDS[index] ?? 3;
+  const delay = -((top - DRIVE_FROM) / DRIVE_LENGTH) * seconds;
+  return {
+    "--car-top": `${top}px`,
+    "--car-time": `${seconds}s`,
+    "--car-delay": `${delay.toFixed(2)}s`,
+  } as CSSProperties;
+}
+
+/** Feathers knocked loose by the hit: where each one flies to, and its spin. */
+const FEATHERS = [
+  { x: "-46px", y: "-58px", r: "-80deg" },
+  { x: "40px", y: "-64px", r: "70deg" },
+  { x: "-30px", y: "-18px", r: "-150deg" },
+  { x: "52px", y: "-22px", r: "130deg" },
+];
+
+/** Sparkles around the chicken after a win, relative to its center. */
+const SPARKLES = [
+  { x: "-44px", y: "-34px", size: "22px" },
+  { x: "30px", y: "-46px", size: "16px" },
+  { x: "38px", y: "10px", size: "20px" },
+];
 
 /**
  * Horizontal center of a position, over the grid `96px repeat(6, 1fr) 84px`. Inside
@@ -37,16 +69,25 @@ function chickenX(position: number): string {
 }
 
 /**
- * The road: start, six lanes with their multipliers and cars, and the finish. It only draws the
- * state the server returned. The chicken jumps with a transform; on a hit the car drops onto it.
+ * The road: sidewalk, six lanes with their multipliers and traffic, the crosswalk the chicken uses,
+ * and the finish. It only draws the state the server returned. The chicken jumps with a transform;
+ * on a hit the car drops onto it and the road shakes, and a win makes it cheer.
  */
 export function Road({ view }: { view: ChickenRoadView }) {
   const position = chickenPosition(view);
   const hitLane = view.kind === "over" && view.game.status === "lost" ? view.game.hitLane : null;
+  const won = view.kind === "over" && view.game.status !== "lost";
   const moverStyle: CSSProperties = { transform: `translateX(${chickenX(position)})` };
 
+  let cardClass = "cr-road-card";
+  if (hitLane !== null) cardClass += " is-hit";
+  if (won) cardClass += " is-won";
+  let chickenClass = "cr-chicken";
+  if (hitLane !== null) chickenClass += " is-hit";
+  if (won) chickenClass += " is-won";
+
   return (
-    <div className="cr-road-card">
+    <div className={cardClass}>
       <div className="cr-road-scroll">
         <div className="cr-road">
           <div className="cr-start">
@@ -55,14 +96,16 @@ export function Road({ view }: { view: ChickenRoadView }) {
           {CHICKEN_ROAD_MULTIPLIERS.map((multiplier, index) => {
             const lane = index + 1;
             const state = laneState(view, lane);
+            const color = CAR_COLORS[index % 3] ?? "#fff";
             return (
               <div key={lane} className={`cr-lane is-${state}`} data-lane={lane} data-state={state}>
                 <span className={`cr-mult is-${state}`}>{formatMultiplier(multiplier)}</span>
                 {lane === hitLane ? (
                   // The car that hit the chicken drops onto it, with the ¡PAF! sticker.
                   <span className="cr-hit" data-testid="cr-hit">
+                    <BurstArt className="cr-paf-burst" />
                     <span className="cr-car-slot cr-hit-car">
-                      <CarArt className="cr-car-art" color={CAR_COLORS[index % 3] ?? "#fff"} />
+                      <CarArt className="cr-car-art" color={color} />
                     </span>
                     <span className="cr-paf" aria-hidden="true">
                       ¡PAF!
@@ -71,8 +114,13 @@ export function Road({ view }: { view: ChickenRoadView }) {
                 ) : (
                   // Lanes not crossed yet have traffic.
                   state !== "crossed" && (
-                    <span className="cr-car-slot" style={{ top: CAR_TOPS[index] }}>
-                      <CarArt className="cr-car-art" color={CAR_COLORS[index % 3] ?? "#fff"} />
+                    <span
+                      className={
+                        lane % 2 === 0 ? "cr-car-slot cr-traffic is-up" : "cr-car-slot cr-traffic"
+                      }
+                      style={trafficStyle(index)}
+                    >
+                      <CarArt className="cr-car-art" color={color} />
                     </span>
                   )
                 )}
@@ -86,13 +134,52 @@ export function Road({ view }: { view: ChickenRoadView }) {
           })}
           <div className="cr-finish">
             <span className="cr-road-label cr-finish-label">Meta</span>
+            <span className="cr-finish-flag" aria-hidden="true">
+              <FlagArt className="cr-flag-art" />
+            </span>
           </div>
 
           <div className="cr-chicken-track" aria-hidden="true">
             <div className="cr-chicken-mover" style={moverStyle} data-pos={position}>
               {/* A new key per position replays the hop each time the chicken moves. */}
-              <div key={position} className={hitLane === null ? "cr-chicken" : "cr-chicken is-hit"}>
-                <ChickenArt className="cr-chicken-art" />
+              <div key={position} className="cr-chicken-spot">
+                <span className="cr-chicken-shadow" />
+                <div className={chickenClass}>
+                  <ChickenArt className="cr-chicken-art" />
+                </div>
+                {hitLane !== null &&
+                  FEATHERS.map((feather) => (
+                    <span
+                      key={feather.r}
+                      className="cr-feather"
+                      style={
+                        {
+                          "--fx": feather.x,
+                          "--fy": feather.y,
+                          "--fr": feather.r,
+                        } as CSSProperties
+                      }
+                    >
+                      <FeatherArt className="cr-feather-art" />
+                    </span>
+                  ))}
+                {won &&
+                  SPARKLES.map((sparkle, index) => (
+                    <span
+                      key={sparkle.x}
+                      className="cr-sparkle"
+                      style={
+                        {
+                          "--sx": sparkle.x,
+                          "--sy": sparkle.y,
+                          "--size": sparkle.size,
+                          animationDelay: `${index * 120}ms`,
+                        } as CSSProperties
+                      }
+                    >
+                      <SparkleArt className="cr-sparkle-art" />
+                    </span>
+                  ))}
               </div>
             </div>
           </div>
