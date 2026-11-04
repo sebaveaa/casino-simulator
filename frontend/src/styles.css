@@ -830,21 +830,73 @@ main {
   text-decoration: none;
 }
 
-/* min() keeps one column inside very narrow screens; wider ones get the 280px tracks. */
+/* One column on phones, two from 40rem (an odd last card spans the row), three from 60rem. */
 .mini-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* The cards drop in one after another, like the lobby's. */
 .mini-list > li {
   display: flex;
+  animation: mini-card-in 480ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@keyframes mini-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 40rem) {
+  .mini-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+}
+
+/* Two columns: the odd card out takes the whole row, its art beside the text. */
+@media (min-width: 40rem) and (max-width: 59.99rem) {
+  .mini-list > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .mini-list > li:last-child:nth-child(odd) .mini-card {
+    flex-direction: row;
+  }
+
+  .mini-list > li:last-child:nth-child(odd) .mini-panel {
+    flex: 1 1 50%;
+    height: auto;
+    min-height: 230px;
+    border-right: var(--outline);
+    border-bottom: 0;
+  }
+
+  .mini-list > li:last-child:nth-child(odd) .mini-body {
+    flex: 1 1 50%;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 60rem) {
+  .mini-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .mini-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -858,17 +910,32 @@ main {
     box-shadow 220ms var(--ease-spring);
 }
 
-/* Only playable cards lift; coming-soon cards stay put. */
+/* Only playable cards lift; coming-soon cards stay put. A press pushes the card down. */
 .mini-card.is-playable:is(:hover, :focus-within) {
   transform: translate(-4px, -4px) rotate(-1deg);
   box-shadow: 12px 12px 0 var(--ink);
 }
 
+.mini-card.is-playable:active {
+  transform: translate(2px, 2px);
+  box-shadow: 4px 4px 0 var(--ink);
+  transition-duration: 90ms;
+}
+
 .mini-panel {
   position: relative;
-  height: 200px;
+  height: 210px;
   overflow: hidden;
   border-bottom: var(--outline);
+}
+
+/* The art zooms in a little while its card is hovered or focused. */
+.mini-panel > :first-child {
+  transition: transform 320ms var(--ease-spring);
+}
+
+.mini-card.is-playable:is(:hover, :focus-within) .mini-panel > :first-child {
+  transform: scale(1.05);
 }
 
 .mini-panel-soon {
@@ -890,11 +957,14 @@ main {
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
-  padding: 24px;
+  gap: 10px;
+  padding: 22px 24px 24px;
 }
 
 .mini-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 2px 12px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
@@ -903,10 +973,32 @@ main {
   font-weight: 700;
 }
 
+/* Live games: a tomato dot that pulses like an on-air light. */
+.mini-kind-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--tomato);
+  animation: mini-live 1.4s ease-in-out infinite;
+}
+
+@keyframes mini-live {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.6);
+  }
+}
+
 .mini-title {
-  margin: 0;
-  font-size: 1.75rem;
+  margin: 2px 0 0;
+  font-size: clamp(1.6rem, 2.6vw, 1.9rem);
   font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 .mini-text {
@@ -922,11 +1014,52 @@ main {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 2px dashed color-mix(in srgb, var(--ink) 25%, transparent);
 }
 
+/* The top multiplier, as a sun sticker that tilts further on hover. */
 .mini-max {
+  padding: 3px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  box-shadow: 2px 2px 0 var(--ink);
   font-family: var(--font-amount);
+  font-size: 0.95rem;
   font-weight: 700;
+  transform: rotate(-3deg);
+  transition: transform 200ms var(--ease-spring);
+}
+
+.mini-card.is-playable:is(:hover, :focus-within) .mini-max {
+  transform: rotate(-6deg) scale(1.08);
+}
+
+/* ¡Jugar! stretches over the card through its ::after, so the whole card is one target. The link
+   keeps still on hover: a transform would make it the overlay's containing block and shrink it. */
+.mini-card .mini-play {
+  gap: 8px;
+}
+
+.mini-card .mini-play::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+}
+
+.mini-card .mini-play:is(:hover, :active) {
+  transform: none;
+}
+
+.mini-play-arrow {
+  transition: transform 200ms var(--ease-spring);
+}
+
+.mini-card:is(:hover, :focus-within) .mini-play-arrow {
+  transform: translateX(4px);
 }
 
 .mini-soon {
@@ -939,19 +1072,47 @@ main {
   font-weight: 700;
 }
 
-/* Cruza la Calle panel: curb, three lanes, checkered goal; the chicken floats, a car drives by. */
+/*
+ * Cruza la Calle panel: sidewalk, three lanes with their multipliers, the crosswalk and the goal.
+ * The chicken crosses on a 7.2 s loop and each car drives on a 3.6 s one; the delays send every car
+ * past the crosswalk while the chicken is out of its lane. Lane n is centered at
+ * 78px + (n - 0.5) × --lanes / 3, and percentages inside --lanes are of the road's width.
+ */
 .mini-road {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-columns: 70px repeat(3, 1fr) 50px;
-  height: 100%;
+  grid-template-columns: 78px repeat(3, 1fr) 54px;
+  --lanes: calc(100% - 132px);
 }
 
 .mini-road-curb {
-  background: var(--lilac);
+  position: relative;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 30px,
+      color-mix(in srgb, var(--ink) 14%, transparent) 30px 32px
+    ),
+    var(--lilac);
+}
+
+/* The curb's edge, painted in chalk and tomato stripes. */
+.mini-road-curb::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  border-left: 3px solid var(--ink);
+  background: repeating-linear-gradient(180deg, var(--chalk) 0 12px, var(--tomato) 12px 24px);
+  content: "";
 }
 
 .mini-road-lane {
+  display: flex;
+  justify-content: center;
+  padding-top: 10px;
   background: #3a3a3a;
 }
 
@@ -959,69 +1120,473 @@ main {
   border-left: 3px dashed var(--sun);
 }
 
+/* Each lane's pill lights up in sun when the chicken lands in it, until the loop starts over. */
+.mini-road-mult {
+  align-self: flex-start;
+  padding: 0 5px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  font-family: var(--font-amount);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.mini-road-lane:nth-child(2) .mini-road-mult {
+  animation: mini-lit-1 7.2s linear infinite;
+}
+
+.mini-road-lane:nth-child(3) .mini-road-mult {
+  animation: mini-lit-2 7.2s linear infinite;
+}
+
+.mini-road-lane:nth-child(4) .mini-road-mult {
+  animation: mini-lit-3 7.2s linear infinite;
+}
+
+@keyframes mini-lit-1 {
+  0%,
+  21.5%,
+  91.7%,
+  100% {
+    background: var(--chalk);
+  }
+  21.6%,
+  91.6% {
+    background: var(--sun);
+  }
+}
+
+@keyframes mini-lit-2 {
+  0%,
+  38.1%,
+  91.7%,
+  100% {
+    background: var(--chalk);
+  }
+  38.2%,
+  91.6% {
+    background: var(--sun);
+  }
+}
+
+@keyframes mini-lit-3 {
+  0%,
+  54.8%,
+  91.7%,
+  100% {
+    background: var(--chalk);
+  }
+  54.9%,
+  91.6% {
+    background: var(--sun);
+  }
+}
+
 .mini-road-goal {
-  background: repeating-conic-gradient(var(--ink) 0 25%, var(--chalk) 0 50%) 0 0 / 20px 20px;
+  position: relative;
+  border-left: 3px solid var(--ink);
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--chalk) 0 50%) 0 0 / 18px 18px;
 }
 
-.mini-road-chicken {
+/* The flag sits on a chalk badge, so it reads over the checkers. */
+.mini-road-flag {
   position: absolute;
-  top: calc(50% - 32px);
-  left: 3px;
-  width: 64px;
-  height: 64px;
-  animation: chicken-float 1.4s ease-in-out infinite;
+  top: 10px;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  padding: 5px;
+  overflow: visible;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--chalk);
 }
 
-/* Centered on the middle lane: curb 70px plus half of the three lanes, minus half the car. */
+.mini-road-flag-cloth {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: mini-flag-wave 2.6s ease-in-out infinite;
+}
+
+@keyframes mini-flag-wave {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: skewY(-8deg) scaleX(0.92);
+  }
+  75% {
+    transform: skewY(5deg) scaleX(0.97);
+  }
+}
+
+.mini-road-zebra {
+  position: absolute;
+  top: 82px;
+  right: 54px;
+  left: 78px;
+  height: 52px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--chalk) 45%, transparent) 0 8px,
+    transparent 8px 16px
+  );
+}
+
+/* Without motion the cars stay parked below the crosswalk (their base transform). */
 .mini-road-car {
   position: absolute;
-  top: 24px;
-  left: calc(70px + (100% - 120px) / 2 - 14px);
+  top: 0;
   width: 28px;
   height: 46px;
-  animation: car-drive 2.6s linear infinite;
+  animation: mini-car-drive 3.6s linear infinite;
 }
 
-.mini-road-chicken > *,
-.mini-road-car > * {
+.mini-road-art {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-@keyframes chicken-float {
+.mini-road-car.is-lane-1 {
+  left: calc(78px + var(--lanes) / 6 - 14px);
+  transform: translateY(146px);
+  animation-delay: -1.579s;
+}
+
+.mini-road-car.is-lane-2 {
+  left: calc(78px + var(--lanes) / 2 - 14px);
+  transform: translateY(140px);
+  animation-delay: -0.379s;
+}
+
+.mini-road-car.is-lane-3 {
+  left: calc(78px + var(--lanes) * 5 / 6 - 14px);
+  transform: translateY(152px);
+  animation-delay: -3.538s;
+  animation-direction: reverse;
+}
+
+.mini-road-car.is-up .mini-road-art {
+  transform: rotate(180deg);
+}
+
+@keyframes mini-car-drive {
+  from {
+    transform: translateY(-60px);
+  }
+  to {
+    transform: translateY(300px);
+  }
+}
+
+/* The chicken rides a full-width mover (so translateX percentages are of the road), hops into
+   each lane, does two happy hops on the goal, fades out and starts over at the curb. */
+.mini-road-chicken {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateX(39px);
+  animation: mini-chicken-cross 7.2s linear infinite;
+}
+
+.mini-road-hop {
+  position: absolute;
+  top: 79px;
+  left: 0;
+  width: 52px;
+  height: 52px;
+  margin-left: -26px;
+  animation:
+    mini-chicken-hop 7.2s linear infinite,
+    mini-chicken-fade 7.2s linear infinite;
+}
+
+@keyframes mini-chicken-cross {
+  0%,
+  16.67% {
+    transform: translateX(39px);
+  }
+  21.53%,
+  33.33% {
+    transform: translateX(calc(78px + var(--lanes) / 6));
+  }
+  38.19%,
+  50% {
+    transform: translateX(calc(78px + var(--lanes) / 2));
+  }
+  54.86%,
+  66.67% {
+    transform: translateX(calc(78px + var(--lanes) * 5 / 6));
+  }
+  71.53%,
+  100% {
+    transform: translateX(calc(100% - 27px));
+  }
+}
+
+@keyframes mini-chicken-hop {
+  0%,
+  16.67%,
+  33.33%,
+  50%,
+  66.67% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  19.1%,
+  35.76%,
+  52.43%,
+  69.1% {
+    transform: translateY(-16px);
+    animation-timing-function: ease-in;
+  }
+  21.53%,
+  38.19%,
+  54.86%,
+  71.53%,
+  76%,
+  81%,
+  86%,
+  100% {
+    transform: translateY(0);
+  }
+  78.5%,
+  83.5% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes mini-chicken-fade {
+  0%,
+  97%,
+  100% {
+    opacity: 0;
+  }
+  3%,
+  91.67% {
+    opacity: 1;
+  }
+}
+
+/* Crash panels: a drawn scene over the tone. Wide shapes reach past the view box and the SVG does
+   not clip them, so the scene fills cards of any width. */
+.mini-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.mini-scene-mult {
+  paint-order: stroke;
+}
+
+/* Dino Crash: hills and ground scroll past the running dino; the meteor burns above. */
+.mini-dino-hills {
+  fill: color-mix(in srgb, var(--ink) 20%, var(--tomato));
+}
+
+.mini-dino-ground {
+  fill: var(--sun);
+}
+
+.mini-dino-dashes {
+  animation: mini-scroll 0.6s linear infinite;
+}
+
+@keyframes mini-scroll {
+  to {
+    transform: translateX(-40px);
+  }
+}
+
+.mini-dino {
+  animation: mini-bob 0.3s ease-in-out infinite;
+}
+
+@keyframes mini-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* The legs swing out of phase from the hip. */
+.mini-dino-leg {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: mini-stride 0.3s ease-in-out infinite;
+}
+
+.mini-dino-leg.is-front {
+  animation-delay: -0.15s;
+}
+
+@keyframes mini-stride {
+  0%,
+  100% {
+    transform: rotate(-20deg);
+  }
+  50% {
+    transform: rotate(20deg);
+  }
+}
+
+.mini-dino-speed {
+  animation: mini-speed 0.6s linear infinite;
+}
+
+@keyframes mini-speed {
+  from {
+    opacity: 1;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+
+.mini-meteor {
+  animation: mini-meteor 2.4s ease-in-out infinite;
+}
+
+@keyframes mini-meteor {
   0%,
   100% {
     transform: none;
   }
   50% {
-    transform: translateY(-6px);
+    transform: translate(-6px, 6px);
   }
 }
 
-@keyframes car-drive {
+.mini-meteor-flame {
+  animation: mini-flicker 0.3s steps(2) infinite;
+}
+
+@keyframes mini-flicker {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.mini-card.is-playable:is(:hover, :focus-within) .mini-dino-dashes {
+  animation-duration: 0.3s;
+}
+
+/* Despegue: stars twinkle over the night grid, clouds drift past, the plane bobs at the tip. */
+.mini-plane-grid {
+  stroke: color-mix(in srgb, var(--chalk) 10%, transparent);
+}
+
+.mini-plane-stars {
+  fill: var(--chalk);
+}
+
+.mini-plane-stars circle {
+  animation: mini-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes mini-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.mini-plane-area {
+  fill: color-mix(in srgb, var(--tomato) 18%, transparent);
+}
+
+.mini-plane-glow {
+  stroke: color-mix(in srgb, var(--tomato) 30%, transparent);
+}
+
+.mini-plane {
+  animation: mini-plane-bob 1.6s ease-in-out infinite;
+}
+
+@keyframes mini-plane-bob {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translate(2px, -4px);
+  }
+}
+
+.mini-card.is-playable:is(:hover, :focus-within) .mini-plane {
+  animation-duration: 0.6s;
+}
+
+.mini-cloud {
+  fill: var(--chalk);
+  stroke: none;
+  animation: mini-drift 14s linear infinite;
+}
+
+.mini-cloud.is-near {
+  opacity: 0.85;
+  animation-delay: -6s;
+}
+
+.mini-cloud.is-far {
+  opacity: 0.3;
+  animation-duration: 22s;
+}
+
+@keyframes mini-drift {
   from {
-    transform: translateY(-84px);
+    transform: translateX(520px);
   }
   to {
-    transform: translateY(190px);
+    transform: translateX(-260px);
   }
 }
 
-/* Crash panels: a drawn scene over the tone; Dino Crash adds its sun ground band. */
-.mini-scene {
-  position: relative;
-  height: 100%;
-}
+@media (prefers-reduced-motion: reduce) {
+  .mini-list > li,
+  .mini-kind-dot,
+  .mini-road-mult,
+  .mini-road-flag-cloth,
+  .mini-road-car,
+  .mini-road-chicken,
+  .mini-road-hop,
+  .mini-dino,
+  .mini-dino-leg,
+  .mini-dino-dashes,
+  .mini-dino-speed,
+  .mini-meteor,
+  .mini-meteor-flame,
+  .mini-plane-stars circle,
+  .mini-plane,
+  .mini-cloud {
+    animation: none;
+  }
 
-.mini-ground {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 44px;
-  border-top: var(--outline);
-  background: var(--sun);
+  .mini-panel > :first-child,
+  .mini-max,
+  .mini-play-arrow {
+    transition: none;
+  }
+
+  .mini-card.is-playable:active,
+  .mini-card.is-playable:is(:hover, :focus-within) .mini-panel > :first-child,
+  .mini-card:is(:hover, :focus-within) .mini-play-arrow {
+    transform: none;
+  }
 }
 
 .mini-scene-art {
@@ -1029,6 +1594,7 @@ main {
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 
 /* Shared classes. */
