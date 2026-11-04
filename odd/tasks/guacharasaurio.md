@@ -2,7 +2,7 @@
 
 Issue: none yet (requested directly; link one before opening the PR).
 Branch: `feat/guacharasaurio`, from `feat/mini-games-visuals` at 769e5dc.
-Status: in progress.
+Status: implemented and checked; browser review and PR pending.
 
 ## Objective
 
@@ -51,7 +51,7 @@ TDD: off (no project or session setting turns it on); ordinary functional checks
   inline.
 - [x] T3 Docs: `README.md` §1, §4.6 and §5.2 use the new name, and §4.6 notes that `dino-crash` is
   the internal id. `docs/` has no mention of the game. Route: inline.
-- [ ] T4 Close-out: lint, typecheck and frontend tests. Route: inline.
+- [x] T4 Close-out: lint, typecheck and frontend tests. Route: inline.
 
 ## Acceptance criteria
 
@@ -118,3 +118,11 @@ npm test -w frontend
   - `docs/` (the races design and plan) never mentions the game; no anchor links pointed at the old
     §4.6 heading.
   - Check: `rg -i dino README.md docs` finds only the `dino-crash` id.
+- T4 done.
+  - `npm run lint`: clean (323 files).
+  - `npm run typecheck`: clean.
+  - `npm test -w frontend`: 39 files, 442/442 (439 before, plus 3 new).
+  - Not checked in a browser (the user reviews at the end): the character's look at real sizes,
+    the run cycle, tail flick, meteor hit and cap cheer on the stage, the hub card's stride, and
+    reduced motion.
+- Commits: T1 27f90a5, T2 cbff40f, T3 b742df5, T4 this close-out.
