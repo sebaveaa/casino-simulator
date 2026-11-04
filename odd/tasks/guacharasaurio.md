@@ -46,7 +46,7 @@ TDD: off (no project or session setting turns it on); ordinary functional checks
 - [x] T1 Character: one `GuacharasaurioFigure` for both the stage and the hub card, with its colors
   in its own stylesheet; the stage keeps the run cycle, the meteor hit and the cap cheer; the hub
   card keeps its stride and bob; reduced motion. Route: inline (one writer).
-- [ ] T2 Rename: "Dino Crash" becomes "Guacharasaurio" on the hub card and the crash page, the card
+- [x] T2 Rename: "Dino Crash" becomes "Guacharasaurio" on the hub card and the crash page, the card
   description no longer says "dino", tests assert the new name and that "Dino" never shows. Route:
   inline.
 - [ ] T3 Docs: `README.md` §1, §4.6 and §5.2 use the new name, and §4.6 notes that `dino-crash` is
@@ -100,3 +100,14 @@ npm test -w frontend
   - Tests: the stage tests query the new classes, plus one for the guacharaca parts; the hub test
     checks the card draws the same figure.
   - Checks: Biome clean on the touched files, `tsc` clean, crash and hub tests 47/47.
+- T2 done.
+  - Player-facing: the crash page title (`h1`) in `DinoCrashPage.tsx`, the hub card title and so its
+    "¡Jugar! Guacharasaurio" link name, and the card description ("…mientras el Guacharasaurio
+    corre…"). `DinoCrashPage.tsx` notes, like `AviatorPage.tsx`, that `dino-crash` is only the
+    internal id. The stage label ("Pista") and the impact and cap copy never named the game.
+  - Comments that named the game: `crash.css`, `CrashPage.tsx`, `stageTypes.ts`, `styles.css`.
+  - Tests: the hub and crash page tests assert the new name, and both check the word "dino" never
+    shows (the hub list, the whole crash page), as the Despegue test does for "aviator".
+  - Left as they are, being ids or data: `dino-crash` in the route, API calls, `MiniGameId`, the
+    mock, `backend/` and `shared/`. `backend/` and `shared/` hold no display label for the game.
+  - Checks: Biome clean, crash and hub tests 48/48.

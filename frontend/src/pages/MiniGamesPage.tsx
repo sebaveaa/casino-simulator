@@ -34,10 +34,10 @@ export const miniGames: MiniGameEntry[] = [
   },
   {
     id: "dino-crash",
-    title: "Dino Crash",
+    title: "Guacharasaurio",
     kind: "Crash · en vivo",
     description:
-      "El multiplicador sube mientras el dino corre. Retírate antes de que caiga el meteorito.",
+      "El multiplicador sube mientras el Guacharasaurio corre. Retírate antes de que caiga el meteorito.",
     max: "Hasta 20,00x",
     tone: "tomato",
     live: true,

@@ -35,7 +35,7 @@ import { Multiplier } from "./Multiplier";
 import type { CrashStageProps } from "./stageTypes";
 import { useLiveMultiplier } from "./useLiveMultiplier";
 
-/** Everything that differs between Dino Crash and Despegue; the engine and the flow are shared. */
+/** What differs between Guacharasaurio and Despegue; the engine and the flow are shared. */
 export interface CrashGameConfig {
   game: CrashGame;
   title: string;

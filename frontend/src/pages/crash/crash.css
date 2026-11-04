@@ -1,7 +1,7 @@
 /*
- * Crash games (Dino Crash, Despegue). Only the tokens from styles.css and color-mix() tints of them.
- * This file loads before styles.css, so a rule that must beat a shared class such as `.button` is
- * scoped under `.crash`.
+ * Crash games (Guacharasaurio, Despegue). Only the tokens from styles.css and color-mix() tints of
+ * them. This file loads before styles.css, so a rule that must beat a shared class such as `.button`
+ * is scoped under `.crash`.
  */
 
 .crash {
@@ -718,7 +718,7 @@
   height: auto;
 }
 
-/* Dino Crash: a tomato sky warming toward the horizon; the safe finish turns it sun. */
+/* Guacharasaurio: a tomato sky warming toward the horizon; the safe finish turns it sun. */
 .crash-scene-dino {
   background: linear-gradient(
     180deg,
@@ -976,7 +976,7 @@
   }
 }
 
-/* Impact: the meteor falls onto the Guacharasaurio, a sun star bursts and a chalk ring spreads out. */
+/* Impact: the meteor falls on the Guacharasaurio, a sun star bursts and a chalk ring spreads. */
 .crash-meteor {
   animation: crash-meteor-fall 440ms ease-in both;
 }

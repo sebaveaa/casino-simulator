@@ -38,7 +38,7 @@ describe("MiniGamesPage", () => {
     expect(items).toHaveLength(3);
     expect(miniGames.map((game) => game.title)).toEqual([
       "Cruza la Calle",
-      "Dino Crash",
+      "Guacharasaurio",
       "Despegue",
     ]);
     miniGames.forEach((game, index) => {
@@ -48,6 +48,8 @@ describe("MiniGamesPage", () => {
       expect(item.getByText(game.description)).toBeTruthy();
       expect(item.getByText(game.max)).toBeTruthy();
     });
+    // "dino-crash" is only the internal id: the hub never shows the word.
+    expect(list.textContent).not.toMatch(/dino/i);
   });
 
   it("lets the player start all three mini games", () => {
@@ -58,7 +60,7 @@ describe("MiniGamesPage", () => {
       within(list).getByRole("link", { name: "¡Jugar! Cruza la Calle" }).getAttribute("href"),
     ).toBe("/games/mini/chicken-road");
     expect(
-      within(list).getByRole("link", { name: "¡Jugar! Dino Crash" }).getAttribute("href"),
+      within(list).getByRole("link", { name: "¡Jugar! Guacharasaurio" }).getAttribute("href"),
     ).toBe("/games/mini/dino-crash");
     expect(within(list).getByRole("link", { name: "¡Jugar! Despegue" }).getAttribute("href")).toBe(
       "/games/mini/aviator",

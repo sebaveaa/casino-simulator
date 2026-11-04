@@ -123,10 +123,10 @@ async function renderCrash(client: ApiClient) {
   seedSession();
   const router = createMemoryRouter(routes, { initialEntries: ["/games/mini/dino-crash"] });
   render(<App client={client} router={router} />);
-  await screen.findByRole("heading", { level: 1, name: "Dino Crash" });
+  await screen.findByRole("heading", { level: 1, name: "Guacharasaurio" });
 }
 
-describe("CrashPage (Dino Crash)", () => {
+describe("CrashPage (Guacharasaurio)", () => {
   it("shows the betting phase and the stake form for an open round", async () => {
     const api = crashApi(current(openRound()));
     await renderCrash(api.client);
@@ -144,6 +144,13 @@ describe("CrashPage (Dino Crash)", () => {
     await waitFor(() => expect(api.placeCrashBet).toHaveBeenCalled());
     expect(api.placeCrashBet.mock.calls[0]?.[1]).toEqual({ roundId: ROUND, stake: "1000" });
     await waitFor(() => expect(screen.getByText(/Apuesta lista: 10\.00 créditos/)).toBeTruthy());
+  });
+
+  it("renders as Guacharasaurio and never shows the word Dino", async () => {
+    const api = crashApi(current(openRound()));
+    await renderCrash(api.client);
+    await waitFor(() => expect(screen.getByText("Apuestas abiertas.")).toBeTruthy());
+    expect(document.body.textContent).not.toMatch(/dino/i);
   });
 
   it("always shows the how-to instructions", async () => {
