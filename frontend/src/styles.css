@@ -2677,9 +2677,9 @@ main {
   }
 }
 
-/* Blackjack: a patterned green felt with the dealer on top and the player below; the panel
-   reuses the Cruza la Calle panel classes. The felt greens #1f7a4d, #17633e and the legend's
-   #3d9a6a are the only colors outside the tokens. */
+/* Blackjack: a patterned green felt with the dealer on top and the player below, and a chalk
+   panel beside it, on its own rules (not the Cruza la Calle ones). The felt greens #1f7a4d,
+   #17633e and the legend's #3d9a6a are the only colors outside the tokens. */
 .blackjack {
   --back-base: var(--tomato);
   --back-pattern: repeating-linear-gradient(45deg, var(--sun) 0 6px, var(--tomato) 6px 12px);
@@ -2687,6 +2687,158 @@ main {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+/* The felt takes the room; the panel wraps below it once the row is too narrow for both. */
+.bj-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.bj-stage {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+/* The panel is a lobby card: chalk, ink outline, the large shadow. */
+.bj-panel {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  background: var(--chalk);
+  box-shadow: var(--shadow-lg);
+  container-type: inline-size;
+}
+
+.bj-panel p {
+  margin: 0;
+}
+
+.bj-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bj-label {
+  font-weight: 800;
+}
+
+.bj-help,
+.bj-note,
+.bj-progress {
+  color: var(--muted);
+}
+
+.bj-wide {
+  justify-content: center;
+  width: 100%;
+  padding: 0 12px;
+  text-align: center;
+}
+
+.bj-sun {
+  background: var(--sun);
+}
+
+.bj-panel .button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
+/* The hand's total once dealt, and the stake on it. */
+.bj-big-total {
+  font-size: 3.25rem;
+  line-height: 1;
+}
+
+.bj-stake {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+  font-weight: 700;
+}
+
+.bj-stake strong {
+  white-space: nowrap;
+}
+
+/* How hands pay: the three boxes wrap when the panel is narrow, so "Devuelve" fits. */
+.bj-subtitle {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.bj-paytable-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.bj-paytable-item {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+}
+
+.bj-paytable-item dd {
+  margin: 0;
+}
+
+/* "Tus últimas manos" under the felt: gains on sun, losses on tomato, even rounds plain. */
+.bj-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.bj-history-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.bj-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bj-history-pill {
+  padding: 2px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+}
+
+.bj-history-pill.is-win {
+  background: var(--sun);
+  font-family: var(--font-amount);
+}
+
+.bj-history-pill.is-lost {
+  background: var(--tomato);
 }
 
 /* The sound toggle: a speaker drawn like the rest of the icons, in a round chip. */
@@ -3605,11 +3757,7 @@ button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-chil
 /* The panel's own layout. On a narrow panel everything stacks; once the panel is wide (below the
    felt on a tablet or a small laptop) the bet's felt patch, or the hand's total once dealt,
    keeps a small width on the left and the buttons sit beside it, so neither stretches across
-   the page. */
-.blackjack .cr-panel {
-  container-type: inline-size;
-}
-
+   the page. `.bj-panel` is the container. */
 .bj-panel-main,
 .bj-panel-controls,
 .bj-result-panel-actions {
@@ -3657,14 +3805,9 @@ button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-chil
     flex: 1;
   }
 
-  .blackjack .cr-paytable {
+  .bj-paytable {
     max-width: 704px;
   }
-}
-
-/* How hands pay: the three boxes wrap when the panel is narrow, so "Devuelve" fits. */
-.blackjack .cr-paytable-grid {
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
 }
 
 /* The result pops up over the felt once the last card has landed. */

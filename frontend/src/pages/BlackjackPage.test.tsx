@@ -74,7 +74,7 @@ const cardsOf = (who: "Banca" | "Tú" | "Mano 1" | "Mano 2") =>
 const pillItems = () =>
   within(table())
     .getAllByRole("listitem")
-    .filter((item) => item.classList.contains("cr-history-pill"));
+    .filter((item) => item.classList.contains("bj-history-pill"));
 const spokenPills = () => pillItems().map((pill) => pill.textContent);
 const historyPills = () =>
   pillItems().map((pill) => {

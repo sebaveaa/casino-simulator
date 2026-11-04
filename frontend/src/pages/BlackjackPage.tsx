@@ -1,6 +1,5 @@
 import { parseAmount } from "@casino/shared";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { useBalanceAmount } from "../app/useBalance";
 import { BetPanel } from "./blackjack/BetPanel";
 import { DeckPicker } from "./blackjack/DeckPicker";
@@ -15,6 +14,7 @@ import { SoundToggle } from "./blackjack/SoundToggle";
 import { Table } from "./blackjack/Table";
 import { useBlackjack } from "./blackjack/useBlackjack";
 import { FairnessBlock } from "./chicken-road/FairnessBlock";
+import { BackLink, PageHead } from "./PageHead";
 
 /**
  * Blackjack. The server shuffles the shoe from the seed when the hand starts and plays every
@@ -98,32 +98,18 @@ export function BlackjackPage() {
 
   return (
     <div className="blackjack">
-      <Link to="/" className="back-link">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M10 3L5 8l5 5" />
-        </svg>
-        Lobby
-      </Link>
+      <BackLink to="/">Volver al inicio</BackLink>
 
-      <header className="cr-title-row">
-        <h1>Blackjack</h1>
-        <span className="cr-pill">Contra la banca</span>
-        <span className="cr-top-sticker amount">Blackjack paga 3:2</span>
+      <PageHead
+        title={<span className="underline">Blackjack</span>}
+        kind="Contra la banca"
+        sticker="Blackjack paga 3:2"
+      >
         <SoundToggle />
-      </header>
+      </PageHead>
 
-      <div className="cr-content">
-        <section className="cr-road-area" aria-label="Mesa">
+      <div className="bj-content">
+        <section className="bj-stage" aria-label="Mesa">
           <div className={`bj-felt-wrap bj-back-${deck}`}>
             <Table
               view={view}
@@ -163,7 +149,7 @@ export function BlackjackPage() {
           <HandHistory hands={history} />
         </section>
 
-        <aside className="cr-panel" aria-label="Tu mano" aria-busy={disabled || undefined}>
+        <aside className="bj-panel" aria-label="Tu mano" aria-busy={disabled || undefined}>
           {view.kind === "bet" && (
             <BetPanel
               chips={chips}

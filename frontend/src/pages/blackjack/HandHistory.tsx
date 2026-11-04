@@ -35,16 +35,16 @@ export function HandHistory({ hands }: { hands: BlackjackSettledHand[] }) {
   const titleId = useId();
   if (hands.length === 0) return null;
   return (
-    <div className="cr-history">
-      <h2 id={titleId} className="cr-history-title">
+    <div className="bj-history">
+      <h2 id={titleId} className="bj-history-title">
         Tus últimas manos
       </h2>
-      <ul className="cr-history-list" aria-labelledby={titleId}>
+      <ul className="bj-history-list" aria-labelledby={titleId}>
         {hands.map((hand) => {
           const { tone } = roundSummary(hand);
           const toneClass = tone === "won" ? " is-win" : tone === "lost" ? " is-lost" : "";
           return (
-            <li key={hand.handId} className={`cr-history-pill amount${toneClass}`}>
+            <li key={hand.handId} className={`bj-history-pill amount${toneClass}`}>
               <Pill hand={hand} />
             </li>
           );

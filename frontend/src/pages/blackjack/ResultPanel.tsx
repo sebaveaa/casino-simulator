@@ -20,12 +20,12 @@ export function ResultPanel({
   disabled: boolean;
 }) {
   return (
-    <div className="cr-panel-body">
-      <p className="cr-progress">Mano terminada · {roundSummary(hand).title}</p>
+    <div className="bj-panel-body">
+      <p className="bj-progress">Mano terminada · {roundSummary(hand).title}</p>
       <div className="bj-result-panel-actions">
         <button
           type="button"
-          className="button button-large cr-primary"
+          className="button button-large bj-wide"
           disabled={disabled || !canRepeat}
           onClick={onRepeat}
         >
@@ -33,7 +33,7 @@ export function ResultPanel({
         </button>
         <button
           type="button"
-          className="button button-large cr-cashout"
+          className="button button-large bj-wide bj-sun"
           disabled={disabled}
           onClick={onChangeBet}
         >

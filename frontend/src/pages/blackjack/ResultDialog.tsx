@@ -91,7 +91,7 @@ export function ResultDialog({
             <button
               ref={first}
               type="button"
-              className="button button-large cr-primary"
+              className="button button-large bj-wide"
               onClick={onRepeat}
             >
               Repetir apuesta · {credits(hand.stake)} créditos
