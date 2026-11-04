@@ -2727,13 +2727,29 @@ main {
   gap: 14px;
 }
 
-.bj-label {
+/* Each state of the panel opens with a tilted sticker, like the lobby's "Destacado del día": sun,
+   or after a round the result's tone (tomato for a loss, lilac for an even round). */
+.bj-sticker {
+  align-self: flex-start;
+  padding: 4px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  font-size: 0.9rem;
   font-weight: 800;
+  transform: rotate(-2deg);
+}
+
+.bj-sticker.is-lost {
+  background: var(--tomato);
+}
+
+.bj-sticker.is-even {
+  background: var(--lilac);
 }
 
 .bj-help,
-.bj-note,
-.bj-progress {
+.bj-note {
   color: var(--muted);
 }
 
@@ -2841,12 +2857,13 @@ main {
   background: var(--tomato);
 }
 
-/* The sound toggle: a speaker drawn like the rest of the icons, in a round chip. */
+/* The sound toggle: a speaker drawn like the rest of the icons, in a round chip that lifts and
+   presses like the lobby's buttons. */
 .bj-sound {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: var(--outline);
   border-radius: var(--radius-pill);
@@ -2860,7 +2877,12 @@ main {
 }
 
 .bj-sound[aria-pressed="false"] {
-  background: var(--lilac);
+  background: var(--chalk);
+}
+
+.bj-sound:hover {
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translate(-1px, -1px);
 }
 
 .bj-sound:active {
@@ -3127,14 +3149,18 @@ main {
   cursor: pointer;
   transition:
     background 120ms ease,
-    transform 120ms ease;
+    transform 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .bj-wager:hover:not(:disabled) {
   background: var(--sun);
+  box-shadow: 2px 2px 0 var(--ink);
+  transform: translate(-1px, -1px);
 }
 
 .bj-wager:active:not(:disabled) {
+  box-shadow: none;
   transform: translate(1px, 1px);
 }
 
@@ -3168,7 +3194,8 @@ main {
 
 .bj-bet-head {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
@@ -3219,6 +3246,8 @@ main {
 
 .bj-bet-tool:hover:not(:disabled) {
   background: var(--sun);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
 }
 
 .bj-bet-tool:active:not(:disabled) {
@@ -3249,15 +3278,18 @@ main {
   border: 0;
   background: none;
   cursor: pointer;
-  transition: transform 120ms ease;
+  transition: transform 220ms var(--ease-spring);
 }
 
+/* Like the lobby's game circles, a chip lifts and tilts under the pointer and a press pushes it
+   down. */
 .bj-chip-button:hover:not(:disabled) {
-  transform: translateY(-3px);
+  transform: translate(-2px, -4px) rotate(-8deg);
 }
 
 .bj-chip-button:active:not(:disabled) {
-  transform: translateY(1px) scale(0.96);
+  transform: translate(1px, 1px) scale(0.96);
+  transition-duration: 90ms;
 }
 
 .bj-chip-button:disabled {
@@ -3443,6 +3475,8 @@ button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-chil
 
 .bj-shoe:hover:not(:disabled) {
   background: var(--sun);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
 }
 
 .bj-shoe:active:not(:disabled) {
@@ -3996,8 +4030,26 @@ button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-chil
   }
 
   .bj-card-inner,
-  .bj-shoe-fill {
+  .bj-shoe-fill,
+  .bj-sound,
+  .bj-wager,
+  .bj-bet-tool,
+  .bj-shoe,
+  .bj-chip-button,
+  .bj-deck {
     transition: none;
+  }
+
+  /* No lifts, presses or tilts: the colors still answer the pointer. */
+  .bj-sound:is(:hover, :active),
+  .bj-wager:is(:hover, :active):not(:disabled),
+  .bj-bet-tool:is(:hover, :active):not(:disabled),
+  .bj-shoe:is(:hover, :active):not(:disabled),
+  .bj-chip-button:is(:hover, :active):not(:disabled),
+  .bj-deck:hover:not(:disabled),
+  .bj-sticker,
+  .bj-result-title {
+    transform: none;
   }
 }
 

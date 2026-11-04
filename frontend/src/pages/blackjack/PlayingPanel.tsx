@@ -35,7 +35,7 @@ export function PlayingPanel({
     <div className="bj-panel-body">
       <div className="bj-panel-main">
         <div className="bj-score">
-          <p className="bj-progress">
+          <p className="bj-sticker">
             {split
               ? `Tu turno · Mano ${hand.activeHand + 1} de ${hand.playerHands.length}`
               : "Tu turno"}

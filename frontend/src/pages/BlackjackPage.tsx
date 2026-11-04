@@ -1,5 +1,5 @@
 import { parseAmount } from "@casino/shared";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useBalanceAmount } from "../app/useBalance";
 import { BetPanel } from "./blackjack/BetPanel";
 import { DeckPicker } from "./blackjack/DeckPicker";
@@ -109,7 +109,7 @@ export function BlackjackPage() {
       </PageHead>
 
       <div className="bj-content">
-        <section className="bj-stage" aria-label="Mesa">
+        <section className="bj-stage rise-in" aria-label="Mesa">
           <div className={`bj-felt-wrap bj-back-${deck}`}>
             <Table
               view={view}
@@ -149,7 +149,12 @@ export function BlackjackPage() {
           <HandHistory hands={history} />
         </section>
 
-        <aside className="bj-panel" aria-label="Tu mano" aria-busy={disabled || undefined}>
+        <aside
+          className="bj-panel rise-in"
+          style={{ "--i": 1 } as CSSProperties}
+          aria-label="Tu mano"
+          aria-busy={disabled || undefined}
+        >
           {view.kind === "bet" && (
             <BetPanel
               chips={chips}

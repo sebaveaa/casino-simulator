@@ -46,7 +46,7 @@ Read from `LobbyPage.tsx`, `Shell.tsx` and the lobby and shared sections of `sty
   Route: inline (parent delegated the whole branch to this writer).
 - [x] T2 Blackjack: back link and `PageHead`; layout, panel, pay table and history on their own `bj-*` rules instead of `cr-*`; the history test filter follows the new class.
   Route: inline, same writer.
-- [ ] T3 Blackjack dressing: sticker heads on the panel states, the landing's hover and press on chips, wager buttons, bet tools, Mazos and the sound toggle, the entrance, and reduced motion for all of it.
+- [x] T3 Blackjack dressing: sticker heads on the panel states, the landing's hover and press on chips, wager buttons, bet tools, Mazos and the sound toggle, the entrance, and reduced motion for all of it.
   Route: inline, same writer.
 - [ ] T4 Roulette and Races: back link and `PageHead` with kind, sticker and balance; the wheel's fit at 1440x900 accounts for the taller head; fairness summaries as 44 px targets; the entrance.
   Route: inline, same writer.
@@ -76,7 +76,8 @@ Mode: off. Source: carried from the user's choice on earlier tickets (`8-review-
 - Planned: T1-T5.
 - T1: `PageHead` and `BackLink` in `pages/PageHead.tsx`, the `.page-head` section and the `rise-in` utility before the Roulette section of `styles.css`. Checks: PageHead tests pass (4); Biome clean on the touched files.
 - T2: Blackjack has the back link ("Volver al inicio", was "Lobby") and `PageHead` (underlined title, "Contra la banca", the floating "Blackjack paga 3:2" sticker, the sound toggle at the end). Its layout, panel, pay table, total, stake and history moved from `cr-*` to `bj-*` rules with the same values, so they look as before; the history test filters `bj-history-pill`. Checks: Blackjack tests pass (32); Biome clean; frontend typecheck clean.
+- T3: the panel opens with a tilted sticker in each state ("Tu apuesta", "Tu turno", "Mano terminada" in the result's tone: sun, tomato, lilac). Chips on the rack lift and tilt like the lobby's circles; Doblar and Separar, the bet tools, Mazos and the sound toggle lift on hover and press into their shadow. The sound toggle is 44 px and chalk when muted. The felt and the panel rise in, 90 ms apart. Reduced motion drops the lifts, tilts and entrance. Already on style and left as they were: the felt and cards, the result pop-up (chalk card, tilted title pill), the history pills, the shoe meter, Mazos. Checks: Blackjack tests pass (32); Biome clean; frontend typecheck clean.
 
 ## Next step
 
-T3.
+T4.

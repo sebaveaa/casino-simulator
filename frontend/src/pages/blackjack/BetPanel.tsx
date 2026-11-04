@@ -85,7 +85,7 @@ export function BetPanel({
       <div className="bj-panel-main">
         <div className="bj-bet">
           <div className="bj-bet-head">
-            <span id={betId} className="bj-label">
+            <span id={betId} className="bj-sticker">
               Tu apuesta
             </span>
             <output className="bj-bet-total amount" aria-labelledby={betId} aria-live="polite">
