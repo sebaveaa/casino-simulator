@@ -704,53 +704,142 @@
   }
 }
 
-/* Scene */
+/* Scene frame, shared by both games. */
 .crash-scene {
+  overflow: hidden;
   border: var(--outline);
   border-radius: var(--radius-md);
-  overflow: hidden;
   background: var(--tomato);
 }
-.crash-scene-dino[data-phase="cap"] {
-  background: var(--sun);
-}
+
 .crash-scene-svg {
   display: block;
   width: 100%;
   height: auto;
 }
+
+/* Dino Crash: a tomato sky warming toward the horizon; the safe finish turns it sun. */
+.crash-scene-dino {
+  background: linear-gradient(
+    180deg,
+    var(--tomato) 30%,
+    color-mix(in srgb, var(--tomato) 60%, var(--sun))
+  );
+}
+
+.crash-scene-dino[data-phase="cap"] {
+  background: linear-gradient(
+    180deg,
+    var(--sun) 30%,
+    color-mix(in srgb, var(--sun) 60%, var(--chalk))
+  );
+}
+
+.crash-sun {
+  fill: var(--sun);
+  stroke: var(--ink);
+}
+
+.crash-scene-dino[data-phase="cap"] .crash-sun {
+  fill: var(--chalk);
+}
+
+/* The hills, the cacti and the ground dashes slide while the round flies and hold where they are
+   otherwise. The dashes repeat every 40 units, so a faster pace never shows a jump. */
+.crash-hills {
+  fill: color-mix(in srgb, var(--ink) 22%, var(--tomato));
+  animation: crash-slide-far 18s linear infinite paused;
+}
+
+.crash-scene-dino[data-phase="cap"] .crash-hills {
+  fill: color-mix(in srgb, var(--ink) 15%, var(--sun));
+}
+
+.crash-cacti {
+  animation: crash-slide-far 7s linear infinite paused;
+}
+
+.crash-cactus-edge {
+  stroke: var(--ink);
+}
+
+.crash-cactus {
+  stroke: var(--chalk);
+}
+
 .crash-ground {
   fill: var(--sun);
 }
+
 .crash-scene-dino[data-phase="cap"] .crash-ground {
   fill: var(--chalk);
 }
+
+.crash-ground-edge {
+  stroke: var(--ink);
+}
+
+.crash-ground-dashes {
+  stroke: var(--ink);
+  animation: crash-slide-dash 0.5s linear infinite paused;
+}
+
+.crash-scene-dino[data-phase="flying"] :is(.crash-hills, .crash-cacti, .crash-ground-dashes) {
+  animation-play-state: running;
+}
+
+.crash-scene-dino[data-pace="2"] .crash-ground-dashes {
+  animation-duration: 0.32s;
+}
+
+.crash-scene-dino[data-pace="3"] .crash-ground-dashes {
+  animation-duration: 0.2s;
+}
+
+@keyframes crash-slide-far {
+  to {
+    transform: translateX(-320px);
+  }
+}
+
+@keyframes crash-slide-dash {
+  to {
+    transform: translateX(-40px);
+  }
+}
+
+/* The runner moves ahead as the multiplier climbs (DinoStage sets its x); the transition smooths
+   the steps between two values of the multiplier. */
+.crash-dino-runner {
+  transition: transform 300ms linear;
+}
+
 .crash-dino {
   fill: var(--chalk);
 }
+
 .crash-dino-eye {
   fill: var(--ink);
 }
-.crash-meteor line {
-  stroke: var(--chalk);
-}
-.crash-meteor circle {
-  fill: var(--ink);
-}
+
 /* Running legs: the two hind legs lift out of phase while the round is flying. */
 .crash-dino-leg {
   transform-box: fill-box;
   transform-origin: top;
 }
+
 .crash-scene-dino[data-phase="flying"] .crash-dino-leg-a {
   animation: crash-step 0.28s steps(2) infinite;
 }
+
 .crash-scene-dino[data-phase="flying"] .crash-dino-leg-b {
   animation: crash-step 0.28s steps(2) infinite reverse;
 }
+
 .crash-scene-dino[data-phase="flying"] .crash-dino {
   animation: crash-bob 0.56s ease-in-out infinite;
 }
+
 @keyframes crash-step {
   from {
     transform: translateY(0);
@@ -759,6 +848,7 @@
     transform: translateY(-5px);
   }
 }
+
 @keyframes crash-bob {
   0%,
   100% {
@@ -766,6 +856,239 @@
   }
   50% {
     transform: translateY(-2px);
+  }
+}
+
+/* The whole figure breathes before takeoff, is knocked back by the meteor and cheers on the cap. */
+.crash-dino-figure {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.crash-scene-dino[data-phase="waiting"] .crash-dino-figure {
+  animation: crash-breathe 1.6s ease-in-out infinite;
+}
+
+.crash-scene-dino[data-phase="impact"] .crash-dino-figure {
+  animation: crash-knock 520ms ease-out 420ms both;
+}
+
+.crash-scene-dino[data-phase="cap"] .crash-dino-figure {
+  animation: crash-cheer 700ms ease-in-out 3;
+}
+
+@keyframes crash-breathe {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.02, 0.97);
+  }
+}
+
+@keyframes crash-knock {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(4px) rotate(-22deg);
+  }
+}
+
+@keyframes crash-cheer {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: translateY(-22px) rotate(-6deg);
+  }
+  70% {
+    transform: translateY(-8px) rotate(4deg);
+  }
+}
+
+/* Speed lines show from 2.00x; dust kicks up behind the feet while running. */
+.crash-speed {
+  stroke: var(--chalk);
+  opacity: 0;
+}
+
+.crash-scene-dino[data-phase="flying"]:not([data-pace="1"]) .crash-speed {
+  opacity: 1;
+  animation: crash-speed 0.4s linear infinite;
+}
+
+@keyframes crash-speed {
+  from {
+    transform: translateX(6px);
+  }
+  to {
+    transform: translateX(-10px);
+  }
+}
+
+.crash-dust {
+  fill: var(--chalk);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.crash-dust circle {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.crash-scene-dino[data-phase="flying"] .crash-dust circle {
+  animation: crash-dust 0.6s ease-out infinite;
+}
+
+.crash-scene-dino[data-phase="flying"] .crash-dust circle:nth-child(2) {
+  animation-delay: -0.2s;
+}
+
+.crash-scene-dino[data-phase="flying"] .crash-dust circle:nth-child(3) {
+  animation-delay: -0.4s;
+}
+
+@keyframes crash-dust {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-26px, -6px) scale(1.3);
+  }
+}
+
+/* Impact: the meteor falls onto the dino, a sun star bursts and a chalk ring spreads out. */
+.crash-meteor {
+  animation: crash-meteor-fall 440ms ease-in both;
+}
+
+.crash-meteor-trail {
+  stroke: var(--sun);
+}
+
+.crash-meteor-rock {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+
+.crash-meteor-crack {
+  stroke: var(--tomato);
+}
+
+@keyframes crash-meteor-fall {
+  from {
+    transform: translate(120px, -150px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.crash-blast {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crash-blast 520ms var(--ease-spring) 400ms both;
+}
+
+.crash-blast-star {
+  fill: var(--sun);
+  stroke: var(--ink);
+}
+
+.crash-blast-core {
+  fill: var(--tomato);
+}
+
+.crash-blast-ring {
+  fill: none;
+  stroke: var(--chalk);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crash-ring-out 700ms ease-out 420ms both;
+}
+
+@keyframes crash-blast {
+  from {
+    transform: scale(0) rotate(-40deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes crash-ring-out {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* Cap: the checkered flag rises at the end of the run and confetti falls. */
+.crash-finish {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: crash-rise 420ms var(--ease-spring) both;
+}
+
+.crash-finish-pole {
+  stroke: var(--ink);
+}
+
+.crash-finish-cloth {
+  fill: var(--chalk);
+  stroke: var(--ink);
+}
+
+.crash-finish-checks {
+  fill: var(--ink);
+}
+
+@keyframes crash-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.crash-confetti-piece {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crash-confetti 1.6s linear infinite both;
+}
+
+.crash-confetti-piece.is-tomato {
+  fill: var(--tomato);
+}
+
+.crash-confetti-piece.is-ink {
+  fill: var(--ink);
+}
+
+.crash-confetti-piece.is-chalk {
+  fill: var(--chalk);
+}
+
+@keyframes crash-confetti {
+  from {
+    transform: translateY(0) rotate(0);
+  }
+  to {
+    transform: translateY(200px) rotate(540deg);
   }
 }
 
@@ -832,10 +1155,25 @@
     transition: none;
   }
 
+  .crash-hills,
+  .crash-cacti,
+  .crash-ground-dashes,
   .crash-scene-dino[data-phase="flying"] .crash-dino,
   .crash-scene-dino[data-phase="flying"] .crash-dino-leg-a,
-  .crash-scene-dino[data-phase="flying"] .crash-dino-leg-b {
+  .crash-scene-dino[data-phase="flying"] .crash-dino-leg-b,
+  .crash-scene-dino[data-phase] .crash-dino-figure,
+  .crash-scene-dino[data-phase="flying"]:not([data-pace="1"]) .crash-speed,
+  .crash-scene-dino[data-phase="flying"] .crash-dust circle,
+  .crash-meteor,
+  .crash-blast,
+  .crash-blast-ring,
+  .crash-finish,
+  .crash-confetti-piece {
     animation: none;
+  }
+
+  .crash-dino-runner {
+    transition: none;
   }
   .crash-scene-plane[data-phase="flying"] .crash-plane {
     animation: none;

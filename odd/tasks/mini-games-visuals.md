@@ -63,7 +63,7 @@ TDD: off (no project or session setting turns it on); ordinary functional checks
 - [x] T4 Crash page and panels: header with live pill and balance chip, the multiplier plate over
   the scene, the betting window bar, bet form, cash-out button, result cards, history and
   fairness; contrast fixes. Route: inline.
-- [ ] T5 Dino Crash stage: sky and parallax hills, a scrolling ground, the existing dino figure
+- [x] T5 Dino Crash stage: sky and parallax hills, a scrolling ground, the existing dino figure
   (isolated, not redrawn) running and advancing with the multiplier, the meteor strike and the
   safe finish. Route: inline.
 - [ ] T6 Despegue stage: night sky with stars and grid, the flight curve drawn up to the live
@@ -161,3 +161,21 @@ npm test -w frontend
     `.crash-cashout` and the quick buttons lost to `.button` because `crash.css` loads first, now
     scoped under `.crash`; the fairness top border used `var(--outline)` as a color.
   - Checks: Biome clean, `tsc` clean, crash tests 31/31.
+- T5 done.
+  - The character moved, unchanged, into its own component `crash/DinoFigure.tsx` (its contract is
+    in the doc comment: 200×120 box, feet on y = 100, leg and fill classes). The hub's dino is its
+    own `HubDinoFigure` group in `MiniGameArt.tsx`. Neither drawing changed.
+  - `DinoStage` (now 320×180): a tomato sky warming to the horizon with a sun, rolling hills and
+    cacti that slide at two depths, a sun ground whose dashes run faster from 2.00x and 5.00x
+    (`data-pace`), speed lines from 2.00x and dust behind the feet. The scenery holds in place
+    outside a flight instead of snapping back.
+  - The dino moves ahead with the multiplier the page already shows (`flightProgress` in the new
+    pure `stageMotion.ts`), smoothed by a short transition; it breathes before takeoff.
+  - Impact: the meteor falls onto the dino's body, a sun star bursts with a chalk ring and the dino
+    is knocked back. Cap: a sun sky, a checkered flag rising at the end of the run, confetti, and
+    the dino cheers.
+  - Reduced motion: nothing slides, falls or bursts; the meteor and the blast show in place.
+  - Tests: `stageMotion.test.ts` (progress range, monotony, bounds, pace thresholds) and two
+    `DinoStage` tests (the runner advances, the pace rises, the figure stays its own group; the flag
+    only on a cap).
+  - Checks: Biome clean, `tsc` clean, crash and hub tests 42/42, the new tests 8/8.

@@ -134,8 +134,29 @@ const GROUND_DASHES = Array.from({ length: 40 }, (_, index) => `M${index * 40 - 
 );
 
 /**
- * Dino Crash: the chalk dino runs over the scrolling sun ground, past the hills, while the ink
- * meteor burns above. Bottom-aligned, so the feet stay on the ground at any card width.
+ * The Dino Crash character on the hub card, kept apart from the scene so it can be swapped alone.
+ * Contract with `DinoPanel` and the hub CSS: drawn facing right in its own box, about 86×104 from
+ * the origin, with the feet on y = 104; the legs carry `mini-dino-leg` (`is-back`, `is-front`) for
+ * the stride and the group `mini-dino` for the bob. Inherits the ink stroke of its SVG.
+ */
+function HubDinoFigure() {
+  return (
+    <g className="mini-dino">
+      <path d="M20 70L2 60l6 16 18 2" fill="#fff" />
+      <path d="M50 38v16H40c-14 0-24 9-24 22v2c0 9 7 14 16 14h18c12 0 18-9 18-20V38z" fill="#fff" />
+      <path className="mini-dino-leg is-back" d="M34 92v12h5" />
+      <path className="mini-dino-leg is-front" d="M54 92v12h5" />
+      <path d="M66 70h8" />
+      <rect x="46" y="14" width="38" height="26" rx="7" fill="#fff" />
+      <circle cx="72" cy="24" r="3" fill="#141414" stroke="none" />
+      <path d="M64 33h14" />
+    </g>
+  );
+}
+
+/**
+ * Dino Crash: the dino runs over the scrolling sun ground, past the hills, while the ink meteor
+ * burns above. Bottom-aligned, so the feet stay on the ground at any card width.
  */
 function DinoPanel() {
   return (
@@ -182,19 +203,7 @@ function DinoPanel() {
         </g>
 
         <g transform="translate(96 66)">
-          <g className="mini-dino">
-            <path d="M20 70L2 60l6 16 18 2" fill="#fff" />
-            <path
-              d="M50 38v16H40c-14 0-24 9-24 22v2c0 9 7 14 16 14h18c12 0 18-9 18-20V38z"
-              fill="#fff"
-            />
-            <path className="mini-dino-leg is-back" d="M34 92v12h5" />
-            <path className="mini-dino-leg is-front" d="M54 92v12h5" />
-            <path d="M66 70h8" />
-            <rect x="46" y="14" width="38" height="26" rx="7" fill="#fff" />
-            <circle cx="72" cy="24" r="3" fill="#141414" stroke="none" />
-            <path d="M64 33h14" />
-          </g>
+          <HubDinoFigure />
         </g>
 
         <text
