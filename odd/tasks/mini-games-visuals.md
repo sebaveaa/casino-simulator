@@ -60,7 +60,7 @@ TDD: off (no project or session setting turns it on); ordinary functional checks
 - [x] T3 Cruza la Calle page and panels: title badge, stake field and quick amounts, the
   scoreboard multiplier with lane progress, prize row, result cards, history pills and the
   fairness block, all scoped under `.chicken-road`. Route: inline.
-- [ ] T4 Crash page and panels: header with live pill and balance chip, the multiplier plate over
+- [x] T4 Crash page and panels: header with live pill and balance chip, the multiplier plate over
   the scene, the betting window bar, bet form, cash-out button, result cards, history and
   fairness; contrast fixes. Route: inline.
 - [ ] T5 Dino Crash stage: sky and parallax hills, a scrolling ground, the existing dino figure
@@ -143,3 +143,21 @@ npm test -w frontend
   - Every rule for a class Blackjack shares is scoped under `.chicken-road`; the base rules are
     unchanged, so Blackjack keeps its look.
   - Checks: Biome clean, `tsc` clean, `ChickenRoadPage` and `BlackjackPage` tests 58/58.
+- T4 done.
+  - Layout: the page uses the shell's full width like Cruza la Calle; the stage first and the bet
+    beside it from 56rem.
+  - Header: a live pill with an on-air dot, the floating "Hasta 20,00x" sticker, the balance as a
+    chip on the right, and "Reconectando…" as a dashed pill only while it shows.
+  - Stage card: the phase as a pill with a light (sun while bets are open, tomato in flight), the
+    outcome as a sticker (tomato on an impact, sun on the cap), and the card shakes on an impact.
+    The multiplier is now a plate over the scene (`.crash-screen`): chalk while it climbs, tomato
+    with a shake on an impact, sun with a pop on the cap, muted before takeoff.
+  - Side panel: a top band per phase; the how-to with a sun edge; the countdown in a sun pill over
+    a bar that drains until takeoff (`TakeoffBar`, measured once per round from the round's own
+    `opensAt` and `closesAt`, decorative); the stake and its unit as one control with a single
+    focus ring; mono quick amounts; a big sun Retirar with a pulsing tomato ring; the bet summary
+    as a ticket; result cards with a chalk sticker; errors in an ink-on-tint box.
+  - Fixes: tomato history pills and the loss card used chalk text (about 3:1), now ink;
+    `.crash-cashout` and the quick buttons lost to `.button` because `crash.css` loads first, now
+    scoped under `.crash`; the fairness top border used `var(--outline)` as a color.
+  - Checks: Biome clean, `tsc` clean, crash tests 31/31.
