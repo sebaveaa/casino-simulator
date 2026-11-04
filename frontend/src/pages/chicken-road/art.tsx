@@ -102,3 +102,82 @@ export function ShieldArt() {
     </svg>
   );
 }
+
+/** The goal flag on its pole (24×40); the cloth waves. */
+export function FlagArt({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 40"
+      fill="none"
+      stroke="#141414"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 4v34" strokeWidth="3" />
+      <path className="cr-flag-cloth" d="M5 5h15l-4 6 4 6H5z" fill="#ff5a36" />
+    </svg>
+  );
+}
+
+/** A feather (16×24), knocked loose on a hit. */
+export function FeatherArt({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 16 24"
+      fill="none"
+      stroke="#141414"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8 2c5 4 6 12 0 20C2 14 3 6 8 2z" fill="#fff" />
+      <path d="M8 6v16" />
+    </svg>
+  );
+}
+
+/** A four-pointed sun sparkle (24×24), for a win. */
+export function SparkleArt({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="#ffc933"
+      stroke="#141414"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6-2.6 7.9-2.6-7.9-7.9-2.6 7.9-2.6z" />
+    </svg>
+  );
+}
+
+/** Corners of a twelve-spike star around (50, 50): outer radius 48, inner 32. */
+const BURST_POINTS = Array.from({ length: 24 }, (_, index) => {
+  const radius = index % 2 === 0 ? 48 : 32;
+  const angle = (index * Math.PI) / 12;
+  const x = 50 + radius * Math.sin(angle);
+  const y = 50 - radius * Math.cos(angle);
+  return `${x.toFixed(1)},${y.toFixed(1)}`;
+}).join(" ");
+
+/** The sun starburst behind ¡PAF! (100×100). */
+export function BurstArt({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 100 100" aria-hidden="true">
+      <polygon
+        points={BURST_POINTS}
+        fill="#ffc933"
+        stroke="#141414"
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

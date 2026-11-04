@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { ChickenArt } from "./chicken-road/art";
 import { BetPanel } from "./chicken-road/BetPanel";
 import { FairnessBlock } from "./chicken-road/FairnessBlock";
 import { GameHistory } from "./chicken-road/GameHistory";
@@ -37,6 +38,9 @@ export function ChickenRoadPage() {
           nonce: seedPair.nextNonce,
         }
       : view.game.fairness;
+  // Colors the panel's top band: lost or won once the game is over.
+  let result: "lost" | "won" | undefined;
+  if (view.kind === "over") result = view.game.status === "lost" ? "lost" : "won";
 
   return (
     <div className="chicken-road">
@@ -58,6 +62,9 @@ export function ChickenRoadPage() {
       </Link>
 
       <header className="cr-title-row">
+        <span className="cr-title-badge" aria-hidden="true">
+          <ChickenArt className="cr-title-badge-art" />
+        </span>
         <h1>Cruza la Calle</h1>
         <span className="cr-pill">Por pasos</span>
         <span className="cr-top-sticker amount">Hasta 3,66x</span>
@@ -69,7 +76,13 @@ export function ChickenRoadPage() {
           <GameHistory games={history} />
         </section>
 
-        <aside className="cr-panel" aria-label="Tu partida" aria-busy={disabled || undefined}>
+        <aside
+          className="cr-panel"
+          aria-label="Tu partida"
+          aria-busy={disabled || undefined}
+          data-view={view.kind}
+          data-result={result}
+        >
           {view.kind === "bet" && (
             <BetPanel amount={amount} onAmount={setAmount} onStart={start} disabled={disabled} />
           )}

@@ -1,6 +1,7 @@
 import { type CrashGame, type CrashRound, crashPayout, parseAmount } from "@casino/shared";
 import {
   type ComponentType,
+  type CSSProperties,
   type FormEvent,
   useCallback,
   useEffect,
@@ -34,7 +35,7 @@ import { Multiplier } from "./Multiplier";
 import type { CrashStageProps } from "./stageTypes";
 import { useLiveMultiplier } from "./useLiveMultiplier";
 
-/** Everything that differs between Dino Crash and Despegue; the engine and the flow are shared. */
+/** What differs between Guacharasaurio and Despegue; the engine and the flow are shared. */
 export interface CrashGameConfig {
   game: CrashGame;
   title: string;
@@ -62,6 +63,31 @@ function betError(error: unknown): string {
     if (error.code === "unauthorized") return "Inicia sesión para continuar.";
   }
   return "Ocurrió un error inesperado. Intenta de nuevo.";
+}
+
+/**
+ * A bar that drains until takeoff, from the round's own window. Decorative: the countdown next to it
+ * carries the number. Mounted once per round, so the bar is measured once and then only animates.
+ */
+function TakeoffBar({
+  opensAtMs,
+  closesAtMs,
+  now,
+}: {
+  opensAtMs: number;
+  closesAtMs: number;
+  now: () => number;
+}) {
+  const [style] = useState(() => {
+    const total = Math.max(1, closesAtMs - opensAtMs);
+    const left = Math.min(total, Math.max(0, closesAtMs - now()));
+    return { "--left": String(left / total), "--time": `${left}ms` } as CSSProperties;
+  });
+  return (
+    <span className="crash-window" aria-hidden="true">
+      <span className="crash-window-fill" style={style} />
+    </span>
+  );
 }
 
 export function CrashPage({ config }: { config: CrashGameConfig }) {
@@ -345,8 +371,11 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
 
       <header className="crash-head">
         <h1>{title}</h1>
-        <span className="crash-pill-live">Crash · en vivo</span>
-        <span className="crash-sticker">Hasta 20,00x</span>
+        <span className="crash-pill-live">
+          <span className="crash-live-dot" aria-hidden="true" />
+          Crash · en vivo
+        </span>
+        <span className="crash-sticker amount">Hasta 20,00x</span>
         <p className="crash-balance">
           Saldo:{" "}
           <strong className="amount" data-loading={balanceText === BALANCE_LOADING || undefined}>
@@ -360,13 +389,16 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
       </header>
 
       <div className="crash-main">
-        <section className="crash-stage" aria-label={stageLabel}>
+        <section className="crash-stage" aria-label={stageLabel} data-phase={phase}>
           <div className="crash-status" role="status" aria-live="polite">
             {phaseMessage && <p className="crash-phase">{phaseMessage}</p>}
             {outcomeMessage && <p className="crash-outcome">{outcomeMessage}</p>}
           </div>
-          <Multiplier hundredths={hundredths} tone={tone} />
-          <Stage phase={phase} hundredths={hundredths} />
+          {/* The multiplier sits on the scene as a plate, the way the round is watched. */}
+          <div className="crash-screen">
+            <Multiplier hundredths={hundredths} tone={tone} />
+            <Stage phase={phase} hundredths={hundredths} />
+          </div>
           {!state.loaded && loadFailed && (
             <button type="button" className="button button-secondary" onClick={() => void sync()}>
               Reintentar
@@ -375,21 +407,31 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
           <CrashHistory rounds={history} />
         </section>
 
-        <aside className="crash-side" aria-label="Tu apuesta">
+        <aside className="crash-side" aria-label="Tu apuesta" data-phase={phase}>
           <p className="crash-howto">{HOW_TO}</p>
 
           {/* Puede apostar: cuenta regresiva y formulario. */}
           {bettingOpen && !myBet && (
             <>
-              <p className="crash-panel-msg">
-                Apuestas abiertas · despega en{" "}
-                <Countdown
-                  key={round?.id}
-                  deadlineMs={Date.parse(round?.closesAt ?? "")}
-                  now={serverNow}
-                />{" "}
-                s
-              </p>
+              <div className="crash-window-box">
+                <p className="crash-panel-msg">
+                  Apuestas abiertas · despega en{" "}
+                  <Countdown
+                    key={round?.id}
+                    deadlineMs={Date.parse(round?.closesAt ?? "")}
+                    now={serverNow}
+                  />{" "}
+                  s
+                </p>
+                {round && (
+                  <TakeoffBar
+                    key={round.id}
+                    opensAtMs={Date.parse(round.opensAt)}
+                    closesAtMs={Date.parse(round.closesAt)}
+                    now={serverNow}
+                  />
+                )}
+              </div>
               <BetPanel
                 amountText={amountText}
                 submitting={submitting}

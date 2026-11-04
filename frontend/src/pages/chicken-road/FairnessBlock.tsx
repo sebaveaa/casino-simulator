@@ -13,7 +13,9 @@ export function FairnessBlock({
   return (
     <section className="cr-fair" aria-label="Partida verificable">
       <p className="cr-fair-title">
-        <ShieldArt />
+        <span className="cr-fair-icon">
+          <ShieldArt />
+        </span>
         Partida verificable
       </p>
       <p className="cr-fair-label">Hash de la semilla del servidor</p>

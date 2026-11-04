@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import { MiniGameArt, type MiniGameId } from "./mini-games/MiniGameArt";
 
@@ -13,11 +14,13 @@ export interface MiniGameEntry {
   /** Highest multiplier, as shown in the card's footer. */
   max: string;
   tone: PanelTone;
+  /** Shared live rounds: the kind pill gets a pulsing dot. */
+  live?: boolean;
   /** Route of the game; absent while it is not playable. */
   path?: string;
 }
 
-/** Mini games listed on the hub. Cruza la Calle is playable; the two Crash games come later. */
+/** Mini games listed on the hub, in the order the cards appear. */
 export const miniGames: MiniGameEntry[] = [
   {
     id: "chicken-road",
@@ -31,12 +34,13 @@ export const miniGames: MiniGameEntry[] = [
   },
   {
     id: "dino-crash",
-    title: "Dino Crash",
+    title: "Guacharasaurio",
     kind: "Crash · en vivo",
     description:
-      "El multiplicador sube mientras el dino corre. Retírate antes de que caiga el meteorito.",
+      "El multiplicador sube mientras el Guacharasaurio corre. Retírate antes de que caiga el meteorito.",
     max: "Hasta 20,00x",
     tone: "tomato",
+    live: true,
     path: "/games/mini/dino-crash",
   },
   {
@@ -46,11 +50,15 @@ export const miniGames: MiniGameEntry[] = [
     description: "El avión sube y tu premio también. Cobra antes de que se pierda entre las nubes.",
     max: "Hasta 20,00x",
     tone: "ink",
+    live: true,
     path: "/games/mini/aviator",
   },
 ];
 
-/** One mini game: illustrated panel, then kind, title, description, top multiplier and action. */
+/**
+ * One mini game: illustrated panel, then kind, title, description, top multiplier and action. On a
+ * playable card the ¡Jugar! link stretches over the whole card, so any part of it opens the game.
+ */
 export function MiniGameCard({ game }: { game: MiniGameEntry }) {
   const playable = game.path !== undefined;
   return (
@@ -64,7 +72,10 @@ export function MiniGameCard({ game }: { game: MiniGameEntry }) {
         )}
       </div>
       <div className="mini-body">
-        <span className="mini-kind">{game.kind}</span>
+        <span className="mini-kind">
+          {game.live && <span className="mini-kind-dot" aria-hidden="true" />}
+          {game.kind}
+        </span>
         <h2 className="mini-title">{game.title}</h2>
         <p className="mini-text">{game.description}</p>
         <div className="mini-foot">
@@ -72,10 +83,24 @@ export function MiniGameCard({ game }: { game: MiniGameEntry }) {
           {game.path ? (
             <Link
               to={game.path}
-              className="button button-large"
+              className="button button-large mini-play"
               aria-label={`¡Jugar! ${game.title}`}
             >
               ¡Jugar!
+              <svg
+                className="mini-play-arrow"
+                width="18"
+                height="18"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 8h9M8 3l5 5-5 5" />
+              </svg>
             </Link>
           ) : (
             <span className="mini-soon">Muy pronto</span>
@@ -119,8 +144,8 @@ export function MiniGamesPage() {
       </section>
 
       <ul className="mini-list" aria-label="Minijuegos">
-        {miniGames.map((game) => (
-          <li key={game.id}>
+        {miniGames.map((game, index) => (
+          <li key={game.id} style={{ "--i": index } as CSSProperties}>
             <MiniGameCard game={game} />
           </li>
         ))}

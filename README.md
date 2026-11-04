@@ -30,7 +30,7 @@ La guía del proyecto establece que la complejidad funcional no es el criterio p
 |---|---|---|---|
 | **Núcleo** | **Ruleta** | Una apuesta → un resultado inmediato | Sin estado entre apuestas. Es el caso más simple y escala fácil. |
 | **Núcleo** | **Carreras de animalitos** | Evento compartido entre muchos jugadores | Ventana de apuestas, tiempo real, cierre, carrera y liquidación masiva. Es el juego más exigente en concurrencia. |
-| Extra | **Minijuegos**: Cruza la Calle, Dino Crash y Despegue | Cruza la Calle: partida por pasos (con estado). Dino Crash y Despegue: ronda compartida en vivo | Reutilizan los dos patrones del núcleo sin tablas nuevas: Cruza la Calle guarda la partida entre pasos como el blackjack (4.4), y los dos Crash usan rondas, worker y SSE como los animalitos (4.3). Reemplazan a las tragamonedas. |
+| Extra | **Minijuegos**: Cruza la Calle, Guacharasaurio y Despegue | Cruza la Calle: partida por pasos (con estado). Guacharasaurio y Despegue: ronda compartida en vivo | Reutilizan los dos patrones del núcleo sin tablas nuevas: Cruza la Calle guarda la partida entre pasos como el blackjack (4.4), y los dos Crash usan rondas, worker y SSE como los animalitos (4.3). Reemplazan a las tragamonedas. |
 | Extra | **Blackjack** | Partida con estado (mano en curso) | Guarda la mano en PostgreSQL entre las decisiones del jugador y la reconstruye desde el par de semillas (4.4). Incluye separar pares, doblar y fichas de casino en la mesa. |
 
 La arquitectura se diseña y se defiende sobre **ruleta** (patrón sin estado) y **animalitos** (patrón de evento compartido en tiempo real). Los demás juegos reutilizan la misma base.
@@ -354,9 +354,9 @@ Sigue el mismo patrón que el blackjack: la partida vive en PostgreSQL y se reco
 - **Abandono**: tras 10 minutos sin actividad, la partida **no se da por perdida**. En la siguiente petición del jugador a Cruza la Calle se cobra lo acumulado, o se devuelve la apuesta si no cruzó ningún carril.
 - **Semillas**: mientras haya una partida en curso no se puede rotar el par ni cambiar el `client_seed`, porque revelar el `server_seed` mostraría dónde está el auto.
 
-### 4.6 Dino Crash y Despegue (ronda compartida en vivo)
+### 4.6 Guacharasaurio y Despegue (ronda compartida en vivo)
 
-Los dos juegos usan el mismo motor *Crash* (`shared/src/games/crash.ts`); solo cambia la animación. Cada juego tiene sus propias rondas, con el mismo ciclo de vida que las carreras (4.3). En el código, Despegue se identifica como `aviator`, pero ese nombre no aparece en la interfaz.
+Los dos juegos usan el mismo motor *Crash* (`shared/src/games/crash.ts`); solo cambia la animación. Cada juego tiene sus propias rondas, con el mismo ciclo de vida que las carreras (4.3). En el código, Guacharasaurio se identifica como `dino-crash` y Despegue como `aviator`, pero esos nombres no aparecen en la interfaz. El personaje del Guacharasaurio mezcla una guacharaca con un dinosaurio.
 
 - **Punto de impacto**: al abrir la ronda queda fijado por la semilla (5.2). Se sortea `r` en `[0, 1 000 000)` y el impacto es `floor(99 000 000 / (1 000 000 − r))` centésimas, acotado entre 1.00x y 20.00x. La probabilidad de que el impacto llegue a `x` es `0,99 / x`.
 - **Curva**: tras el despegue, el multiplicador vale `floor(100 · e^(0,00006 · ms))` centésimas (2x a los ~11,5 s, 20x a los ~50 s). El navegador anima con esa misma función, así que el servidor no envía un evento por cada tick.
@@ -394,7 +394,7 @@ En una carrera hay **un solo resultado para todos**, así que no puede depender 
 
 Como el hash se publicó antes de la primera apuesta, el servidor no puede cambiar la semilla después de ver dónde apostó la gente.
 
-Dino Crash y Despegue (4.6) usan el mismo esquema: el `server_seed` de la ronda se revela con el evento de impacto, y el punto de impacto se recalcula a partir de `HMAC-SHA256(server_seed, round_id)`.
+Guacharasaurio y Despegue (4.6) usan el mismo esquema: el `server_seed` de la ronda se revela con el evento de impacto, y el punto de impacto se recalcula a partir de `HMAC-SHA256(server_seed, round_id)`.
 
 ### 5.3 Verificador en el navegador
 
