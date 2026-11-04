@@ -1,9 +1,17 @@
 import { formatCredits, parseAmount, type Transaction, type TransactionType } from "@casino/shared";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { ApiError, useApi } from "../api";
 import { newUuid } from "../api/uuid";
 import { BALANCE_LOADING, useBalance, useRefreshBalance } from "../app/useBalance";
 import { creditsToAmount } from "./creditsInput";
+import { PageHead } from "./PageHead";
 
 const TYPE_LABELS: Record<TransactionType, string> = {
   deposit: "Depósito",
@@ -137,9 +145,12 @@ export function WalletPage() {
 
   return (
     <div className="wallet">
-      <h1>Billetera</h1>
+      <PageHead title={<span className="underline">Billetera</span>} sticker="Créditos ficticios" />
 
-      <section className="wallet-card" aria-labelledby="wallet-balance-title">
+      <section
+        className="wallet-card wallet-card-balance rise-in"
+        aria-labelledby="wallet-balance-title"
+      >
         <h2 id="wallet-balance-title">Saldo actual</h2>
         <p className="wallet-balance">
           <strong className="amount" data-loading={balance === BALANCE_LOADING || undefined}>
@@ -149,7 +160,11 @@ export function WalletPage() {
         </p>
       </section>
 
-      <section className="wallet-card" aria-labelledby="wallet-deposit-title">
+      <section
+        className="wallet-card rise-in"
+        style={{ "--i": 1 } as CSSProperties}
+        aria-labelledby="wallet-deposit-title"
+      >
         <h2 id="wallet-deposit-title">Depositar créditos</h2>
         <form onSubmit={submit} noValidate>
           <label htmlFor="deposit-amount">Monto en créditos</label>
@@ -198,7 +213,11 @@ export function WalletPage() {
         </div>
       </section>
 
-      <section className="wallet-card" aria-labelledby="wallet-history-title">
+      <section
+        className="wallet-card rise-in"
+        style={{ "--i": 2 } as CSSProperties}
+        aria-labelledby="wallet-history-title"
+      >
         <h2 id="wallet-history-title">Movimientos</h2>
         {history.status === "loading" && <p>Cargando movimientos…</p>}
         {history.status === "error" && (

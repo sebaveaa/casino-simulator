@@ -1150,10 +1150,6 @@ main {
   padding: 24px 16px;
 }
 
-.wallet h1 {
-  margin: 0;
-}
-
 .wallet-card {
   padding: 20px;
   border: var(--outline);
@@ -1170,6 +1166,26 @@ main {
 .wallet-balance {
   margin: 0;
   font-size: 1.5rem;
+}
+
+/* The balance card is the lobby's credits bubble laid flat: sun, an uppercase tracked label and
+   the amount large in Space Mono. */
+.wallet-card-balance {
+  background: var(--sun);
+}
+
+.wallet-card-balance h2 {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Smaller on a phone, and a long amount breaks before it overflows the card. */
+.wallet-card-balance .amount {
+  font-size: clamp(1.75rem, 8vw, 2.5rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .wallet-row {
@@ -1258,10 +1274,6 @@ main {
   padding: 24px 16px;
 }
 
-.auth h1 {
-  margin: 0;
-}
-
 .auth-card {
   display: flex;
   flex-direction: column;
@@ -1333,7 +1345,6 @@ main {
   box-shadow: var(--shadow-sm);
   font-size: 0.95rem;
   font-weight: 800;
-  white-space: nowrap;
   transform: rotate(-3deg);
   animation: sticker-float 3.2s ease-in-out infinite;
 }
@@ -1346,7 +1357,8 @@ main {
   margin-left: auto;
 }
 
-/* A balance in the head: a chalk pill, the amount in Space Mono. */
+/* A balance in the head: a chalk pill, the amount in Space Mono. Like the stickers, it may wrap
+   rather than push a phone's page sideways. */
 .page-head-balance {
   margin: 0;
   padding: 4px 14px;
@@ -1355,7 +1367,11 @@ main {
   background: var(--chalk);
   box-shadow: var(--shadow-sm);
   font-weight: 700;
-  white-space: nowrap;
+}
+
+/* The not-found page is the lobby's hero, with some air above it. */
+.not-found {
+  padding-top: 32px;
 }
 
 /* The lobby's entrance: blocks rise into place one after another; --i comes from the markup. */
