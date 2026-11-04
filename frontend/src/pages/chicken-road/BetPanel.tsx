@@ -41,7 +41,7 @@ export function BetPanel({
             disabled={disabled}
             onChange={(event) => onAmount(event.target.value)}
           />
-          <span>créditos</span>
+          <span className="cr-field-unit">créditos</span>
         </div>
         <p id={helpId} className="cr-help">
           Entre 10 y 500 créditos.
@@ -82,8 +82,8 @@ export function BetPanel({
         <dl className="cr-paytable-grid">
           {CHICKEN_ROAD_MULTIPLIERS.map((multiplier, index) => (
             <div key={multiplier} className="cr-paytable-item">
-              <dt>Carril {index + 1}</dt>
-              <dd className="amount">{formatMultiplier(multiplier)}</dd>
+              <dt className="cr-paytable-lane">Carril {index + 1}</dt>
+              <dd className="cr-paytable-mult amount">{formatMultiplier(multiplier)}</dd>
             </div>
           ))}
         </dl>

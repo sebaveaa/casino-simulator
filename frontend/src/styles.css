@@ -3288,22 +3288,48 @@ main {
   font-weight: 800;
 }
 
+/* The stake field and its "créditos" unit read as one control; the ring goes on the pair. */
 .cr-field-row {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-self: flex-start;
+  align-items: stretch;
+  overflow: hidden;
+  border: var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+  box-shadow: var(--shadow-sm);
   font-weight: 700;
+}
+
+.cr-field-row:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.cr-field-row:has(.cr-stake-input[aria-invalid="true"]) {
+  background: color-mix(in srgb, var(--tomato) 22%, var(--chalk));
+}
+
+.cr-field-unit {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-left: 2px solid var(--ink);
+  background: var(--chalk);
+}
+
+.cr-stake-input:focus-visible {
+  outline: none;
 }
 
 .cr-stake-input {
   width: 8ch;
-  min-height: 48px;
+  min-height: 52px;
   padding: 0 12px;
-  border: var(--outline);
-  border-radius: var(--radius-sm);
-  background: var(--lilac);
+  border: 0;
+  background: transparent;
   font-family: var(--font-amount);
-  font-size: 1.25rem;
+  font-size: 1.4rem;
   font-weight: 700;
 }
 
@@ -3325,8 +3351,23 @@ main {
   border: 2px solid var(--ink);
   border-radius: var(--radius-sm);
   background: var(--chalk);
+  box-shadow: 2px 2px 0 var(--ink);
   font-family: var(--font-amount);
   font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.cr-quick-button:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.cr-quick-button:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
 }
 
 .cr-quick-button.is-selected {
@@ -3400,22 +3441,26 @@ main {
 }
 
 .cr-dashed {
-  padding: 10px 14px;
+  padding: 12px 14px;
   border: 2px dashed var(--ink);
   border-radius: var(--radius-sm);
+  background: var(--lilac);
+  color: var(--muted);
   font-weight: 700;
   text-align: center;
 }
 
+/* The result sticker slaps on once the panel reveals the result. */
 .cr-result-sticker {
   align-self: flex-start;
-  padding: 6px 16px;
+  padding: 8px 18px;
   border: var(--outline);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-sm);
-  font-size: 1.4rem;
+  font-size: clamp(1.35rem, 4vw, 1.6rem);
   font-weight: 800;
   transform: rotate(-3deg);
+  animation: cr-sticker-in 420ms var(--ease-spring) both;
 }
 
 .cr-result-sticker.is-lost {
@@ -3426,47 +3471,105 @@ main {
   background: var(--sun);
 }
 
+@keyframes cr-sticker-in {
+  from {
+    opacity: 0;
+    transform: rotate(-12deg) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-3deg) scale(1);
+  }
+}
+
 .cr-big-prize {
-  font-size: 2.25rem;
+  font-size: clamp(2.25rem, 7vw, 2.75rem);
+  line-height: 1.05;
 }
 
 .cr-fair {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 14px;
-  border-top: 2px dashed var(--ink);
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 2px dashed color-mix(in srgb, var(--ink) 35%, transparent);
 }
 
 .cr-fair-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-weight: 800;
+}
+
+.cr-fair-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sun);
 }
 
 .cr-fair-label {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .cr-hash {
+  display: block;
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
   font-family: var(--font-amount);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
+/* A chevron replaces the marker and turns over when the details open. */
 .cr-fair-details summary {
-  min-height: 44px;
   display: flex;
   align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-weight: 700;
+  list-style: none;
   text-decoration: underline;
+}
+
+.cr-fair-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.cr-fair-details summary::after {
+  width: 8px;
+  height: 8px;
+  border-right: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 200ms var(--ease-spring);
+  content: "";
+}
+
+.cr-fair-details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
 }
 
 .cr-fair-details dl {
   margin: 0;
+}
+
+.cr-fair-details dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .cr-fair-details dd {
@@ -3510,6 +3613,280 @@ main {
 
 .cr-history-pill.is-lost {
   background: var(--tomato);
+}
+
+/*
+ * Cruza la Calle's own look for the classes it shares with Blackjack (`cr-panel`, `cr-primary`,
+ * `cr-big-mult`, `cr-prize`, `cr-paytable-*`, `cr-history-*`, …). Everything here is scoped under
+ * `.chicken-road`, so the Blackjack table keeps the base rules above.
+ */
+.chicken-road .cr-title-row {
+  gap: 12px 14px;
+}
+
+.cr-title-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: var(--shadow-sm);
+  transform: rotate(-6deg);
+}
+
+.cr-title-badge-art {
+  width: 44px;
+  height: 44px;
+  animation: cr-badge-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes cr-badge-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.chicken-road .cr-top-sticker {
+  animation: cr-sticker-float 3.2s ease-in-out infinite;
+}
+
+@keyframes cr-sticker-float {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(-3deg) translateY(-4px);
+  }
+}
+
+/* The panel's top band tells the state: sun to bet or after a win, tomato in play, ink on a loss. */
+.chicken-road .cr-panel {
+  --cr-band: var(--sun);
+  gap: 18px;
+  padding-top: 32px;
+  box-shadow:
+    inset 0 10px 0 var(--cr-band),
+    var(--shadow-lg);
+}
+
+.chicken-road .cr-panel[data-view="playing"] {
+  --cr-band: var(--tomato);
+}
+
+.chicken-road .cr-panel[data-result="lost"] {
+  --cr-band: var(--ink);
+}
+
+.chicken-road .cr-field-label {
+  font-size: 1.05rem;
+}
+
+.chicken-road .cr-primary,
+.chicken-road .cr-cashout {
+  min-height: 56px;
+  font-size: 1.15rem;
+}
+
+/* Retirar pulses a tomato ring while it can be pressed. */
+.chicken-road .cr-cashout {
+  position: relative;
+}
+
+.chicken-road .cr-cashout::after {
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--tomato);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: cr-ring 1.6s ease-out infinite;
+  content: "";
+}
+
+.chicken-road .cr-cashout:disabled::after {
+  display: none;
+}
+
+@keyframes cr-ring {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.06, 1.35);
+  }
+}
+
+/* The pay table warms up toward lane 6. */
+.chicken-road .cr-paytable-item {
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--chalk);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.chicken-road .cr-paytable-item:nth-child(3),
+.chicken-road .cr-paytable-item:nth-child(4) {
+  background: color-mix(in srgb, var(--sun) 30%, var(--chalk));
+}
+
+.chicken-road .cr-paytable-item:nth-child(5) {
+  background: color-mix(in srgb, var(--sun) 60%, var(--chalk));
+}
+
+.chicken-road .cr-paytable-item:nth-child(6) {
+  background: var(--sun);
+}
+
+.cr-paytable-lane {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.cr-paytable-mult {
+  font-size: 1.1rem;
+}
+
+.chicken-road .cr-note {
+  font-size: 0.9rem;
+}
+
+/* En juego: the lane count with a six-segment meter, then the multiplier as a scoreboard that
+   pops on every lane. */
+.cr-progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.chicken-road .cr-progress {
+  font-weight: 700;
+}
+
+.cr-lane-meter {
+  display: flex;
+  gap: 4px;
+}
+
+.cr-lane-step {
+  width: 18px;
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  transition: background-color 200ms ease;
+}
+
+.cr-lane-step.is-on {
+  background: var(--sun);
+}
+
+.chicken-road .cr-big-mult {
+  padding: 14px 16px;
+  border: var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  box-shadow: 4px 4px 0 var(--tomato);
+  color: var(--sun);
+  font-size: clamp(2.75rem, 8vw, 3.5rem);
+  text-align: center;
+  animation: cr-score-pop 360ms var(--ease-spring);
+}
+
+@keyframes cr-score-pop {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.chicken-road .cr-prize {
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--sun) 25%, var(--chalk));
+}
+
+.cr-next {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.chicken-road .wallet-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--tomato) 16%, var(--chalk));
+  color: var(--ink);
+}
+
+/* History under the road, as a card of pills. */
+.chicken-road .cr-history {
+  margin-top: 20px;
+  padding: 14px 16px 16px;
+  border: var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--chalk);
+  box-shadow: var(--shadow-sm);
+}
+
+.chicken-road .cr-history-title {
+  font-size: 1rem;
+}
+
+.chicken-road .cr-history-pill {
+  padding: 3px 12px;
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 30rem) {
+  .chicken-road .cr-panel {
+    padding: 28px 18px 18px;
+  }
+
+  .cr-title-badge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .cr-title-badge-art {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-title-badge-art,
+  .chicken-road .cr-top-sticker,
+  .chicken-road .cr-cashout::after,
+  .chicken-road .cr-big-mult,
+  .cr-result-sticker {
+    animation: none;
+  }
+
+  .cr-quick-button,
+  .cr-lane-step,
+  .cr-fair-details summary::after {
+    transition: none;
+  }
+
+  .cr-quick-button:hover,
+  .cr-quick-button:active {
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

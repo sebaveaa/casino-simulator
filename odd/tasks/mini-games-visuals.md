@@ -57,7 +57,7 @@ TDD: off (no project or session setting turns it on); ordinary functional checks
 - [x] T2 Cruza la Calle road: sidewalk and curb, crosswalk, lane states, moving traffic, the
   chicken's shadow and hops, a stronger hit (shake, ¡PAF! burst, feathers) and a win flourish.
   Route: inline.
-- [ ] T3 Cruza la Calle page and panels: title badge, stake field and quick amounts, the
+- [x] T3 Cruza la Calle page and panels: title badge, stake field and quick amounts, the
   scoreboard multiplier with lane progress, prize row, result cards, history pills and the
   fairness block, all scoped under `.chicken-road`. Route: inline.
 - [ ] T4 Crash page and panels: header with live pill and balance chip, the multiplier plate over
@@ -126,3 +126,20 @@ npm test -w frontend
   - Checks: Biome clean, `ChickenRoadPage` tests 26/26.
 - Scope change from the coordinator: the dino figure is not redesigned and the game keeps the name
   "Dino Crash"; a follow-up branch replaces the figure. Recorded under Constraints.
+- T3 done.
+  - Title row: a sun badge with the chicken next to the heading (outside the `h1`, so its name is
+    unchanged), the "Hasta 3,66x" sticker floating like the lobby's.
+  - Panel: a top band that tells the state (sun to bet or after a win, tomato in play, ink after a
+    hit), from `data-view` and `data-result` on the aside.
+  - Apuesta: the stake field and its "créditos" unit as one control with a single focus ring and a
+    tomato tint when invalid; quick amounts with lift and press states; a taller Empezar; the pay
+    table warming from chalk to sun toward lane 6.
+  - En juego: the lane count with a six-segment meter (decorative, the text says the same); the
+    multiplier as an ink scoreboard with sun digits that pops on every lane; a sun-tinted prize
+    row; Retirar pulsing a tomato ring while it can be pressed.
+  - Result: the sticker slaps on when the panel reveals the result; a larger prize.
+  - Fairness: a sun shield badge, the hash in a lilac code box, a chevron that turns when the
+    details open. Errors in an ink-on-tomato-tint box. History as a card of shadowed pills.
+  - Every rule for a class Blackjack shares is scoped under `.chicken-road`; the base rules are
+    unchanged, so Blackjack keeps its look.
+  - Checks: Biome clean, `tsc` clean, `ChickenRoadPage` and `BlackjackPage` tests 58/58.

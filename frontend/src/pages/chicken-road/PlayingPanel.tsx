@@ -1,6 +1,9 @@
 import { type ChickenRoadInProgressGame, chickenRoadMultiplier, LANE_COUNT } from "@casino/shared";
 import { credits, formatMultiplier } from "./format";
 
+/** Lanes 1 to 6, for the lane meter. */
+const LANE_NUMBERS = Array.from({ length: LANE_COUNT }, (_, index) => index + 1);
+
 /**
  * "En juego". Before the first lane nothing can be cashed out: the multiplier reads 1,00x and the
  * possible prize is the stake. From lane 1 on, the prize is the server's `cashoutAmount`.
@@ -24,10 +27,21 @@ export function PlayingPanel({
 
   return (
     <div className="cr-panel-body">
-      <p className="cr-progress">
-        {lanes === 0 ? "Listo para cruzar" : `Carril ${lanes} de ${LANE_COUNT}`}
+      <div className="cr-progress-row">
+        <p className="cr-progress">
+          {lanes === 0 ? "Listo para cruzar" : `Carril ${lanes} de ${LANE_COUNT}`}
+        </p>
+        {/* The lanes crossed so far, one segment each; the text above says the same. */}
+        <span className="cr-lane-meter" aria-hidden="true">
+          {LANE_NUMBERS.map((lane) => (
+            <span key={lane} className={lane <= lanes ? "cr-lane-step is-on" : "cr-lane-step"} />
+          ))}
+        </span>
+      </div>
+      {/* A new key per lane replays the scoreboard's pop. */}
+      <p key={lanes} className="cr-big-mult amount">
+        {multiplier}
       </p>
-      <p className="cr-big-mult amount">{multiplier}</p>
       <div className="cr-prize">
         <span>Premio posible</span>
         <strong className="amount">{prize} créditos</strong>
