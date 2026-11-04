@@ -1404,7 +1404,8 @@ main {
   }
 }
 
-.mini-dino {
+/* The Guacharasaurio (GuacharasaurioFigure) brings its own colors; the card only moves it. */
+.mini-guacha .guacha-run {
   animation: mini-bob 0.3s ease-in-out infinite;
 }
 
@@ -1419,23 +1420,40 @@ main {
 }
 
 /* The legs swing out of phase from the hip. */
-.mini-dino-leg {
+.mini-guacha .guacha-leg {
   transform-box: fill-box;
   transform-origin: top center;
   animation: mini-stride 0.3s ease-in-out infinite;
 }
 
-.mini-dino-leg.is-front {
+.mini-guacha .guacha-leg.is-front {
   animation-delay: -0.15s;
 }
 
 @keyframes mini-stride {
   0%,
   100% {
-    transform: rotate(-20deg);
+    transform: rotate(-16deg);
   }
   50% {
-    transform: rotate(20deg);
+    transform: rotate(16deg);
+  }
+}
+
+/* The tail fan flicks up from its base. */
+.mini-guacha .guacha-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: mini-tail 0.6s ease-in-out infinite;
+}
+
+@keyframes mini-tail {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: rotate(6deg);
   }
 }
 
@@ -1564,8 +1582,9 @@ main {
   .mini-road-car,
   .mini-road-chicken,
   .mini-road-hop,
-  .mini-dino,
-  .mini-dino-leg,
+  .mini-guacha .guacha-run,
+  .mini-guacha .guacha-leg,
+  .mini-guacha .guacha-tail,
   .mini-dino-dashes,
   .mini-dino-speed,
   .mini-meteor,

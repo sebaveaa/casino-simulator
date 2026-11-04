@@ -814,30 +814,42 @@
   transition: transform 300ms linear;
 }
 
-.crash-dino {
-  fill: var(--chalk);
-}
-
-.crash-dino-eye {
-  fill: var(--ink);
-}
-
-/* Running legs: the two hind legs lift out of phase while the round is flying. */
-.crash-dino-leg {
+/* The Guacharasaurio (GuacharasaurioFigure) brings its own colors; the stage only moves it. While
+   the round is flying its two legs lift out of phase, the body bobs and the tail fan flicks. */
+.crash-scene-dino .guacha-leg {
   transform-box: fill-box;
   transform-origin: top;
 }
 
-.crash-scene-dino[data-phase="flying"] .crash-dino-leg-a {
+.crash-scene-dino[data-phase="flying"] .guacha-leg.is-back {
   animation: crash-step 0.28s steps(2) infinite;
 }
 
-.crash-scene-dino[data-phase="flying"] .crash-dino-leg-b {
+.crash-scene-dino[data-phase="flying"] .guacha-leg.is-front {
   animation: crash-step 0.28s steps(2) infinite reverse;
 }
 
-.crash-scene-dino[data-phase="flying"] .crash-dino {
+.crash-scene-dino[data-phase="flying"] .guacha-run {
   animation: crash-bob 0.56s ease-in-out infinite;
+}
+
+.crash-scene-dino .guacha-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+}
+
+.crash-scene-dino[data-phase="flying"] .guacha-tail {
+  animation: crash-tail 0.56s ease-in-out infinite;
+}
+
+@keyframes crash-tail {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: rotate(6deg);
+  }
 }
 
 @keyframes crash-step {
@@ -860,20 +872,20 @@
 }
 
 /* The whole figure breathes before takeoff, is knocked back by the meteor and cheers on the cap. */
-.crash-dino-figure {
+.crash-scene-dino .guacha {
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
 
-.crash-scene-dino[data-phase="waiting"] .crash-dino-figure {
+.crash-scene-dino[data-phase="waiting"] .guacha {
   animation: crash-breathe 1.6s ease-in-out infinite;
 }
 
-.crash-scene-dino[data-phase="impact"] .crash-dino-figure {
+.crash-scene-dino[data-phase="impact"] .guacha {
   animation: crash-knock 520ms ease-out 420ms both;
 }
 
-.crash-scene-dino[data-phase="cap"] .crash-dino-figure {
+.crash-scene-dino[data-phase="cap"] .guacha {
   animation: crash-cheer 700ms ease-in-out 3;
 }
 
@@ -964,7 +976,7 @@
   }
 }
 
-/* Impact: the meteor falls onto the dino, a sun star bursts and a chalk ring spreads out. */
+/* Impact: the meteor falls onto the Guacharasaurio, a sun star bursts and a chalk ring spreads out. */
 .crash-meteor {
   animation: crash-meteor-fall 440ms ease-in both;
 }
@@ -1319,10 +1331,11 @@
   .crash-hills,
   .crash-cacti,
   .crash-ground-dashes,
-  .crash-scene-dino[data-phase="flying"] .crash-dino,
-  .crash-scene-dino[data-phase="flying"] .crash-dino-leg-a,
-  .crash-scene-dino[data-phase="flying"] .crash-dino-leg-b,
-  .crash-scene-dino[data-phase] .crash-dino-figure,
+  .crash-scene-dino[data-phase="flying"] .guacha-run,
+  .crash-scene-dino[data-phase="flying"] .guacha-leg.is-back,
+  .crash-scene-dino[data-phase="flying"] .guacha-leg.is-front,
+  .crash-scene-dino[data-phase="flying"] .guacha-tail,
+  .crash-scene-dino[data-phase] .guacha,
   .crash-scene-dino[data-phase="flying"]:not([data-pace="1"]) .crash-speed,
   .crash-scene-dino[data-phase="flying"] .crash-dust-puff,
   .crash-meteor,

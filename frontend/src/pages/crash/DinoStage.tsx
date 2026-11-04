@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { DinoFigure } from "./DinoFigure";
+import { GuacharasaurioFigure } from "./GuacharasaurioFigure";
 import { flightProgress, paceOf } from "./stageMotion";
 import type { CrashStageProps } from "./stageTypes";
 
@@ -31,14 +31,15 @@ const CONFETTI = [
   { x: 300, tone: "chalk", delay: 1.05 },
 ];
 
-/** Where the dino's left edge runs: from the start line to past the middle as the round climbs. */
+/** Where the runner's left edge runs: from the start line to past the middle as the round climbs. */
 const RUN_FROM = 16;
 const RUN_LENGTH = 150;
 
 /**
- * Dino Crash scene: the dino runs over a scrolling ground, past cacti and hills, and moves ahead as
- * the multiplier climbs; the scenery runs faster from 2.00x and 5.00x. A meteor falls on the impact,
- * and a cap is a safe finish with a flag and confetti. The character itself is `DinoFigure`.
+ * Guacharasaurio scene (internal id `dino-crash`): the Guacharasaurio runs over a scrolling ground,
+ * past cacti and hills, and moves ahead as the multiplier climbs; the scenery runs faster from 2.00x
+ * and 5.00x. A meteor falls on the impact, and a cap is a safe finish with a flag and confetti. The
+ * character itself is `GuacharasaurioFigure`.
  * Decorative, so the whole SVG is `aria-hidden`; the status text and the multiplier carry the
  * meaning for assistive tech.
  */
@@ -108,13 +109,13 @@ export function DinoStage({ phase, hundredths }: CrashStageProps) {
               <circle className="crash-dust-puff" cx="92" cy="99" r="4" />
               <circle className="crash-dust-puff" cx="66" cy="96" r="3" />
             </g>
-            <DinoFigure />
+            <GuacharasaurioFigure />
           </g>
         </g>
 
-        {/* Meteor, on impact: it falls onto the dino's body and bursts. */}
+        {/* Meteor, on impact: it falls onto the Guacharasaurio's back and bursts. */}
         {phase === "impact" && (
-          <g transform={`translate(${(x + 70).toFixed(1)} 129)`}>
+          <g transform={`translate(${(x + 72).toFixed(1)} 112)`}>
             <g className="crash-meteor">
               <path
                 className="crash-meteor-trail"

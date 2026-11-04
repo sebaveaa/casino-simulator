@@ -88,6 +88,16 @@ describe("MiniGamesPage", () => {
     }
   });
 
+  it("draws the Guacharasaurio of the game's stage on its card", () => {
+    const list = renderHub();
+    const items = within(list).getAllByRole("listitem");
+    const card = items[miniGames.findIndex((game) => game.id === "dino-crash")] as HTMLElement;
+    const figure = card.querySelector(".mini-panel .mini-guacha .guacha");
+    expect(figure).toBeTruthy();
+    expect(figure?.querySelectorAll(".guacha-leg")).toHaveLength(2);
+    expect(figure?.querySelector(".guacha-wattle")).toBeTruthy();
+  });
+
   it("sends visitors without a session to the login screen", () => {
     const router = renderAt("/games/mini");
     expect(router.state.location.pathname).toBe("/login");
