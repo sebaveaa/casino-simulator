@@ -2678,9 +2678,9 @@ main {
   }
 }
 
-/* Blackjack: a patterned green felt with the dealer on top and the player below, and a chalk
-   panel beside it, on its own rules (not the Cruza la Calle ones). The felt greens #1f7a4d,
-   #17633e and the legend's #3d9a6a are the only colors outside the tokens. */
+/* Blackjack: a patterned green felt with the dealer on top and the player below; the panel
+   beside it has its own rules, not the Cruza la Calle ones. The felt greens #1f7a4d, #17633e
+   and the legend's #3d9a6a are the only colors outside the tokens. */
 .blackjack {
   --back-base: var(--tomato);
   --back-pattern: repeating-linear-gradient(45deg, var(--sun) 0 6px, var(--tomato) 6px 12px);
