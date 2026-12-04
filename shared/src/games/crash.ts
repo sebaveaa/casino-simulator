@@ -38,8 +38,8 @@ export const MAX_MULTIPLIER_HUNDREDTHS = 2000;
 export const CRASH_EDGE_NUMERATOR = 99_000_000n;
 export const CRASH_DRAW_RANGE = 1_000_000;
 
-/** Exponential growth of the multiplier per millisecond: 2x at ~11.5 s, 20x at ~50 s. */
-export const CRASH_GROWTH_PER_MS = 0.00006;
+/** Exponential growth per millisecond: 2x at 6 s, 3x at ~9.5 s, and 20x at ~25.9 s. */
+export const CRASH_GROWTH_PER_MS = 0.000115525;
 
 /**
  * The round outcome, fixed when the round opens and revealed with the seed at impact. `cap` means
@@ -80,7 +80,7 @@ export function resolveCrash(rng: Rng): CrashResult {
 
 /**
  * The multiplier shown after `elapsedMs` of flight, in hundredths:
- * `floor(100 * e^(0.00006 * ms))`. The browser animates with this exact function, so no per-tick
+ * `floor(100 * e^(CRASH_GROWTH_PER_MS * ms))`. The browser animates with this exact function, so no per-tick
  * message from the server is needed (PLAN-CRASH §3.3). At `ms = 0` it is 100 (1.00x).
  */
 export function multiplierAtHundredths(elapsedMs: number): number {
@@ -90,8 +90,8 @@ export function multiplierAtHundredths(elapsedMs: number): number {
 
 /**
  * The inverse of {@link multiplierAtHundredths}: the instant, in ms since takeoff, when the
- * multiplier first reaches `crashHundredths`. `ceil(ln(crash / 100) / 0.00006)`. A cash-out at
- * `elapsedMs` is valid only while `elapsedMs < impactAtMs(crash)`.
+ * multiplier first reaches `crashHundredths`. A cash-out at `elapsedMs` is valid only while
+ * `elapsedMs < impactAtMs(crash)`.
  */
 export function impactAtMs(crashHundredths: number): number {
   if (crashHundredths <= MIN_MULTIPLIER_HUNDREDTHS) return 0;

@@ -108,6 +108,15 @@ describe("multiplierAtHundredths and impactAtMs", () => {
     expect(multiplierAtHundredths(20_000)).toBeGreaterThan(multiplierAtHundredths(10_000));
   });
 
+  it.each([
+    [150, 3510],
+    [200, 6000],
+    [300, 9510],
+    [2000, 25932],
+  ])("reaches %i hundredths at %i ms", (hundredths, elapsedMs) => {
+    expect(impactAtMs(hundredths)).toBe(elapsedMs);
+  });
+
   it("are coherent inverses: the impact instant is the first ms that reaches the multiplier", () => {
     for (let h = MIN_MULTIPLIER_HUNDREDTHS + 1; h <= MAX_MULTIPLIER_HUNDREDTHS; h++) {
       const t = impactAtMs(h);
