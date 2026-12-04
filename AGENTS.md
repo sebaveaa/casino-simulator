@@ -18,7 +18,16 @@ Every change preserves these. Each one points to the README section that explain
 - **PostgreSQL is the source of truth.** Redis holds only state that can be lost or rebuilt without losing money. (§6)
 - **Configuration from the environment.** Settings and secrets arrive as environment variables; `.env.example` lists the names with placeholder values. (§7, §13)
 
-Stack and folder layout: README §11 and §12.
+Stack and folder layout: README §11 and §12. Implemented snapshot and gaps vs. README: `docs/architecture.md`.
+
+## Where things live (entry points)
+
+- **Shared contracts & rules:** `shared/src/index.ts`, `shared/src/api/paths.ts`, `shared/src/games/game.ts` (`roulette`, `races`, `blackjack`, `chicken-road`), and `shared/src/games/crash.ts` (`dino-crash`, `aviator`).
+- **Backend API & platform:** `backend/main.ts` → `backend/platform/app.ts` → `backend/platform/routes.ts` (`moduleRoutes`), `backend/platform/config.ts`.
+- **Worker & realtime:** `backend/worker/main.ts` (`race-cycle.ts`, `crash-cycle.ts`) and `backend/realtime/` (SSE + Redis channels `races` and `crash`).
+- **Database:** `backend/db/schema.ts` and `backend/db/migrations/index.ts` (`0003` is intentionally unused).
+- **Frontend:** `frontend/src/main.tsx`, `frontend/src/app/routes.tsx`, `frontend/src/api/client.ts`, `frontend/src/api/mock.ts`, and per-game folders under `frontend/src/pages/`.
+- **Load tests:** `load/README.md` and `load/crash-load.js`.
 
 ## Commands
 
@@ -28,7 +37,7 @@ Stack and folder layout: README §11 and §12.
 - `npm run format`: Biome check with fixes applied.
 - `npm run typecheck`: `tsc` in every workspace.
 - `npm test`: Vitest in every workspace.
-- `TEST_DATABASE_URL=postgres://casino:casino@127.0.0.1:5432/casino npm test`: also runs the PostgreSQL integration tests (skipped otherwise). Start the database with `docker compose up -d postgres redis` and run `npm run migrate` first.
+- `TEST_DATABASE_URL=postgres://casino:casino@127.0.0.1:5432/casino TEST_REDIS_URL=redis://127.0.0.1:6379 npm test`: also runs the PostgreSQL and Redis integration tests (skipped otherwise; on Windows PowerShell set `$env:TEST_DATABASE_URL=...; $env:TEST_REDIS_URL=...` first). Start the services with `docker compose up -d postgres redis` and run `npm run migrate` first.
 - `cp .env.example .env`: local settings (gitignored).
 - `docker compose up -d --build`: the whole stack (PostgreSQL, Redis, one-shot `migrate`, `app`, `worker`, `web`); `docker compose ps` shows `healthy` once it is up. Portal at http://localhost:8080, API at http://localhost:3000. If host port 5432 is taken, set `POSTGRES_PORT` in `.env` and match it in `DATABASE_URL`.
 - `docker compose up -d postgres redis`: only the databases, for running the backend and UI from source.

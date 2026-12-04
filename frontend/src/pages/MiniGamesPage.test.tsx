@@ -38,7 +38,7 @@ describe("MiniGamesPage", () => {
     expect(items).toHaveLength(3);
     expect(miniGames.map((game) => game.title)).toEqual([
       "Cruza la Calle",
-      "Dino Crash",
+      "Guacharasaurio",
       "Despegue",
     ]);
     miniGames.forEach((game, index) => {
@@ -48,23 +48,28 @@ describe("MiniGamesPage", () => {
       expect(item.getByText(game.description)).toBeTruthy();
       expect(item.getByText(game.max)).toBeTruthy();
     });
+    // "dino-crash" is only the internal id: the hub never shows the word.
+    expect(list.textContent).not.toMatch(/dino/i);
   });
 
-  it("lets the player start Cruza la Calle, while the two Crash games are coming soon", () => {
+  it("lets the player start all three mini games", () => {
     const list = renderHub();
     const links = within(list).getAllByRole("link");
-    expect(links).toHaveLength(1);
-    const play = within(list).getByRole("link", { name: "¡Jugar! Cruza la Calle" });
-    expect(play.textContent).toBe("¡Jugar!");
-    expect(play.getAttribute("href")).toBe("/games/mini/chicken-road");
+    expect(links).toHaveLength(3);
+    expect(
+      within(list).getByRole("link", { name: "¡Jugar! Cruza la Calle" }).getAttribute("href"),
+    ).toBe("/games/mini/chicken-road");
+    expect(
+      within(list).getByRole("link", { name: "¡Jugar! Guacharasaurio" }).getAttribute("href"),
+    ).toBe("/games/mini/dino-crash");
+    expect(within(list).getByRole("link", { name: "¡Jugar! Despegue" }).getAttribute("href")).toBe(
+      "/games/mini/aviator",
+    );
 
-    const [chicken, dino, aviator] = within(list).getAllByRole("article");
-    expect(chicken?.classList.contains("is-playable")).toBe(true);
-    expect(within(chicken as HTMLElement).queryByText("Muy pronto")).toBeNull();
-    expect(within(chicken as HTMLElement).queryByText("¡Pronto!")).toBeNull();
-    for (const card of [dino, aviator]) {
-      expect(card?.classList.contains("is-playable")).toBe(false);
-      expect(within(card as HTMLElement).getByText("Muy pronto")).toBeTruthy();
+    for (const card of within(list).getAllByRole("article")) {
+      expect(card.classList.contains("is-playable")).toBe(true);
+      expect(within(card).queryByText("Muy pronto")).toBeNull();
+      expect(within(card).queryByText("¡Pronto!")).toBeNull();
     }
   });
 
@@ -83,6 +88,16 @@ describe("MiniGamesPage", () => {
     for (const panel of panels) {
       for (const child of panel.children) expect(child.getAttribute("aria-hidden")).toBe("true");
     }
+  });
+
+  it("draws the Guacharasaurio of the game's stage on its card", () => {
+    const list = renderHub();
+    const items = within(list).getAllByRole("listitem");
+    const card = items[miniGames.findIndex((game) => game.id === "dino-crash")] as HTMLElement;
+    const figure = card.querySelector(".mini-panel .mini-guacha .guacha");
+    expect(figure).toBeTruthy();
+    expect(figure?.querySelectorAll(".guacha-leg")).toHaveLength(2);
+    expect(figure?.querySelector(".guacha-wattle")).toBeTruthy();
   });
 
   it("sends visitors without a session to the login screen", () => {

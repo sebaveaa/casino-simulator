@@ -1,0 +1,90 @@
+/*
+ * The Guacharasaurio's colors and outline, the same on the stage and on the hub card. Only the
+ * tokens from styles.css and color-mix() tints of them: olive-brown is sun mixed into ink, chestnut
+ * is tomato mixed into ink, the pale tail tips are sun mixed into chalk. Motion belongs to each
+ * context (crash.css for the stage, styles.css for the hub card).
+ */
+
+.guacha {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Olive-brown feathers; the far leg and the crest a shade darker. */
+.guacha-body,
+.guacha-thigh {
+  fill: color-mix(in srgb, var(--sun) 48%, var(--ink));
+}
+
+.guacha-crest,
+.guacha-leg.is-back .guacha-thigh {
+  fill: color-mix(in srgb, var(--sun) 34%, var(--ink));
+}
+
+/* The long, dark tail, fanned out with pale tips and the feathers marked. */
+.guacha-tail-fan {
+  fill: color-mix(in srgb, var(--sun) 22%, var(--ink));
+}
+
+.guacha-tail-tips {
+  fill: color-mix(in srgb, var(--sun) 30%, var(--chalk));
+}
+
+.guacha-tail-lines {
+  fill: none;
+  stroke-width: 2;
+}
+
+.guacha-wing {
+  fill: color-mix(in srgb, var(--tomato) 60%, var(--ink));
+}
+
+/* Bare parts in grey: the shins and feet, drawn as a thick ink line under a grey one, and the
+   beak-snout. */
+.guacha-shin-edge {
+  fill: none;
+  stroke-width: 10;
+}
+
+.guacha-shin {
+  fill: none;
+  stroke: color-mix(in srgb, var(--muted) 55%, var(--chalk));
+  stroke-width: 4.5;
+}
+
+.guacha-snout {
+  fill: color-mix(in srgb, var(--muted) 35%, var(--chalk));
+}
+
+.guacha-mouth {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.guacha-teeth {
+  fill: var(--chalk);
+  stroke: none;
+}
+
+/* The red throat wattle, deeper than the tomato sky behind it. */
+.guacha-wattle {
+  fill: color-mix(in srgb, var(--tomato) 80%, var(--ink));
+}
+
+/* Dark bare skin around a bright eye. */
+.guacha-face {
+  fill: color-mix(in srgb, var(--muted) 50%, var(--ink));
+  stroke: none;
+}
+
+.guacha-eye {
+  fill: var(--chalk);
+  stroke: none;
+}
+
+.guacha-pupil {
+  fill: var(--ink);
+  stroke: none;
+}

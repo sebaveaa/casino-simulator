@@ -830,21 +830,73 @@ main {
   text-decoration: none;
 }
 
-/* min() keeps one column inside very narrow screens; wider ones get the 280px tracks. */
+/* One column on phones, two from 40rem (an odd last card spans the row), three from 60rem. */
 .mini-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* The cards drop in one after another, like the lobby's. */
 .mini-list > li {
   display: flex;
+  animation: mini-card-in 480ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@keyframes mini-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 40rem) {
+  .mini-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+}
+
+/* Two columns: the odd card out takes the whole row, its art beside the text. */
+@media (min-width: 40rem) and (max-width: 59.99rem) {
+  .mini-list > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .mini-list > li:last-child:nth-child(odd) .mini-card {
+    flex-direction: row;
+  }
+
+  .mini-list > li:last-child:nth-child(odd) .mini-panel {
+    flex: 1 1 50%;
+    height: auto;
+    min-height: 230px;
+    border-right: var(--outline);
+    border-bottom: 0;
+  }
+
+  .mini-list > li:last-child:nth-child(odd) .mini-body {
+    flex: 1 1 50%;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 60rem) {
+  .mini-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .mini-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -858,17 +910,32 @@ main {
     box-shadow 220ms var(--ease-spring);
 }
 
-/* Only playable cards lift; coming-soon cards stay put. */
+/* Only playable cards lift; coming-soon cards stay put. A press pushes the card down. */
 .mini-card.is-playable:is(:hover, :focus-within) {
   transform: translate(-4px, -4px) rotate(-1deg);
   box-shadow: 12px 12px 0 var(--ink);
 }
 
+.mini-card.is-playable:active {
+  transform: translate(2px, 2px);
+  box-shadow: 4px 4px 0 var(--ink);
+  transition-duration: 90ms;
+}
+
 .mini-panel {
   position: relative;
-  height: 200px;
+  height: 210px;
   overflow: hidden;
   border-bottom: var(--outline);
+}
+
+/* The art zooms in a little while its card is hovered or focused. */
+.mini-panel > :first-child {
+  transition: transform 320ms var(--ease-spring);
+}
+
+.mini-card.is-playable:is(:hover, :focus-within) .mini-panel > :first-child {
+  transform: scale(1.05);
 }
 
 .mini-panel-soon {
@@ -890,11 +957,14 @@ main {
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
-  padding: 24px;
+  gap: 10px;
+  padding: 22px 24px 24px;
 }
 
 .mini-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 2px 12px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
@@ -903,10 +973,32 @@ main {
   font-weight: 700;
 }
 
+/* Live games: a tomato dot that pulses like an on-air light. */
+.mini-kind-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--tomato);
+  animation: mini-live 1.4s ease-in-out infinite;
+}
+
+@keyframes mini-live {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.6);
+  }
+}
+
 .mini-title {
-  margin: 0;
-  font-size: 1.75rem;
+  margin: 2px 0 0;
+  font-size: clamp(1.6rem, 2.6vw, 1.9rem);
   font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 .mini-text {
@@ -922,11 +1014,52 @@ main {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 2px dashed color-mix(in srgb, var(--ink) 25%, transparent);
 }
 
+/* The top multiplier, as a sun sticker that tilts further on hover. */
 .mini-max {
+  padding: 3px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  box-shadow: 2px 2px 0 var(--ink);
   font-family: var(--font-amount);
+  font-size: 0.95rem;
   font-weight: 700;
+  transform: rotate(-3deg);
+  transition: transform 200ms var(--ease-spring);
+}
+
+.mini-card.is-playable:is(:hover, :focus-within) .mini-max {
+  transform: rotate(-6deg) scale(1.08);
+}
+
+/* ¡Jugar! stretches over the card through its ::after, so the whole card is one target. The link
+   keeps still on hover: a transform would make it the overlay's containing block and shrink it. */
+.mini-card .mini-play {
+  gap: 8px;
+}
+
+.mini-card .mini-play::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+}
+
+.mini-card .mini-play:is(:hover, :active) {
+  transform: none;
+}
+
+.mini-play-arrow {
+  transition: transform 200ms var(--ease-spring);
+}
+
+.mini-card:is(:hover, :focus-within) .mini-play-arrow {
+  transform: translateX(4px);
 }
 
 .mini-soon {
@@ -939,19 +1072,47 @@ main {
   font-weight: 700;
 }
 
-/* Cruza la Calle panel: curb, three lanes, checkered goal; the chicken floats, a car drives by. */
+/*
+ * Cruza la Calle panel: sidewalk, three lanes with their multipliers, the crosswalk and the goal.
+ * The chicken crosses on a 7.2 s loop and each car drives on a 3.6 s one; the delays send every car
+ * past the crosswalk while the chicken is out of its lane. Lane n is centered at
+ * 78px + (n - 0.5) × --lanes / 3, and percentages inside --lanes are of the road's width.
+ */
 .mini-road {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-columns: 70px repeat(3, 1fr) 50px;
-  height: 100%;
+  grid-template-columns: 78px repeat(3, 1fr) 54px;
+  --lanes: calc(100% - 132px);
 }
 
 .mini-road-curb {
-  background: var(--lilac);
+  position: relative;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 30px,
+      color-mix(in srgb, var(--ink) 14%, transparent) 30px 32px
+    ),
+    var(--lilac);
+}
+
+/* The curb's edge, painted in chalk and tomato stripes. */
+.mini-road-curb::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  border-left: 3px solid var(--ink);
+  background: repeating-linear-gradient(180deg, var(--chalk) 0 12px, var(--tomato) 12px 24px);
+  content: "";
 }
 
 .mini-road-lane {
+  display: flex;
+  justify-content: center;
+  padding-top: 10px;
   background: #3a3a3a;
 }
 
@@ -959,69 +1120,492 @@ main {
   border-left: 3px dashed var(--sun);
 }
 
+/* Each lane's pill lights up in sun when the chicken lands in it, until the loop starts over. */
+.mini-road-mult {
+  align-self: flex-start;
+  padding: 0 5px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  font-family: var(--font-amount);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.mini-road-lane:nth-child(2) .mini-road-mult {
+  animation: mini-lit-1 7.2s linear infinite;
+}
+
+.mini-road-lane:nth-child(3) .mini-road-mult {
+  animation: mini-lit-2 7.2s linear infinite;
+}
+
+.mini-road-lane:nth-child(4) .mini-road-mult {
+  animation: mini-lit-3 7.2s linear infinite;
+}
+
+@keyframes mini-lit-1 {
+  0%,
+  21.5%,
+  91.7%,
+  100% {
+    background: var(--chalk);
+  }
+  21.6%,
+  91.6% {
+    background: var(--sun);
+  }
+}
+
+@keyframes mini-lit-2 {
+  0%,
+  38.1%,
+  91.7%,
+  100% {
+    background: var(--chalk);
+  }
+  38.2%,
+  91.6% {
+    background: var(--sun);
+  }
+}
+
+@keyframes mini-lit-3 {
+  0%,
+  54.8%,
+  91.7%,
+  100% {
+    background: var(--chalk);
+  }
+  54.9%,
+  91.6% {
+    background: var(--sun);
+  }
+}
+
 .mini-road-goal {
-  background: repeating-conic-gradient(var(--ink) 0 25%, var(--chalk) 0 50%) 0 0 / 20px 20px;
+  position: relative;
+  border-left: 3px solid var(--ink);
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--chalk) 0 50%) 0 0 / 18px 18px;
 }
 
-.mini-road-chicken {
+/* The flag sits on a chalk badge, so it reads over the checkers. */
+.mini-road-flag {
   position: absolute;
-  top: calc(50% - 32px);
-  left: 3px;
-  width: 64px;
-  height: 64px;
-  animation: chicken-float 1.4s ease-in-out infinite;
+  top: 10px;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  padding: 5px;
+  overflow: visible;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--chalk);
 }
 
-/* Centered on the middle lane: curb 70px plus half of the three lanes, minus half the car. */
+.mini-road-flag-cloth {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: mini-flag-wave 2.6s ease-in-out infinite;
+}
+
+@keyframes mini-flag-wave {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: skewY(-8deg) scaleX(0.92);
+  }
+  75% {
+    transform: skewY(5deg) scaleX(0.97);
+  }
+}
+
+.mini-road-zebra {
+  position: absolute;
+  top: 82px;
+  right: 54px;
+  left: 78px;
+  height: 52px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--chalk) 45%, transparent) 0 8px,
+    transparent 8px 16px
+  );
+}
+
+/* Without motion the cars stay parked below the crosswalk (their base transform). */
 .mini-road-car {
   position: absolute;
-  top: 24px;
-  left: calc(70px + (100% - 120px) / 2 - 14px);
+  top: 0;
   width: 28px;
   height: 46px;
-  animation: car-drive 2.6s linear infinite;
+  animation: mini-car-drive 3.6s linear infinite;
 }
 
-.mini-road-chicken > *,
-.mini-road-car > * {
+.mini-road-art {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-@keyframes chicken-float {
+.mini-road-car.is-lane-1 {
+  left: calc(78px + var(--lanes) / 6 - 14px);
+  transform: translateY(146px);
+  animation-delay: -1.579s;
+}
+
+.mini-road-car.is-lane-2 {
+  left: calc(78px + var(--lanes) / 2 - 14px);
+  transform: translateY(140px);
+  animation-delay: -0.379s;
+}
+
+.mini-road-car.is-lane-3 {
+  left: calc(78px + var(--lanes) * 5 / 6 - 14px);
+  transform: translateY(152px);
+  animation-delay: -3.538s;
+  animation-direction: reverse;
+}
+
+.mini-road-car.is-up .mini-road-art {
+  transform: rotate(180deg);
+}
+
+@keyframes mini-car-drive {
+  from {
+    transform: translateY(-60px);
+  }
+  to {
+    transform: translateY(300px);
+  }
+}
+
+/* The chicken rides a full-width mover (so translateX percentages are of the road), hops into
+   each lane, does two happy hops on the goal, fades out and starts over at the curb. */
+.mini-road-chicken {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateX(39px);
+  animation: mini-chicken-cross 7.2s linear infinite;
+}
+
+.mini-road-hop {
+  position: absolute;
+  top: 79px;
+  left: 0;
+  width: 52px;
+  height: 52px;
+  margin-left: -26px;
+  animation:
+    mini-chicken-hop 7.2s linear infinite,
+    mini-chicken-fade 7.2s linear infinite;
+}
+
+@keyframes mini-chicken-cross {
+  0%,
+  16.67% {
+    transform: translateX(39px);
+  }
+  21.53%,
+  33.33% {
+    transform: translateX(calc(78px + var(--lanes) / 6));
+  }
+  38.19%,
+  50% {
+    transform: translateX(calc(78px + var(--lanes) / 2));
+  }
+  54.86%,
+  66.67% {
+    transform: translateX(calc(78px + var(--lanes) * 5 / 6));
+  }
+  71.53%,
+  100% {
+    transform: translateX(calc(100% - 27px));
+  }
+}
+
+@keyframes mini-chicken-hop {
+  0%,
+  16.67%,
+  33.33%,
+  50%,
+  66.67% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  19.1%,
+  35.76%,
+  52.43%,
+  69.1% {
+    transform: translateY(-16px);
+    animation-timing-function: ease-in;
+  }
+  21.53%,
+  38.19%,
+  54.86%,
+  71.53%,
+  76%,
+  81%,
+  86%,
+  100% {
+    transform: translateY(0);
+  }
+  78.5%,
+  83.5% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes mini-chicken-fade {
+  0%,
+  97%,
+  100% {
+    opacity: 0;
+  }
+  3%,
+  91.67% {
+    opacity: 1;
+  }
+}
+
+/* Crash panels: a drawn scene over the tone. Wide shapes reach past the view box and the SVG does
+   not clip them, so the scene fills cards of any width. */
+.mini-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.mini-scene-mult {
+  paint-order: stroke;
+}
+
+/* Guacharasaurio: hills and ground scroll past the runner; the meteor burns above. */
+.mini-dino-hills {
+  fill: color-mix(in srgb, var(--ink) 20%, var(--tomato));
+}
+
+.mini-dino-ground {
+  fill: var(--sun);
+}
+
+.mini-dino-dashes {
+  animation: mini-scroll 0.6s linear infinite;
+}
+
+@keyframes mini-scroll {
+  to {
+    transform: translateX(-40px);
+  }
+}
+
+/* The Guacharasaurio (GuacharasaurioFigure) brings its own colors; the card only moves it. */
+.mini-guacha .guacha-run {
+  animation: mini-bob 0.3s ease-in-out infinite;
+}
+
+@keyframes mini-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* The legs swing out of phase from the hip. */
+.mini-guacha .guacha-leg {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: mini-stride 0.3s ease-in-out infinite;
+}
+
+.mini-guacha .guacha-leg.is-front {
+  animation-delay: -0.15s;
+}
+
+@keyframes mini-stride {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(16deg);
+  }
+}
+
+/* The tail fan flicks up from its base. */
+.mini-guacha .guacha-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: mini-tail 0.6s ease-in-out infinite;
+}
+
+@keyframes mini-tail {
   0%,
   100% {
     transform: none;
   }
   50% {
-    transform: translateY(-6px);
+    transform: rotate(6deg);
   }
 }
 
-@keyframes car-drive {
+.mini-dino-speed {
+  animation: mini-speed 0.6s linear infinite;
+}
+
+@keyframes mini-speed {
   from {
-    transform: translateY(-84px);
+    opacity: 1;
+    transform: translateX(8px);
   }
   to {
-    transform: translateY(190px);
+    opacity: 0;
+    transform: translateX(-18px);
   }
 }
 
-/* Crash panels: a drawn scene over the tone; Dino Crash adds its sun ground band. */
-.mini-scene {
-  position: relative;
-  height: 100%;
+.mini-meteor {
+  animation: mini-meteor 2.4s ease-in-out infinite;
 }
 
-.mini-ground {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 44px;
-  border-top: var(--outline);
-  background: var(--sun);
+@keyframes mini-meteor {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translate(-6px, 6px);
+  }
+}
+
+.mini-meteor-flame {
+  animation: mini-flicker 0.3s steps(2) infinite;
+}
+
+@keyframes mini-flicker {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.mini-card.is-playable:is(:hover, :focus-within) .mini-dino-dashes {
+  animation-duration: 0.3s;
+}
+
+/* Despegue: stars twinkle over the night grid, clouds drift past, the plane bobs at the tip. */
+.mini-plane-grid {
+  stroke: color-mix(in srgb, var(--chalk) 10%, transparent);
+}
+
+.mini-plane-stars {
+  fill: var(--chalk);
+}
+
+.mini-plane-stars circle {
+  animation: mini-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes mini-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.mini-plane-area {
+  fill: color-mix(in srgb, var(--tomato) 18%, transparent);
+}
+
+.mini-plane-glow {
+  stroke: color-mix(in srgb, var(--tomato) 30%, transparent);
+}
+
+.mini-plane {
+  animation: mini-plane-bob 1.6s ease-in-out infinite;
+}
+
+@keyframes mini-plane-bob {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translate(2px, -4px);
+  }
+}
+
+.mini-card.is-playable:is(:hover, :focus-within) .mini-plane {
+  animation-duration: 0.6s;
+}
+
+.mini-cloud {
+  fill: var(--chalk);
+  stroke: none;
+  animation: mini-drift 14s linear infinite;
+}
+
+.mini-cloud.is-near {
+  opacity: 0.85;
+  animation-delay: -6s;
+}
+
+.mini-cloud.is-far {
+  opacity: 0.3;
+  animation-duration: 22s;
+}
+
+@keyframes mini-drift {
+  from {
+    transform: translateX(520px);
+  }
+  to {
+    transform: translateX(-260px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-list > li,
+  .mini-kind-dot,
+  .mini-road-mult,
+  .mini-road-flag-cloth,
+  .mini-road-car,
+  .mini-road-chicken,
+  .mini-road-hop,
+  .mini-guacha .guacha-run,
+  .mini-guacha .guacha-leg,
+  .mini-guacha .guacha-tail,
+  .mini-dino-dashes,
+  .mini-dino-speed,
+  .mini-meteor,
+  .mini-meteor-flame,
+  .mini-plane-stars circle,
+  .mini-plane,
+  .mini-cloud {
+    animation: none;
+  }
+
+  .mini-panel > :first-child,
+  .mini-max,
+  .mini-play-arrow {
+    transition: none;
+  }
+
+  .mini-card.is-playable:active,
+  .mini-card.is-playable:is(:hover, :focus-within) .mini-panel > :first-child,
+  .mini-card:is(:hover, :focus-within) .mini-play-arrow {
+    transform: none;
+  }
 }
 
 .mini-scene-art {
@@ -1029,6 +1613,7 @@ main {
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 
 /* Shared classes. */
@@ -1150,10 +1735,6 @@ main {
   padding: 24px 16px;
 }
 
-.wallet h1 {
-  margin: 0;
-}
-
 .wallet-card {
   padding: 20px;
   border: var(--outline);
@@ -1170,6 +1751,26 @@ main {
 .wallet-balance {
   margin: 0;
   font-size: 1.5rem;
+}
+
+/* The balance card is the lobby's credits bubble laid flat: sun, an uppercase tracked label and
+   the amount large in Space Mono. */
+.wallet-card-balance {
+  background: var(--sun);
+}
+
+.wallet-card-balance h2 {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Smaller on a phone, and a long amount breaks before it overflows the card. */
+.wallet-card-balance .amount {
+  font-size: clamp(1.75rem, 8vw, 2.5rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .wallet-row {
@@ -1258,10 +1859,6 @@ main {
   padding: 24px 16px;
 }
 
-.auth h1 {
-  margin: 0;
-}
-
 .auth-card {
   display: flex;
   flex-direction: column;
@@ -1299,6 +1896,86 @@ main {
   white-space: nowrap;
 }
 
+/* Page head of the game, wallet and account screens: the lobby's title, heavy and tight with a
+   sun underline, in one row with a kind pill, a floating sun sticker and the page's extras. */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.page-head-kind {
+  padding: 2px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.page-head-sticker {
+  padding: 4px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.95rem;
+  font-weight: 800;
+  transform: rotate(-3deg);
+  animation: sticker-float 3.2s ease-in-out infinite;
+}
+
+.page-head-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* A balance in the head: a chalk pill, the amount in Space Mono. Like the stickers, it may wrap
+   rather than push a phone's page sideways. */
+.page-head-balance {
+  margin: 0;
+  padding: 4px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  box-shadow: var(--shadow-sm);
+  font-weight: 700;
+}
+
+/* The not-found page is the lobby's hero, with some air above it. */
+.not-found {
+  padding-top: 32px;
+}
+
+/* The lobby's entrance: blocks rise into place one after another; --i comes from the markup. */
+.rise-in {
+  animation: card-in 480ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-head-sticker,
+  .rise-in {
+    animation: none;
+  }
+
+  .page-head-sticker {
+    transform: none;
+  }
+}
+
 /* Roulette page: wheel and summary on the left, felt and controls on the right. */
 .roulette {
   --pocket-red: #d62839;
@@ -1313,23 +1990,6 @@ main {
   flex-direction: column;
   gap: 10px;
   padding: 0 0 16px;
-}
-
-.roulette-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 24px;
-  min-height: 40px;
-}
-
-.roulette-head h1,
-.roulette-balance {
-  margin: 0;
-}
-
-.roulette-head h1 {
-  font-size: 1.6rem;
 }
 
 .roulette-main {
@@ -1369,10 +2029,12 @@ main {
   white-space: nowrap;
 }
 
-/* Wheel: as large as the viewport allows, so the page fits 1440x900 without scrolling. */
+/* Wheel: as large as the viewport allows, so the page fits 1440x900 without scrolling. The 600px
+   are the rest of the page above and below it: the site header, the back link and the page head,
+   the history, the result and the summary. */
 .roulette-wheel-wrap {
   align-self: center;
-  width: min(100%, 380px, calc(100vh - 540px));
+  width: min(100%, 380px, calc(100vh - 600px));
   min-width: 220px;
 }
 
@@ -2143,7 +2805,7 @@ main {
   margin: 0;
 }
 
-/* Only the road scrolls sideways; the page never does. */
+/* Only the road scrolls sideways; the page never does. A hit shakes the card, a win rings it. */
 .cr-road-card {
   overflow: hidden;
   border: var(--outline);
@@ -2152,16 +2814,63 @@ main {
   box-shadow: var(--shadow-lg);
 }
 
+.cr-road-card.is-hit {
+  animation: cr-shake 380ms ease-in-out 420ms;
+}
+
+.cr-road-card.is-won {
+  animation: cr-win-ring 1.2s ease-out;
+}
+
+@keyframes cr-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translate(-6px, 2px) rotate(-0.6deg);
+  }
+  40% {
+    transform: translate(5px, -2px) rotate(0.5deg);
+  }
+  60% {
+    transform: translate(-4px, 1px);
+  }
+  80% {
+    transform: translate(3px, 0);
+  }
+}
+
+@keyframes cr-win-ring {
+  0% {
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 0 var(--sun);
+  }
+  40% {
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 8px var(--sun);
+  }
+  100% {
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 0 transparent;
+  }
+}
+
 .cr-road-scroll {
   overflow-x: auto;
 }
 
+/* Cars drive past the road's edges; the road clips them, so the scroller never grows. */
 .cr-road {
   position: relative;
   display: grid;
   grid-template-columns: 96px repeat(6, minmax(72px, 1fr)) 84px;
   min-width: 620px;
   height: 360px;
+  overflow: hidden;
 }
 
 .cr-start,
@@ -2174,26 +2883,129 @@ main {
   padding-top: 12px;
 }
 
+/* The sidewalk: lilac tiles, and a chalk and tomato curb along the road. */
 .cr-start {
   border-right: var(--outline);
-  background: var(--lilac);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 34px,
+      color-mix(in srgb, var(--ink) 12%, transparent) 34px 36px
+    ),
+    var(--lilac);
 }
 
+.cr-start::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  border-left: var(--outline);
+  background: repeating-linear-gradient(180deg, var(--chalk) 0 14px, var(--tomato) 14px 28px);
+  content: "";
+}
+
+/* Asphalt with the crosswalk the chicken walks on (y 150 to 206, under its feet), and long sun
+   dashes between lanes. */
 .cr-lane {
-  border-right: 3px dashed var(--sun);
-  background: #2f2f33;
+  --cr-zebra:
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--chalk) 24%, transparent) 0 9px,
+      transparent 9px 18px
+    )
+    0 150px / 100% 56px no-repeat;
+  background: var(--cr-zebra), #2f2f33;
+}
+
+.cr-lane + .cr-lane {
+  background:
+    linear-gradient(var(--sun) 0 22px, transparent 22px) left 0 top 6px / 4px 40px repeat-y,
+    var(--cr-zebra),
+    #2f2f33;
 }
 
 .cr-lane.is-crossed {
-  background: #4d4a57;
+  background-color: #4d4a57;
 }
 
 .cr-lane[data-lane="6"] {
   border-right: var(--outline);
 }
 
+/* The next lane glows, and a chevron on the crosswalk points the way. */
+.cr-lane.is-next {
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--tomato) 75%, transparent);
+}
+
+.cr-lane.is-next::before {
+  position: absolute;
+  top: 168px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -12px;
+  border-top: 5px solid var(--sun);
+  border-right: 5px solid var(--sun);
+  transform: rotate(45deg);
+  animation: cr-nudge 1s ease-in-out infinite;
+  content: "";
+}
+
+@keyframes cr-nudge {
+  0%,
+  100% {
+    transform: translateX(0) rotate(45deg);
+  }
+  50% {
+    transform: translateX(6px) rotate(45deg);
+  }
+}
+
 .cr-finish {
   background: repeating-conic-gradient(var(--ink) 0 25%, var(--chalk) 0 50%) 0 0 / 20px 20px;
+}
+
+/* The goal flag on a chalk badge at the foot of the finish. */
+.cr-finish-flag {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-left: -26px;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--chalk);
+  box-shadow: var(--shadow-sm);
+}
+
+.cr-flag-art {
+  width: 24px;
+  height: 40px;
+  overflow: visible;
+}
+
+.cr-flag-cloth {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: cr-flag-wave 2.6s ease-in-out infinite;
+}
+
+@keyframes cr-flag-wave {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: skewY(-8deg) scaleX(0.92);
+  }
+  75% {
+    transform: skewY(5deg) scaleX(0.97);
+  }
 }
 
 .cr-road-label {
@@ -2201,15 +3013,20 @@ main {
   border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
   background: var(--chalk);
+  box-shadow: 2px 2px 0 var(--ink);
   font-size: 0.85rem;
   font-weight: 800;
 }
 
+/* Lane pills sit above the traffic; the next one pulses. */
 .cr-mult {
+  position: relative;
+  z-index: 1;
   padding: 2px 8px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
   background: var(--chalk);
+  box-shadow: 2px 2px 0 var(--ink);
   font-family: var(--font-amount);
   font-size: 0.8rem;
   font-weight: 700;
@@ -2221,6 +3038,17 @@ main {
 
 .cr-mult.is-next {
   background: var(--tomato);
+  animation: cr-pill-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes cr-pill-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
 }
 
 .cr-check {
@@ -2233,6 +3061,17 @@ main {
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: var(--sun);
+  box-shadow: 2px 2px 0 var(--ink);
+  animation: cr-pop 320ms var(--ease-spring) both;
+}
+
+@keyframes cr-pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
 /* Traffic in the lanes not crossed yet; the hit car drops onto the chicken. */
@@ -2250,6 +3089,30 @@ main {
   height: 100%;
 }
 
+/* With motion each car drives its lane on a loop (Road.tsx sets its pace and starting point);
+   without, it stays parked at --car-top. */
+.cr-traffic {
+  top: 0;
+  animation: cr-drive var(--car-time, 3s) linear var(--car-delay, 0s) infinite;
+}
+
+.cr-traffic.is-up {
+  animation-direction: reverse;
+}
+
+.cr-traffic.is-up .cr-car-art {
+  transform: rotate(180deg);
+}
+
+@keyframes cr-drive {
+  from {
+    transform: translateY(-64px);
+  }
+  to {
+    transform: translateY(380px);
+  }
+}
+
 .cr-hit {
   position: absolute;
   inset: 0;
@@ -2262,6 +3125,17 @@ main {
   animation: cr-car-drop 450ms var(--ease-spring) both;
 }
 
+/* ¡PAF! sits on a sun starburst that spins in as the car lands. */
+.cr-paf-burst {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  width: 104px;
+  height: 104px;
+  margin-left: -52px;
+  animation: cr-burst 420ms var(--ease-spring) 200ms both;
+}
+
 .cr-paf {
   position: absolute;
   top: 92px;
@@ -2271,10 +3145,11 @@ main {
   border-radius: var(--radius-pill);
   background: var(--tomato);
   box-shadow: var(--shadow-sm);
+  font-size: 1.05rem;
   font-weight: 800;
   white-space: nowrap;
   transform: translateX(-50%) rotate(-10deg);
-  animation: cr-paf-pop 320ms var(--ease-spring) 200ms both;
+  animation: cr-paf-pop 320ms var(--ease-spring) 260ms both;
 }
 
 @keyframes cr-car-drop {
@@ -2285,6 +3160,15 @@ main {
   to {
     transform: translateY(0) rotate(-12deg);
     opacity: 1;
+  }
+}
+
+@keyframes cr-burst {
+  from {
+    transform: scale(0) rotate(-90deg);
+  }
+  to {
+    transform: scale(1) rotate(0);
   }
 }
 
@@ -2313,6 +3197,39 @@ main {
   transition: transform 400ms var(--ease-spring);
 }
 
+/* The chicken's spot at the mover's left edge: its shadow, the chicken, then feathers or
+   sparkles. The chicken's center is 176px down. */
+.cr-chicken-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* A soft shadow under the feet; it shrinks while the chicken is in the air. */
+.cr-chicken-shadow {
+  position: absolute;
+  top: 198px;
+  left: -22px;
+  width: 44px;
+  height: 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+  animation: cr-shadow 400ms var(--ease-spring);
+}
+
+@keyframes cr-shadow {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  45% {
+    opacity: 0.5;
+    transform: scaleX(0.55);
+  }
+}
+
+/* Squashes from its feet on take-off and landing. */
 .cr-chicken {
   position: absolute;
   top: 148px;
@@ -2320,6 +3237,7 @@ main {
   width: 56px;
   height: 56px;
   margin-left: -28px;
+  transform-origin: 50% 100%;
   animation: cr-hop 400ms var(--ease-spring);
 }
 
@@ -2331,16 +3249,27 @@ main {
 
 .cr-chicken.is-hit {
   transform: rotate(84deg);
+  transform-origin: center;
   animation: cr-knocked 300ms ease-out 150ms both;
+}
+
+.cr-chicken.is-won {
+  animation: cr-cheer 700ms var(--ease-spring) 2;
 }
 
 @keyframes cr-hop {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateY(0) scale(1, 1);
+  }
+  15% {
+    transform: translateY(0) scale(1.12, 0.86);
   }
   45% {
-    transform: translateY(-26px);
+    transform: translateY(-30px) scale(0.92, 1.08);
+  }
+  80% {
+    transform: translateY(0) scale(1.1, 0.9);
   }
 }
 
@@ -2350,6 +3279,98 @@ main {
   }
   to {
     transform: rotate(84deg);
+  }
+}
+
+@keyframes cr-cheer {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  35% {
+    transform: translateY(-24px) rotate(-8deg);
+  }
+  65% {
+    transform: translateY(-10px) rotate(6deg);
+  }
+}
+
+/* Feathers fly off once the car lands; Road.tsx sets where each one goes. */
+.cr-feather {
+  position: absolute;
+  top: 164px;
+  left: -8px;
+  width: 16px;
+  height: 24px;
+  animation: cr-feather 900ms ease-out 420ms both;
+}
+
+.cr-feather-art,
+.cr-sparkle-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes cr-feather {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0) scale(0.6);
+  }
+  5%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(1);
+  }
+}
+
+/* Sparkles pop around the chicken after a win and stay. */
+.cr-sparkle {
+  position: absolute;
+  top: calc(176px + var(--sy));
+  left: var(--sx);
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  animation: cr-sparkle 900ms ease-in-out 2 both;
+}
+
+@keyframes cr-sparkle {
+  0% {
+    transform: scale(0) rotate(-45deg);
+  }
+  50% {
+    transform: scale(1.2) rotate(0);
+  }
+  100% {
+    transform: scale(1) rotate(15deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-road-card.is-hit,
+  .cr-road-card.is-won,
+  .cr-lane.is-next::before,
+  .cr-mult.is-next,
+  .cr-check,
+  .cr-flag-cloth,
+  .cr-paf-burst,
+  .cr-chicken-shadow,
+  .cr-chicken.is-won,
+  .cr-sparkle {
+    animation: none;
+  }
+
+  .cr-traffic {
+    top: var(--car-top);
+    animation: none;
+  }
+
+  .cr-feather {
+    display: none;
   }
 }
 
@@ -2363,22 +3384,48 @@ main {
   font-weight: 800;
 }
 
+/* The stake field and its "créditos" unit read as one control; the ring goes on the pair. */
 .cr-field-row {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-self: flex-start;
+  align-items: stretch;
+  overflow: hidden;
+  border: var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+  box-shadow: var(--shadow-sm);
   font-weight: 700;
+}
+
+.cr-field-row:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.cr-field-row:has(.cr-stake-input[aria-invalid="true"]) {
+  background: color-mix(in srgb, var(--tomato) 22%, var(--chalk));
+}
+
+.cr-field-unit {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-left: 2px solid var(--ink);
+  background: var(--chalk);
+}
+
+.cr-stake-input:focus-visible {
+  outline: none;
 }
 
 .cr-stake-input {
   width: 8ch;
-  min-height: 48px;
+  min-height: 52px;
   padding: 0 12px;
-  border: var(--outline);
-  border-radius: var(--radius-sm);
-  background: var(--lilac);
+  border: 0;
+  background: transparent;
   font-family: var(--font-amount);
-  font-size: 1.25rem;
+  font-size: 1.4rem;
   font-weight: 700;
 }
 
@@ -2400,8 +3447,23 @@ main {
   border: 2px solid var(--ink);
   border-radius: var(--radius-sm);
   background: var(--chalk);
+  box-shadow: 2px 2px 0 var(--ink);
   font-family: var(--font-amount);
   font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.cr-quick-button:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.cr-quick-button:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
 }
 
 .cr-quick-button.is-selected {
@@ -2475,22 +3537,26 @@ main {
 }
 
 .cr-dashed {
-  padding: 10px 14px;
+  padding: 12px 14px;
   border: 2px dashed var(--ink);
   border-radius: var(--radius-sm);
+  background: var(--lilac);
+  color: var(--muted);
   font-weight: 700;
   text-align: center;
 }
 
+/* The result sticker slaps on once the panel reveals the result. */
 .cr-result-sticker {
   align-self: flex-start;
-  padding: 6px 16px;
+  padding: 8px 18px;
   border: var(--outline);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-sm);
-  font-size: 1.4rem;
+  font-size: clamp(1.35rem, 4vw, 1.6rem);
   font-weight: 800;
   transform: rotate(-3deg);
+  animation: cr-sticker-in 420ms var(--ease-spring) both;
 }
 
 .cr-result-sticker.is-lost {
@@ -2501,47 +3567,105 @@ main {
   background: var(--sun);
 }
 
+@keyframes cr-sticker-in {
+  from {
+    opacity: 0;
+    transform: rotate(-12deg) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-3deg) scale(1);
+  }
+}
+
 .cr-big-prize {
-  font-size: 2.25rem;
+  font-size: clamp(2.25rem, 7vw, 2.75rem);
+  line-height: 1.05;
 }
 
 .cr-fair {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 14px;
-  border-top: 2px dashed var(--ink);
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 2px dashed color-mix(in srgb, var(--ink) 35%, transparent);
 }
 
 .cr-fair-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-weight: 800;
+}
+
+.cr-fair-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sun);
 }
 
 .cr-fair-label {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .cr-hash {
+  display: block;
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
   font-family: var(--font-amount);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
+/* A chevron replaces the marker and turns over when the details open. */
 .cr-fair-details summary {
-  min-height: 44px;
   display: flex;
   align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-weight: 700;
+  list-style: none;
   text-decoration: underline;
+}
+
+.cr-fair-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.cr-fair-details summary::after {
+  width: 8px;
+  height: 8px;
+  border-right: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 200ms var(--ease-spring);
+  content: "";
+}
+
+.cr-fair-details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
 }
 
 .cr-fair-details dl {
   margin: 0;
+}
+
+.cr-fair-details dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .cr-fair-details dd {
@@ -2587,6 +3711,280 @@ main {
   background: var(--tomato);
 }
 
+/*
+ * Cruza la Calle's own look for the classes it shares with Blackjack (`cr-panel`, `cr-primary`,
+ * `cr-big-mult`, `cr-prize`, `cr-paytable-*`, `cr-history-*`, …). Everything here is scoped under
+ * `.chicken-road`, so the Blackjack table keeps the base rules above.
+ */
+.chicken-road .cr-title-row {
+  gap: 12px 14px;
+}
+
+.cr-title-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: var(--shadow-sm);
+  transform: rotate(-6deg);
+}
+
+.cr-title-badge-art {
+  width: 44px;
+  height: 44px;
+  animation: cr-badge-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes cr-badge-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.chicken-road .cr-top-sticker {
+  animation: cr-sticker-float 3.2s ease-in-out infinite;
+}
+
+@keyframes cr-sticker-float {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(-3deg) translateY(-4px);
+  }
+}
+
+/* The panel's top band tells the state: sun to bet or after a win, tomato in play, ink on a loss. */
+.chicken-road .cr-panel {
+  --cr-band: var(--sun);
+  gap: 18px;
+  padding-top: 32px;
+  box-shadow:
+    inset 0 10px 0 var(--cr-band),
+    var(--shadow-lg);
+}
+
+.chicken-road .cr-panel[data-view="playing"] {
+  --cr-band: var(--tomato);
+}
+
+.chicken-road .cr-panel[data-result="lost"] {
+  --cr-band: var(--ink);
+}
+
+.chicken-road .cr-field-label {
+  font-size: 1.05rem;
+}
+
+.chicken-road .cr-primary,
+.chicken-road .cr-cashout {
+  min-height: 56px;
+  font-size: 1.15rem;
+}
+
+/* Retirar pulses a tomato ring while it can be pressed. */
+.chicken-road .cr-cashout {
+  position: relative;
+}
+
+.chicken-road .cr-cashout::after {
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--tomato);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: cr-ring 1.6s ease-out infinite;
+  content: "";
+}
+
+.chicken-road .cr-cashout:disabled::after {
+  display: none;
+}
+
+@keyframes cr-ring {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.06, 1.35);
+  }
+}
+
+/* The pay table warms up toward lane 6. */
+.chicken-road .cr-paytable-item {
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--chalk);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.chicken-road .cr-paytable-item:nth-child(3),
+.chicken-road .cr-paytable-item:nth-child(4) {
+  background: color-mix(in srgb, var(--sun) 30%, var(--chalk));
+}
+
+.chicken-road .cr-paytable-item:nth-child(5) {
+  background: color-mix(in srgb, var(--sun) 60%, var(--chalk));
+}
+
+.chicken-road .cr-paytable-item:nth-child(6) {
+  background: var(--sun);
+}
+
+.cr-paytable-lane {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.cr-paytable-mult {
+  font-size: 1.1rem;
+}
+
+.chicken-road .cr-note {
+  font-size: 0.9rem;
+}
+
+/* En juego: the lane count with a six-segment meter, then the multiplier as a scoreboard that
+   pops on every lane. */
+.cr-progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.chicken-road .cr-progress {
+  font-weight: 700;
+}
+
+.cr-lane-meter {
+  display: flex;
+  gap: 4px;
+}
+
+.cr-lane-step {
+  width: 18px;
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  transition: background-color 200ms ease;
+}
+
+.cr-lane-step.is-on {
+  background: var(--sun);
+}
+
+.chicken-road .cr-big-mult {
+  padding: 14px 16px;
+  border: var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  box-shadow: 4px 4px 0 var(--tomato);
+  color: var(--sun);
+  font-size: clamp(2.75rem, 8vw, 3.5rem);
+  text-align: center;
+  animation: cr-score-pop 360ms var(--ease-spring);
+}
+
+@keyframes cr-score-pop {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.chicken-road .cr-prize {
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--sun) 25%, var(--chalk));
+}
+
+.cr-next {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.chicken-road .wallet-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--tomato) 16%, var(--chalk));
+  color: var(--ink);
+}
+
+/* History under the road, as a card of pills. */
+.chicken-road .cr-history {
+  margin-top: 20px;
+  padding: 14px 16px 16px;
+  border: var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--chalk);
+  box-shadow: var(--shadow-sm);
+}
+
+.chicken-road .cr-history-title {
+  font-size: 1rem;
+}
+
+.chicken-road .cr-history-pill {
+  padding: 3px 12px;
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 30rem) {
+  .chicken-road .cr-panel {
+    padding: 28px 18px 18px;
+  }
+
+  .cr-title-badge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .cr-title-badge-art {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-title-badge-art,
+  .chicken-road .cr-top-sticker,
+  .chicken-road .cr-cashout::after,
+  .chicken-road .cr-big-mult,
+  .cr-result-sticker {
+    animation: none;
+  }
+
+  .cr-quick-button,
+  .cr-lane-step,
+  .cr-fair-details summary::after {
+    transition: none;
+  }
+
+  .cr-quick-button:hover,
+  .cr-quick-button:active {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cr-chicken,
   .cr-chicken.is-hit,
@@ -2601,6 +3999,1382 @@ main {
   }
 }
 
+/* Blackjack: a patterned green felt with the dealer on top and the player below; the panel
+   beside it has its own rules, not the Cruza la Calle ones. The felt greens #1f7a4d, #17633e
+   and the legend's #3d9a6a are the only colors outside the tokens. */
+.blackjack {
+  --back-base: var(--tomato);
+  --back-pattern: repeating-linear-gradient(45deg, var(--sun) 0 6px, var(--tomato) 6px 12px);
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* The felt takes the room; the panel wraps below it once the row is too narrow for both. */
+.bj-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.bj-stage {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+/* The panel is a lobby card: chalk, ink outline, the large shadow. */
+.bj-panel {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  background: var(--chalk);
+  box-shadow: var(--shadow-lg);
+  container-type: inline-size;
+}
+
+.bj-panel p {
+  margin: 0;
+}
+
+.bj-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Each state of the panel opens with a tilted sticker, like the lobby's "Destacado del día": sun,
+   or after a round the result's tone (tomato for a loss, lilac for an even round). */
+.bj-sticker {
+  align-self: flex-start;
+  padding: 4px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  font-size: 0.9rem;
+  font-weight: 800;
+  transform: rotate(-2deg);
+}
+
+.bj-sticker.is-lost {
+  background: var(--tomato);
+}
+
+.bj-sticker.is-even {
+  background: var(--lilac);
+}
+
+.bj-help,
+.bj-note {
+  color: var(--muted);
+}
+
+.bj-wide {
+  justify-content: center;
+  width: 100%;
+  padding: 0 12px;
+  text-align: center;
+}
+
+.bj-sun {
+  background: var(--sun);
+}
+
+.bj-panel .button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
+/* The hand's total once dealt, and the stake on it. */
+.bj-big-total {
+  font-size: 3.25rem;
+  line-height: 1;
+}
+
+.bj-stake {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+  font-weight: 700;
+}
+
+.bj-stake strong {
+  white-space: nowrap;
+}
+
+/* How hands pay: the three boxes wrap when the panel is narrow, so "Devuelve" fits. */
+.bj-subtitle {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.bj-paytable-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.bj-paytable-item {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+}
+
+.bj-paytable-item dd {
+  margin: 0;
+}
+
+/* "Tus últimas manos" under the felt: gains on sun, losses on tomato, even rounds plain. */
+.bj-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.bj-history-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.bj-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bj-history-pill {
+  padding: 2px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+}
+
+.bj-history-pill.is-win {
+  background: var(--sun);
+  font-family: var(--font-amount);
+}
+
+.bj-history-pill.is-lost {
+  background: var(--tomato);
+}
+
+/* The sound toggle: a speaker drawn like the rest of the icons, in a round chip that lifts and
+   presses like the lobby's buttons. */
+.bj-sound {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.bj-sound[aria-pressed="false"] {
+  background: var(--chalk);
+}
+
+.bj-sound:hover {
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.bj-sound:active {
+  box-shadow: none;
+  transform: translate(3px, 3px);
+}
+
+.bj-felt-wrap {
+  position: relative;
+}
+
+/* Casino felt: a fine diamond weave over a soft spotlight, and a racetrack line inside the rail. */
+.bj-table {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 440px;
+  padding: 28px;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 16px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.06) 0 2px, transparent 2px 16px),
+    radial-gradient(ellipse at 50% 35%, #1f7a4d 0%, #17633e 75%);
+  box-shadow:
+    var(--shadow-lg),
+    inset 0 0 60px rgb(0 0 0 / 0.35);
+  color: var(--chalk);
+}
+
+.bj-table::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 2px solid rgb(255 201 51 / 0.35);
+  border-radius: calc(var(--radius-lg) - 8px);
+  pointer-events: none;
+}
+
+.bj-hand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* After a split the player's two hands sit side by side; the one being played is outlined. */
+.bj-player-hands.is-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.bj-player-hands.is-split .bj-hand {
+  padding: 10px;
+  border: 2px dashed transparent;
+  border-radius: var(--radius-md);
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.bj-player-hands.is-split .bj-hand.is-active {
+  border-color: var(--sun);
+  background: rgb(255 201 51 / 0.12);
+}
+
+.bj-turn {
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.bj-hand-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bj-hand-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.bj-total {
+  min-width: 2.5em;
+  padding: 2px 12px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+}
+
+.bj-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 132px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  perspective: 900px;
+}
+
+/* A card lands from the shoe (top right), then the hole card turns over in place. */
+.bj-card {
+  position: relative;
+  width: 88px;
+  height: 128px;
+  animation: bj-deal 520ms var(--ease-spring) both;
+  animation-delay: var(--deal-delay, 0ms);
+}
+
+.bj-card-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 650ms cubic-bezier(0.2, 0.8, 0.25, 1) var(--deal-delay, 0ms);
+}
+
+.bj-card.is-down .bj-card-inner {
+  transform: rotateY(180deg);
+}
+
+.bj-card-face,
+.bj-card-back {
+  position: absolute;
+  inset: 0;
+  border: var(--outline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  backface-visibility: hidden;
+}
+
+.bj-card-face {
+  background: var(--chalk);
+  color: var(--ink);
+}
+
+.bj-card.is-red .bj-card-face {
+  color: var(--tomato);
+}
+
+.bj-card-back {
+  background: var(--back-base);
+  transform: rotateY(180deg);
+}
+
+.bj-card-back-pattern {
+  position: absolute;
+  inset: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--back-pattern);
+}
+
+.bj-card-corner {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-family: var(--font-amount);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.bj-card-corner.is-bottom {
+  top: auto;
+  right: 8px;
+  bottom: 6px;
+  left: auto;
+  transform: rotate(180deg);
+}
+
+.bj-card-pip {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2.6rem;
+}
+
+/* The rules printed on the felt, in two arcs, a lighter green that sits into the cloth. */
+.bj-legend-art {
+  display: block;
+  width: min(100%, 560px);
+  margin: 0 auto;
+}
+
+.bj-legend text {
+  fill: #3d9a6a;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.bj-legend-main {
+  font-size: 30px;
+}
+
+.bj-legend-sub {
+  font-size: 17px;
+}
+
+/* The same lettering on the bet's felt patch while it holds no chip. */
+.bj-legend.is-spot {
+  align-self: center;
+  width: 100%;
+}
+
+.bj-legend.is-spot .bj-legend-main {
+  font-size: 24px;
+}
+
+.bj-legend.is-spot .bj-legend-sub {
+  font-size: 16px;
+}
+
+.bj-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Doblar and Separar: quieter than Pedir and Plantarse, outlined buttons in a lilac tray with the
+   hint in small type. The cost follows the action in the amount font. */
+.bj-wagers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+}
+
+.bj-wager-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.bj-wager {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.bj-wager:hover:not(:disabled) {
+  background: var(--sun);
+  box-shadow: 2px 2px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.bj-wager:active:not(:disabled) {
+  box-shadow: none;
+  transform: translate(1px, 1px);
+}
+
+.bj-wager:disabled {
+  border-style: dashed;
+  border-color: rgb(20 20 20 / 0.3);
+  color: rgb(20 20 20 / 0.4);
+  cursor: not-allowed;
+}
+
+.bj-wager-cost {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.bj-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* The bet: chips stacked on a patch of felt, the way a dealer colors them up. */
+.bj-bet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bj-bet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bj-bet-total {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.bj-bet-spot {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  min-height: 150px;
+  padding: 48px 12px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-md);
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 12px),
+    radial-gradient(ellipse at 50% 40%, #1f7a4d 0%, #17633e 80%);
+  box-shadow: inset 0 0 24px rgb(0 0 0 / 0.3);
+}
+
+.bj-bet-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.bj-bet-tool {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--lilac);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.bj-bet-tool:hover:not(:disabled) {
+  background: var(--sun);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.bj-bet-tool:active:not(:disabled) {
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
+
+.bj-bet-tool:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Casino chips: eight edge spots around a ring, the value in an inner disc. 10 sun, 50 tomato,
+   100 ink, 500 purple (#7b5cff, outside the tokens like the felt). */
+.bj-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bj-chip-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 220ms var(--ease-spring);
+}
+
+/* Like the lobby's game circles, a chip lifts and tilts under the pointer and a press pushes it
+   down. */
+.bj-chip-button:hover:not(:disabled) {
+  transform: translate(-2px, -4px) rotate(-8deg);
+}
+
+.bj-chip-button:active:not(:disabled) {
+  transform: translate(1px, 1px) scale(0.96);
+  transition-duration: 90ms;
+}
+
+.bj-chip-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.bj-chip {
+  --chip: var(--sun);
+  --chip-ink: var(--ink);
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 64px;
+  aspect-ratio: 1;
+  border: var(--outline);
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--chip) 0 30deg, var(--chalk) 30deg 45deg);
+  box-shadow: var(--shadow-sm);
+}
+
+.bj-chip.is-50 {
+  --chip: var(--tomato);
+}
+
+.bj-chip.is-100 {
+  --chip: var(--ink);
+  --chip-ink: var(--chalk);
+}
+
+.bj-chip.is-500 {
+  --chip: #7b5cff;
+  --chip-ink: var(--chalk);
+}
+
+.bj-chip-value {
+  display: grid;
+  place-items: center;
+  width: 64%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--chip);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 0 3px var(--chip),
+    inset 0 0 0 4px rgb(255 255 255 / 0.7);
+  color: var(--chip-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* Piles of chips as they were put down, ten to a pile, seen from the player's seat: each chip is
+   squashed into its top face and its edge is the shadow below. --count and --i come from the
+   markup. On the felt (`is-sm`) they are smaller, without the value, and rise above the hand's
+   title row instead of pushing the cards down. */
+.bj-piles {
+  --chip-size: 48px;
+  --chip-step: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.bj-piles.is-sm {
+  --chip-size: 34px;
+  --chip-step: 5px;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+button.bj-piles {
+  cursor: pointer;
+}
+
+.bj-pile {
+  position: relative;
+  width: var(--chip-size);
+  height: calc(var(--chip-size) * 0.55 + 6px + (var(--count) - 1) * var(--chip-step));
+}
+
+.bj-pile-chip {
+  position: absolute;
+  bottom: calc(6px + var(--i) * var(--chip-step));
+  left: 0;
+  width: var(--chip-size);
+  transform: scaleY(0.55);
+  transform-origin: bottom;
+  transition: translate 120ms ease;
+  animation: bj-chip-drop 220ms var(--ease-spring) both;
+}
+
+/* The chip a click would take back lifts a little. */
+button.bj-piles:hover:not(:disabled) .bj-pile:last-child .bj-pile-chip:last-child {
+  translate: 0 -5px;
+}
+
+.bj-pile-chip .bj-chip {
+  max-width: none;
+  box-shadow: 0 10px 0 var(--ink);
+}
+
+.bj-pile-chip .bj-chip-value {
+  font-size: 0.7rem;
+}
+
+.bj-piles.is-sm .bj-chip {
+  border-width: 2px;
+  box-shadow: 0 5px 0 var(--ink);
+}
+
+.bj-piles.is-sm .bj-chip-value {
+  font-size: 0;
+}
+
+.bj-hand-chips {
+  display: flex;
+  align-items: flex-end;
+  height: 26px;
+}
+
+/* Before the deal: two card places, lit in turn like a table waiting for its cards. */
+.bj-waiting {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+}
+
+.bj-ghosts {
+  display: flex;
+  gap: 10px;
+}
+
+.bj-ghost {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 128px;
+  border: 2px dashed rgb(255 255 255 / 0.35);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.04);
+  color: rgb(255 255 255 / 0.2);
+  font-size: 2rem;
+  animation: bj-breathe 2.4s ease-in-out infinite;
+}
+
+.bj-ghost:nth-child(2) {
+  animation-delay: 1.2s;
+}
+
+/* Under the card places, small and pale so it sits into the cloth. */
+.bj-wait {
+  margin: 0;
+  color: rgb(255 255 255 / 0.5);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* The dealing shoe in the dealer's corner: a slanted box with the backs of the cards inside. */
+.bj-shoe {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 6px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--lilac);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.bj-shoe:hover:not(:disabled) {
+  background: var(--sun);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.bj-shoe:active:not(:disabled) {
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
+
+.bj-shoe:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* The shoe's meter (#66) on the felt, beside Mazos: the dealt cards fill the bar in the chosen
+   card back, and the cut card is a red line at 75 % (#d62839, the loss red of the races). It has
+   no chip border, so it does not read as a second button. */
+.bj-shoe-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--chalk);
+}
+
+.bj-shoe-track {
+  position: relative;
+  width: 88px;
+  height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.85);
+  box-shadow: 2px 2px 0 var(--ink);
+  overflow: hidden;
+}
+
+.bj-shoe-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--dealt);
+  background: var(--back-pattern);
+  transition: width 500ms ease;
+}
+
+.bj-shoe-cut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cut);
+  width: 3px;
+  margin-left: -1.5px;
+  background: #d62839;
+}
+
+.bj-shoe-meter.is-cut .bj-shoe-track {
+  outline: 2px solid #d62839;
+  outline-offset: 1px;
+}
+
+.bj-shoe-left {
+  min-width: 3ch;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* The shuffle over the felt: two halves riffle into one pile three times (in, apart, in). Each
+   card's --k is its place in its half, --i its place in the riffled pile. */
+.bj-shuffle {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  border-radius: var(--radius-lg);
+  background: rgb(20 20 20 / 0.45);
+  animation: bj-fade 200ms ease-out both;
+}
+
+.bj-shuffle-deck {
+  position: relative;
+  width: 260px;
+  height: 150px;
+}
+
+.bj-shuffle-card {
+  --side: -70px;
+  --tilt: -10deg;
+  --offset: 0ms;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60px;
+  height: 88px;
+  margin: -44px 0 0 -30px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--back-pattern);
+  box-shadow: 0 2px 0 var(--ink);
+  animation: bj-riffle 1600ms cubic-bezier(0.5, 0, 0.3, 1) calc(var(--k) * 70ms + var(--offset)) 3
+    alternate both;
+}
+
+.bj-shuffle-card.is-right {
+  --side: 70px;
+  --tilt: 10deg;
+  --offset: 35ms;
+}
+
+.bj-shuffle-text {
+  margin: 0;
+  padding: 4px 16px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  box-shadow: var(--shadow-sm);
+  font-weight: 800;
+}
+
+.bj-table-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Card-back designs: each sets the frame color and the pattern inside it. Colors outside the
+   tokens are the felt greens, midnight #241a4d / #2d2163 and gold #b8860b / #e0a526 / #ffd966. */
+.bj-back-clasico {
+  --back-base: var(--tomato);
+  --back-pattern: repeating-linear-gradient(45deg, var(--sun) 0 6px, var(--tomato) 6px 12px);
+}
+
+.bj-back-lila {
+  --back-base: var(--lilac);
+  --back-pattern:
+    radial-gradient(circle, var(--ink) 0 2px, transparent 2.5px) 0 0 / 10px 10px, var(--lilac);
+}
+
+.bj-back-pano {
+  --back-base: #17633e;
+  --back-pattern:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.12) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.15) 0 2px, transparent 2px 9px), #1f7a4d;
+}
+
+.bj-back-ajedrez {
+  --back-base: var(--chalk);
+  --back-pattern: repeating-conic-gradient(var(--ink) 0 25%, var(--chalk) 0 50%) 0 0 / 12px 12px;
+}
+
+.bj-back-medianoche {
+  --back-base: #241a4d;
+  --back-pattern:
+    radial-gradient(circle at 30% 30%, var(--sun) 0 1.5px, transparent 2px) 0 0 / 16px 16px,
+    radial-gradient(circle at 75% 70%, rgb(255 255 255 / 0.8) 0 1px, transparent 1.5px) 0 0 / 16px
+    16px,
+    #2d2163;
+}
+
+.bj-back-oro {
+  --back-base: #b8860b;
+  --back-pattern: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    #ffd966 0 10deg,
+    #e0a526 10deg 20deg
+  );
+}
+
+/* A small card back: the Mazos button and the picker's tiles. */
+.bj-mini-back {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 24px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--back-base);
+}
+
+.bj-mini-back-pattern {
+  position: absolute;
+  inset: 2px;
+  border-radius: 2px;
+  background: var(--back-pattern);
+}
+
+/* Mazos: the designs in a grid over the felt; the one in use is outlined in sun, a sold one
+   shows its price with a padlock. */
+.bj-decks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 420px);
+  max-height: 100%;
+  padding: 20px 22px;
+  overflow-y: auto;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  background: var(--chalk);
+  box-shadow: var(--shadow-lg);
+  animation: bj-pop 380ms var(--ease-spring) both;
+}
+
+.bj-decks-title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.bj-decks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bj-deck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 6px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.bj-deck:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.bj-deck.is-current {
+  background: var(--sun);
+  box-shadow: var(--shadow-sm);
+}
+
+.bj-deck:disabled {
+  background: #d9d5e3;
+  border-color: rgb(20 20 20 / 0.55);
+  cursor: not-allowed;
+}
+
+.bj-deck-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.bj-deck .bj-mini-back {
+  width: 46px;
+  height: 64px;
+  border-radius: 7px;
+}
+
+.bj-deck .bj-mini-back-pattern {
+  inset: 5px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.bj-deck:disabled .bj-mini-back {
+  filter: grayscale(0.6) brightness(0.65);
+  opacity: 0.7;
+}
+
+/* The padlock sits on the locked card in a sun badge, so it reads before the price does. */
+.bj-deck-lock {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+}
+
+.bj-deck-name {
+  font-weight: 800;
+}
+
+.bj-deck:disabled .bj-deck-name {
+  color: rgb(20 20 20 / 0.6);
+}
+
+.bj-deck-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.bj-deck-price.is-locked {
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* The panel's own layout. On a narrow panel everything stacks; once the panel is wide (below the
+   felt on a tablet or a small laptop) the bet's felt patch, or the hand's total once dealt,
+   keeps a small width on the left and the buttons sit beside it, so neither stretches across
+   the page. `.bj-panel` is the container. */
+.bj-panel-main,
+.bj-panel-controls,
+.bj-result-panel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* After the deal: the hand's total and the stake, in plain type on the panel. */
+.bj-score {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@container (min-width: 540px) {
+  .bj-panel-main {
+    display: grid;
+    grid-template-columns: minmax(200px, 240px) minmax(0, 440px);
+    gap: 24px;
+  }
+
+  .bj-panel-controls {
+    justify-content: center;
+  }
+
+  .bj-bet {
+    height: 100%;
+  }
+
+  .bj-bet-spot {
+    flex: 1;
+  }
+
+  .bj-score {
+    justify-content: center;
+  }
+
+  .bj-result-panel-actions {
+    flex-direction: row;
+    max-width: 560px;
+  }
+
+  .bj-result-panel-actions > .button {
+    flex: 1;
+  }
+
+  .bj-paytable {
+    max-width: 704px;
+  }
+}
+
+/* The result pops up over the felt once the last card has landed. */
+.bj-result-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: rgb(20 20 20 / 0.35);
+  animation: bj-fade 200ms ease-out both;
+}
+
+.bj-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 360px);
+  padding: 20px 22px;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  background: var(--chalk);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  animation: bj-pop 380ms var(--ease-spring) both;
+}
+
+.bj-result p {
+  margin: 0;
+}
+
+.bj-result-amount {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.bj-result-title {
+  margin: 0;
+  padding: 2px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--lilac);
+  box-shadow: var(--shadow-sm);
+  font-size: clamp(1.3rem, 3vw, 1.6rem);
+  font-weight: 800;
+  transform: rotate(-2deg);
+}
+
+.bj-result.is-won .bj-result-title {
+  background: var(--sun);
+}
+
+.bj-result.is-lost .bj-result-title {
+  background: var(--tomato);
+}
+
+.bj-result-prize {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.bj-result-hands {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.bj-result-detail {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.bj-result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.bj-result-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.bj-result-close {
+  justify-content: center;
+  padding: 0 10px;
+  background: var(--lilac);
+}
+
+@keyframes bj-deal {
+  from {
+    opacity: 0;
+    transform: translate(180px, -120px) rotate(18deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bj-breathe {
+  50% {
+    border-color: rgb(255 201 51 / 0.6);
+    background: rgb(255 201 51 / 0.07);
+  }
+}
+
+@keyframes bj-riffle {
+  0%,
+  15% {
+    transform: translate(var(--side), calc(var(--k) * -2px)) rotate(var(--tilt));
+  }
+
+  60%,
+  100% {
+    transform: translate(0, calc(var(--i) * -1px)) rotate(0deg);
+  }
+}
+
+@keyframes bj-chip-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scaleY(0.55);
+  }
+}
+
+@keyframes bj-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bj-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* Narrow phones: smaller cards, so a long hand still fits two rows. */
+@media (max-width: 480px) {
+  .bj-table {
+    min-height: 0;
+    padding: 18px;
+  }
+
+  .bj-card,
+  .bj-ghost {
+    width: 64px;
+    height: 94px;
+  }
+
+  .bj-shoe-left {
+    display: none;
+  }
+
+  .bj-card-pip {
+    font-size: 1.8rem;
+  }
+
+  .bj-cards {
+    min-height: 98px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bj-card,
+  .bj-pile-chip,
+  .bj-ghost,
+  .bj-shuffle-card,
+  .bj-result,
+  .bj-result-backdrop {
+    animation: none;
+  }
+
+  .bj-card-inner,
+  .bj-shoe-fill,
+  .bj-sound,
+  .bj-wager,
+  .bj-bet-tool,
+  .bj-shoe,
+  .bj-chip-button,
+  .bj-deck {
+    transition: none;
+  }
+
+  /* No lifts, presses or tilts: the colors still answer the pointer. */
+  .bj-sound:is(:hover, :active),
+  .bj-wager:is(:hover, :active):not(:disabled),
+  .bj-bet-tool:is(:hover, :active):not(:disabled),
+  .bj-shoe:is(:hover, :active):not(:disabled),
+  .bj-chip-button:is(:hover, :active):not(:disabled),
+  .bj-deck:hover:not(:disabled),
+  .bj-sticker,
+  .bj-result-title {
+    transform: none;
+  }
+}
+
 /* Races page: track and status on the left, the bet on the right. */
 .races {
   --win: #0a7a3e;
@@ -2611,26 +5385,10 @@ main {
   padding: 0 0 16px;
 }
 
-.races-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 24px;
-  min-height: 40px;
-}
-
-.races-head h1,
-.races-balance {
-  margin: 0;
-}
-
-.races-head h1 {
-  font-size: 1.6rem;
-}
-
-/* Discreet: a small pill that only shows while the live stream reconnects. */
+/* Discreet: a small pill at the end of the page head that only shows while the live stream
+   reconnects. */
 .races-connection {
-  margin: 0 0 0 auto;
+  margin: 0;
   font-size: 0.85rem;
   font-weight: 700;
 }
