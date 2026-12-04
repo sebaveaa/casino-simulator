@@ -41,6 +41,8 @@ La arquitectura se diseña y se defiende sobre **ruleta** (patrón sin estado) y
 
 ## 2. Arquitectura del software
 
+> 📌 **Estado real del código:** para un mapa actualizado de lo que está implementado hoy frente a lo planificado en este documento, ver [`docs/architecture.md`](docs/architecture.md).
+
 ### 2.1 Visión general
 
 Es un **monolito modular**: un solo backend desplegable, dividido internamente en módulos con responsabilidades claras. Se eligió así (y no microservicios) porque el volumen esperado no lo justifica y porque las operaciones con dinero necesitan **transacciones atómicas** en una sola base de datos, algo que se complica mucho con servicios distribuidos.
@@ -56,7 +58,7 @@ flowchart LR
         RT[Módulo Realtime<br/>conexiones SSE]
         AUTH[Módulo Auth]
         WAL[Módulo Wallet / Ledger]
-        GAM[Módulo Juegos<br/>ruleta · animalitos<br/>tragamonedas · blackjack]
+        GAM[Módulo Juegos<br/>ruleta · animalitos<br/>blackjack · minijuegos]
         RNG[Módulo RNG<br/>provably fair]
         API --> AUTH
         API --> GAM
@@ -65,7 +67,7 @@ flowchart LR
         AUTH --> WAL
     end
 
-    W[Worker<br/>ciclo de vida y<br/>liquidación de carreras]
+    W[Worker<br/>ciclo de vida y<br/>liquidación de rondas]
 
     BE --> PG[(PostgreSQL<br/>fuente de verdad)]
     BE --> RD[(Redis<br/>estado efímero, caché<br/>y pub/sub)]
@@ -90,17 +92,17 @@ flowchart LR
 
 - **Auth:** registro, login, sesiones/tokens, roles (jugador, administrador).
 - **Wallet / Ledger:** el corazón del sistema. Maneja saldos y movimientos de dinero (ver sección 3).
-- **Juegos:** cada juego implementa una interfaz común (ver sección 4).
+- **Juegos:** cada juego implementa una interfaz común (o el motor compartido de Crash; ver sección 4). Hoy están implementados: `roulette`, `races`, `blackjack`, `chicken-road` y `crash` (`dino-crash` y `aviator`).
 - **RNG:** genera resultados aleatorios verificables (ver sección 5).
-- **Realtime:** gestiona las conexiones SSE y se suscribe a los eventos publicados en Redis.
-- **Pagos (adaptador):** interfaz `PaymentProvider` con una implementación simulada. Si algún día se quisiera integrar otro método de pago, solo se cambia el adaptador.
-- **Admin:** consulta de jugadores, rondas y auditoría del ledger.
+- **Realtime:** gestiona las conexiones SSE y se suscribe a los eventos publicados en Redis (`races` y `crash`).
+- **Pagos (adaptador):** interfaz `PaymentProvider` con una implementación simulada para depósitos. Si algún día se quisiera integrar otro método de pago (o retiros), solo se cambia o extiende el adaptador.
+- **Admin *(planificado, aún no implementado en el código)*:** consulta de jugadores, rondas y auditoría del ledger.
 
 Regla de diseño: **los juegos nunca modifican saldos directamente**. Siempre piden al módulo Wallet que registre un movimiento.
 
 ### 2.4 Adaptador de pagos
 
-El depósito y el retiro pasan por una interfaz única. Hoy hay una implementación simulada que acredita créditos de prueba desde la cuenta de emisión del sistema (ver 3.1). Esto permite explicar en la defensa cómo se aislaría un proveedor externo sin tocar el resto del sistema.
+El flujo de pagos pasa por la interfaz única `PaymentProvider`. Hoy existe una implementación simulada de depósitos que acredita créditos de prueba desde la cuenta de emisión del sistema (ver 3.1); los retiros aún no están expuestos en la API. Esto permite explicar en la defensa cómo se aislaría un proveedor externo sin tocar el resto del sistema.
 
 ### 2.5 Tiempo real
 
@@ -132,7 +134,7 @@ sequenceDiagram
     B2-->>J2: evento SSE
 ```
 
-Todos los eventos viajan por **un único canal de Redis, `races`**: solo hay una ronda activa a la vez, así que no hace falta un canal por ronda; cada evento lleva el identificador de su ronda. Eventos publicados por ronda: `abierta` (con `closes_at` y el hash de la semilla), `cerrada`, `resultado` (con el animal ganador y la semilla revelada) y `liquidada`.
+Las carreras de animalitos viajan por el canal de Redis **`races`** (solo hay una ronda activa a la vez, y cada evento lleva el identificador de su ronda). Los eventos publicados por ronda son `opened`, `closed`, `result` (con el ganador y la semilla revelada) y `settled`. Los dos juegos Crash (4.6) usan su propio canal de Redis, **`crash`**, con la misma mecánica de pub/sub y una envolvente que indica el juego (`dino-crash` o `aviator`), publicando `opened`, `takeoff`, `impact` (con la semilla revelada) y `settled`.
 
 **Reconexión:** los eventos de SSE no son la fuente de verdad. El cliente reconecta por sí mismo cuando se corta el flujo y, **en cada conexión** (la primera incluida), vuelve a pedir el estado actual de la ronda por REST (`GET /races/current`) y luego sigue escuchando. Además, si una fase se alarga más de lo esperado (por ejemplo, una ronda abierta pasa 2 segundos de su `closes_at` sin que llegue el evento `cerrada`), el cliente vuelve a consultar `GET /races/current`, y lo repite cada 5 segundos mientras siga atrasado. Si se pierde un evento, no se pierde nada importante.
 
@@ -269,7 +271,7 @@ Los montos se guardan como **enteros** (en la unidad mínima), nunca como decima
 
 ### 4.1 Interfaz común
 
-Todos los juegos cumplen el mismo contrato, lo que permite añadir juegos sin tocar el ledger (en la ruleta, `bet` es una sola selección con su monto; la tirada con varias selecciones se construye encima, ver 4.2):
+Los juegos basados en un único resultado por apuesta o partida (`roulette`, `races`, `blackjack` y `chicken-road`) cumplen el mismo contrato `Game` en `shared/src/games/game.ts`, lo que permite añadir juegos sin tocar el ledger (en la ruleta, `bet` es una sola selección con su monto; la tirada con varias selecciones se construye encima, ver 4.2). Los dos juegos Crash (`dino-crash` y `aviator`, ver 4.6) usan su propio contrato compartido de ronda y curva temporal en `shared/src/games/crash.ts`:
 
 ```
 Game
@@ -280,7 +282,7 @@ Game
 
 `resolve` es una función pura y vive en un paquete compartido (`shared/`), de modo que el **mismo código** calcula el resultado en el servidor y lo verifica en el navegador (sección 5).
 
-### 4.2 Juegos de resultado inmediato (ruleta, tragamonedas)
+### 4.2 Juegos de resultado inmediato (ruleta)
 
 ```mermaid
 sequenceDiagram
@@ -304,7 +306,7 @@ sequenceDiagram
 
 Todo en una sola petición y una sola transacción. La petición de la ruleta lleva una **lista** de selecciones (`{ bets: [{ stake, selection }] }`, de 1 a 44, sin selecciones repetidas): `resolve` se ejecuta **una vez** por tirada y el `payout` de cada selección se calcula con su propio monto; el premio de la tirada es la suma. La respuesta devuelve el `payout` de cada selección en el orden enviado, más los totales `stake` y `payout`. Las reglas de la tirada (`validateSpin`, `spinPayouts`) también viven en `shared/`. No hay estado entre una apuesta y la siguiente, por eso este patrón escala simplemente añadiendo instancias del backend.
 
-La animación es solo presentación: la rueda o los rodillos se detienen en el resultado que el servidor **ya** devolvió. El cliente nunca simula física ni calcula resultados.
+La animación es solo presentación: la rueda se detiene en el resultado que el servidor **ya** devolvió. El cliente nunca simula física ni calcula resultados.
 
 ### 4.3 Carreras de animalitos (evento compartido)
 
@@ -370,7 +372,7 @@ Los dos juegos usan el mismo motor *Crash* (`shared/src/games/crash.ts`); solo c
 
 Para demostrar que el servidor no manipula los resultados se usan dos variantes, porque los juegos individuales y la carrera compartida tienen necesidades distintas.
 
-### 5.1 Juegos individuales (ruleta, tragamonedas, blackjack)
+### 5.1 Juegos individuales (ruleta, blackjack, Cruza la Calle)
 
 Cada jugador tiene un **par de semillas** activo:
 
@@ -398,7 +400,7 @@ Guacharasaurio y Despegue (4.6) usan el mismo esquema: el `server_seed` de la ro
 
 ### 5.3 Verificador en el navegador
 
-El frontend incluye una pantalla de verificación que usa la misma función `resolve` del paquete compartido. El jugador pega o selecciona una apuesta, el navegador recalcula el resultado y lo compara con el registrado. En la ruleta se verifica la tirada completa: un único número decide todas sus selecciones.
+El frontend incluye bloques de verificación integrados en cada juego que usan las mismas funciones puras (`resolve` o `resolveCrash`) del paquete compartido (`shared/`). El jugador consulta los datos de su apuesta o ronda, el navegador recalcula el resultado y lo compara con el registrado. En la ruleta se verifica la tirada completa: un único número decide todas sus selecciones.
 
 ---
 
@@ -416,7 +418,7 @@ El frontend incluye una pantalla de verificación que usa la misma función `res
 
 | Si falla... | Qué ocurre |
 |---|---|
-| **Redis** | Ruleta y tragamonedas siguen funcionando (solo usan PostgreSQL). Blackjack sigue igual, porque sus manos viven en PostgreSQL. Animalitos pausa la apertura de nuevas carreras porque no hay difusión en vivo; las apuestas ya hechas se liquidan igual. No se pierde dinero. |
+| **Redis** | Ruleta sigue funcionando (solo usa PostgreSQL). Blackjack y Cruza la Calle siguen igual, porque sus partidas viven en PostgreSQL. Animalitos, Guacharasaurio y Despegue pausan la apertura de nuevas rondas porque no hay difusión en vivo; las apuestas ya hechas se liquidan igual. No se pierde dinero. |
 | **PostgreSQL** | El sistema **no acepta apuestas** (falla cerrado). Es preferible detener el juego que arriesgar la consistencia del dinero. |
 | **Una instancia del backend** | El balanceador envía las peticiones a otra instancia. Los clientes con SSE abierto en la instancia caída reconectan por sí mismos a otra y piden el estado actual por REST. |
 | **El worker a medias** | Al reiniciar retoma las rondas no liquidadas; la idempotencia evita pagos dobles. |
@@ -473,7 +475,7 @@ flowchart LR
 - Autenticación con tokens; la lógica de autorización vive en el backend.
 - El canal SSE exige autenticación igual que la API; un jugador solo recibe eventos públicos de la carrera, nunca datos de otros jugadores.
 - **Secretos fuera del repositorio:** solo variables de entorno; el repo incluye `.env.example` sin valores reales.
-- Límite de tasa (*rate limiting*) por usuario, apoyado en Redis, y límite de conexiones SSE simultáneas por usuario. Hoy el límite de conexiones SSE es de 3 por usuario **en cada proceso de la API** (el contador vive en memoria), así que con N instancias un usuario puede llegar a 3 × N conexiones; y el límite de tasa aún no está implementado en ninguna ruta de la API.
+- El límite de tasa (*rate limiting*) por usuario en Redis está planificado. Cada proceso de la API mantiene dos contadores SSE en memoria. Cada usuario puede abrir hasta tres conexiones de Carreras y hasta tres conexiones de Crash por proceso.
 - Validación estricta de entradas en la API (esquemas Zod).
 - El cliente nunca decide resultados ni saldos.
 
@@ -503,7 +505,7 @@ flowchart LR
 | Validación | **Zod** | Esquemas compartidos entre frontend y backend. |
 | Acceso a datos | **Kysely** (SQL tipado) sobre `pg` | Control explícito de `BEGIN`, `COMMIT` y `SELECT ... FOR UPDATE`, que un ORM tiende a ocultar. |
 | Frontend | **React + Vite** | Se compila a archivos estáticos para S3/CloudFront. |
-| Renderizado de juegos | **PixiJS v8** para la ruleta y la carrera; **DOM + CSS / GSAP** para tragamonedas y blackjack | Los juegos no necesitan física ni un motor completo: el servidor decide y el cliente solo anima. PixiJS es solo un renderizador 2D, ligero y fácil de integrar con React. |
+| Renderizado de juegos | **PixiJS v8** para la ruleta y la carrera; **DOM + CSS / SVG** para blackjack y minijuegos | Los juegos no necesitan física ni un motor completo: el servidor decide y el cliente solo anima. PixiJS es solo un renderizador 2D, ligero y fácil de integrar con React. |
 | Tiempo real | **SSE** + Redis pub/sub | Ver sección 2.5. |
 | Base de datos | PostgreSQL | Transacciones ACID para el dinero. |
 | Caché / estado efímero | Redis | Ver sección 6. |
@@ -514,28 +516,33 @@ flowchart LR
 
 ---
 
-## 12. Estructura propuesta del repositorio
+## 12. Estructura del repositorio
 
 ```
 /
 ├── frontend/            # React + Vite + PixiJS
-├── shared/              # Tipos, esquemas Zod y funciones resolve() de los juegos
+├── shared/              # Tipos, esquemas Zod, apiPaths y lógica pura de juegos
 ├── backend/
-│   ├── auth/            # Registro, login, roles
-│   ├── wallet/          # Ledger, saldos, idempotencia
-│   ├── games/           # Interfaz común + ruleta, animalitos, tragamonedas, blackjack
-│   ├── rng/             # Provably fair (pares de semillas y rondas)
-│   ├── realtime/        # Conexiones SSE y suscripción a Redis
+│   ├── auth/            # Registro, login, JWT y guardas de rol
+│   ├── db/              # Esquema Kysely y migraciones explícitas
+│   ├── games/           # roulette, races, blackjack, chicken-road y crash
 │   ├── payments/        # Adaptador de pagos (simulado)
-│   └── worker/          # Ciclo de vida y liquidación de carreras
-├── infra/               # Terraform
-├── docs/                # Diagramas e informe técnico
-├── loadtests/           # Scripts k6
+│   ├── platform/        # Arranque Fastify, config, errores, PostgreSQL y Redis
+│   ├── realtime/        # Conexiones SSE y suscripción a Redis (races y crash)
+│   ├── rng/             # Provably fair (pares de semillas)
+│   ├── wallet/          # Ledger, saldos, idempotencia
+│   └── worker/          # Ciclo de vida y liquidación de rondas (races y crash)
+├── docs/                # Arquitectura viva, especificaciones y entregables
+├── load/                # Scripts k6 (pruebas de carga)
+├── odd/tasks/           # Bitácora y archivos de tareas
 ├── .github/workflows/   # Pipelines de CI/CD
 ├── Dockerfile
+├── docker-compose.yml
 ├── .env.example
 └── README.md
 ```
+
+*(Nota: la carpeta `infra/` con Terraform aún no forma parte del repositorio; ver §7 y [`docs/architecture.md`](docs/architecture.md).)*
 
 El backend y el portal se empaquetan en imágenes Docker (`Dockerfile` y `frontend/Dockerfile`). Con `docker compose up -d --build` se levanta todo el sistema en contenedores: PostgreSQL, Redis, las migraciones (`migrate`, que corre una vez y termina), la API (`app`), el `worker` y el portal (`web`). `docker compose ps` muestra `healthy` en cada servicio cuando todo está encendido; el portal queda en http://localhost:8080 y la API en http://localhost:3000.
 
@@ -569,7 +576,7 @@ Las credenciales reales **nunca** se suben al repositorio. Ver `.env.example`.
 | Etapa | Entregable |
 |---|---|
 | **1.er corte** (28–30 oct) | Autenticación, wallet/ledger (con cuentas de emisión y casa) y ruleta con *provably fair* funcionando de frontend a API a base de datos. Backend en Docker, primer despliegue público, alertas de presupuesto, diagrama inicial y README. |
-| **2.º corte** (9–11 dic) | Animalitos completo: worker, Redis, SSE con pub/sub y verificador en el navegador. CI/CD, secretos gestionados, logs y monitoreo, medidas de seguridad y análisis de escalabilidad. Tragamonedas si el núcleo está estable. |
+| **2.º corte** (9–11 dic) | Animalitos completo: worker, Redis, SSE con pub/sub y verificador en el navegador. CI/CD, secretos gestionados, logs y monitoreo, medidas de seguridad y análisis de escalabilidad. Minijuegos (*reemplazaron a tragamonedas*, §1). |
 | **Entrega final** (15–16 dic) | Informe técnico, prueba de carga sobre una carrera, demostración en vivo y defensa. Blackjack solo si el resto está terminado y probado. |
 
 ---

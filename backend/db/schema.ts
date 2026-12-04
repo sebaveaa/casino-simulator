@@ -1,3 +1,4 @@
+import type { GameId } from "@casino/shared";
 import type { ColumnType, Generated, Insertable, Selectable, Updateable } from "kysely";
 
 /**
@@ -18,14 +19,11 @@ type Bigint = ColumnType<bigint, bigint, bigint>;
 export type UserRole = "player" | "admin";
 export type WalletKind = "player" | "house" | "issuance";
 export type RoundStatus = "open" | "closed" | "resolved" | "settled";
-export type BetGame =
-  | "roulette"
-  | "slots"
-  | "races"
-  | "blackjack"
-  | "chicken-road"
-  | "dino-crash"
-  | "aviator";
+/**
+ * Values permitted by `bets_game_check` (0004_mini_games). `"slots"` is kept solely for
+ * migration compatibility; active games live in `@casino/shared`'s `gameIds`.
+ */
+export type BetGame = GameId | "slots";
 export type BetStatus = "pending" | "in_progress" | "settled";
 export type TransactionType = "deposit" | "withdrawal" | "bet" | "payout";
 
