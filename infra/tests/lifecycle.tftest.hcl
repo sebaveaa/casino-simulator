@@ -1,15 +1,34 @@
 mock_provider "aws" {
+  mock_data "aws_partition" {
+    defaults = { partition = "aws" }
+  }
+
   mock_data "aws_caller_identity" {
     defaults = { account_id = "123456789012" }
   }
+
+  mock_data "aws_availability_zones" {
+    defaults = { names = ["us-east-2a", "us-east-2b"] }
+  }
+
+  mock_resource "aws_ecr_repository" {
+    defaults = {
+      repository_url = "123456789012.dkr.ecr.us-east-2.amazonaws.com/casino-cloud"
+    }
+  }
 }
 
-run "keeps_public_frontend" {
+run "off_keeps_public_frontend" {
   command = plan
 
   assert {
-    condition     = aws_cloudfront_distribution.frontend.enabled
-    error_message = "The persistent plan must keep the frontend enabled."
+    condition     = length(module.runtime) == 0 && aws_cloudfront_distribution.frontend.enabled
+    error_message = "The offline plan must keep the frontend and remove the runtime."
+  }
+
+  assert {
+    condition     = !output.services_started && !output.api_published
+    error_message = "The offline plan cannot expose or start the API."
   }
 }
 
@@ -28,5 +47,20 @@ run "single_actual_spend_alert" {
       !aws_budgets_budget.monthly[0].cost_types[0].include_credit
     )
     error_message = "Budget monitoring must use exactly one actual cost alert at 50% before credits."
+  }
+}
+
+run "prepare_migration_without_serving_clients" {
+  command = plan
+
+  variables {
+    enabled        = true
+    image_uri      = "123456789012.dkr.ecr.us-east-2.amazonaws.com/casino-cloud@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    start_services = false
+  }
+
+  assert {
+    condition     = length(module.runtime) == 1 && !output.services_started && !output.api_published
+    error_message = "Migration preparation must provision runtime resources without serving clients."
   }
 }
