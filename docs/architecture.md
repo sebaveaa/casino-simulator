@@ -80,4 +80,4 @@ Los siguientes elementos descritos en `README.md` corresponden a alcance futuro 
 
 - **Módulo Admin y retiros:** no hay rutas ni UI de administración ni endpoints de retiro en `backend/payments/`.
 - **Rate limiting en API:** pendiente. Carreras y Crash tienen contadores SSE independientes. Cada uno limita a tres las conexiones simultáneas por usuario y proceso de la API.
-- **Infraestructura como código (`infra/`):** no hay archivos de Terraform en el repositorio; el despliegue local corre con [`Dockerfile`](../Dockerfile), [`frontend/Dockerfile`](../frontend/Dockerfile) y [`docker-compose.yml`](../docker-compose.yml).
+- **Infraestructura como código (`infra/`):** Terraform mantiene ECR, S3 y CloudFront y permite crear y retirar ECS Fargate, ALB y ElastiCache entre sesiones. PostgreSQL se administra en Supabase. La [guía de despliegue](../infra/README.md) describe la operación. Para desarrollo local se usa [`docker-compose.yml`](../docker-compose.yml).
