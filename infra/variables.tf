@@ -25,6 +25,12 @@ variable "start_services" {
   default     = true
 }
 
+variable "publish_api" {
+  description = "Expose the API through CloudFront. Set false before turning off the runtime."
+  type        = bool
+  default     = true
+}
+
 variable "image_uri" {
   description = "The selected ARM64 ECR image by digest."
   type        = string
@@ -52,6 +58,12 @@ variable "budget_email" {
   type        = string
   default     = null
   sensitive   = true
+}
+
+variable "origin_domain" {
+  description = "Optional DNS name pointing to the active ALB for TLS from CloudFront to the origin."
+  type        = string
+  default     = null
 }
 
 variable "origin_certificate_arn" {

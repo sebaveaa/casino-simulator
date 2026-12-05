@@ -64,3 +64,17 @@ run "prepare_migration_without_serving_clients" {
     error_message = "Migration preparation must provision runtime resources without serving clients."
   }
 }
+
+run "online_publicly_routes_api" {
+  command = plan
+
+  variables {
+    enabled   = true
+    image_uri = "123456789012.dkr.ecr.us-east-2.amazonaws.com/casino-cloud@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }
+
+  assert {
+    condition     = output.services_started && output.api_published
+    error_message = "The online plan must start services and publish the API."
+  }
+}
