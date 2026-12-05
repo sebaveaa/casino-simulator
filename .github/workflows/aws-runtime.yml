@@ -1,0 +1,68 @@
+name: AWS runtime
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Manage the Casino Cloud runtime in AWS
+        required: true
+        type: choice
+        options:
+          - up
+          - deploy
+          - down
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: casino-cloud-aws-runtime
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04-arm
+    environment: casino-cloud-aws
+    timeout-minutes: 45
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      CASINO_OPERATION: ${{ inputs.operation }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: inputs.operation == 'deploy'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Check the release
+        if: inputs.operation == 'deploy'
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Apply the selected operation
+        env:
+          AWS_BUDGET_EMAIL: ${{ secrets.AWS_BUDGET_EMAIL }}
+          AWS_ORIGIN_DOMAIN: ${{ vars.AWS_ORIGIN_DOMAIN }}
+          AWS_ORIGIN_CERTIFICATE_ARN: ${{ vars.AWS_ORIGIN_CERTIFICATE_ARN }}
+        run: |
+          if [ -n "$AWS_BUDGET_EMAIL" ]; then
+            export TF_VAR_budget_email="$AWS_BUDGET_EMAIL"
+          fi
+          if [ -n "$AWS_ORIGIN_DOMAIN" ] || [ -n "$AWS_ORIGIN_CERTIFICATE_ARN" ]; then
+            : "${AWS_ORIGIN_DOMAIN:?Set AWS_ORIGIN_DOMAIN and AWS_ORIGIN_CERTIFICATE_ARN together}"
+            : "${AWS_ORIGIN_CERTIFICATE_ARN:?Set AWS_ORIGIN_DOMAIN and AWS_ORIGIN_CERTIFICATE_ARN together}"
+            export TF_VAR_origin_domain="$AWS_ORIGIN_DOMAIN"
+            export TF_VAR_origin_certificate_arn="$AWS_ORIGIN_CERTIFICATE_ARN"
+          fi
+          bash scripts/casino-runtime.sh "$CASINO_OPERATION"
