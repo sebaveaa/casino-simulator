@@ -1,5 +1,5 @@
 locals {
-  api_published    = false
+  api_published    = var.enabled && var.publish_api && var.start_services
   services_started = var.enabled && var.start_services
 }
 
