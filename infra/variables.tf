@@ -13,6 +13,29 @@ variable "name" {
   }
 }
 
+variable "enabled" {
+  description = "Provision runtime resources. Set false to remove them while retaining the release and frontend."
+  type        = bool
+  default     = false
+}
+
+variable "start_services" {
+  description = "Start ECS services and register the initial API scaling target after database migrations."
+  type        = bool
+  default     = true
+}
+
+variable "image_uri" {
+  description = "The selected ARM64 ECR image by digest."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.image_uri == null || can(regex("@sha256:[0-9a-f]{64}$", var.image_uri))
+    error_message = "image_uri must be pinned to a sha256 digest."
+  }
+}
+
 variable "budget_amount" {
   description = "Monthly gross AWS cost in USD before credits."
   type        = number
@@ -29,4 +52,10 @@ variable "budget_email" {
   type        = string
   default     = null
   sensitive   = true
+}
+
+variable "origin_certificate_arn" {
+  description = "Optional regional ACM certificate matching origin_domain."
+  type        = string
+  default     = null
 }
