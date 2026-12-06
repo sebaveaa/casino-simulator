@@ -1,0 +1,81 @@
+.backoffice {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 1150px;
+  margin-inline: auto;
+  padding: 24px 16px 40px;
+}
+
+.backoffice > *,
+.backoffice-details dd {
+  min-width: 0;
+}
+
+.backoffice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.backoffice-table-scroll + .backoffice-controls {
+  margin-top: 1rem;
+}
+
+.backoffice-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+}
+
+.backoffice-summary > div {
+  padding: 0.75rem;
+  background: var(--lilac);
+  border-radius: var(--radius-sm);
+}
+
+.backoffice-summary > div:first-child {
+  background: var(--sun);
+}
+
+.backoffice-summary dd {
+  margin: 0;
+  font: 700 1.15rem var(--font-amount);
+  overflow-wrap: anywhere;
+}
+
+.backoffice-table-scroll {
+  overflow-x: auto;
+}
+
+.backoffice-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+
+.backoffice-table :is(th, td) {
+  padding: 0.65rem;
+  border-bottom: 1px solid var(--lilac);
+  text-align: start;
+}
+
+.backoffice-table thead {
+  background: var(--lilac);
+}
+
+.backoffice-details {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) 1fr;
+  gap: 0.5rem 1rem;
+}
+
+.backoffice-details dt {
+  font-weight: 700;
+}
+
+.backoffice-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

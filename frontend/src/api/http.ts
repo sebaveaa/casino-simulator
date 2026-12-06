@@ -2,6 +2,9 @@ import type { CrashEvent, CrashGame, RaceEvent } from "@casino/shared";
 import {
   apiPaths,
   authResponseSchema,
+  BACKOFFICE_PREFIX,
+  backofficePaths,
+  backofficeResultsSchema,
   balanceResponseSchema,
   blackjackActionResponseSchema,
   blackjackCurrentResponseSchema,
@@ -308,11 +311,20 @@ export function createHttpApiClient(options: HttpApiClientOptions): ApiClient {
     return betId ? withGame.replace(":betId", betId) : withGame;
   };
 
+  function staffRequest<S extends z.ZodType>(schema: S, path: string) {
+    return request(schema, { method: "GET", path: `${BACKOFFICE_PREFIX}${path}` });
+  }
+
   return {
     register: (body) =>
       request(authResponseSchema, { method: "POST", path: apiPaths.register, body, public: true }),
     login: (body) =>
       request(authResponseSchema, { method: "POST", path: apiPaths.login, body, public: true }),
+    getBackofficeResults: (date) =>
+      staffRequest(
+        backofficeResultsSchema,
+        `${backofficePaths.results}?${new URLSearchParams({ date })}`,
+      ),
     getBalance: () => request(balanceResponseSchema, { method: "GET", path: apiPaths.balance }),
     deposit: (body, idempotencyKey) =>
       request(depositResponseSchema, {
