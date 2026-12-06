@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import { AviatorPage } from "../pages/AviatorPage";
 import { BlackjackPage } from "../pages/BlackjackPage";
+import { ActivityDetailPage } from "../pages/backoffice/Activity";
 import { BackofficePage } from "../pages/backoffice/BackofficePage";
 import { ChickenRoadPage } from "../pages/ChickenRoadPage";
 import { DinoCrashPage } from "../pages/DinoCrashPage";
@@ -31,7 +32,10 @@ export const routes: RouteObject[] = [
           {
             path: "admin",
             element: <RequireStaff />,
-            children: [{ index: true, element: <BackofficePage /> }],
+            children: [
+              { index: true, element: <BackofficePage /> },
+              { path: "activity/:id", element: <ActivityDetailPage /> },
+            ],
           },
           { path: "wallet", element: <WalletPage /> },
           { path: "games/roulette", element: <RoulettePage /> },

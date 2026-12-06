@@ -1,4 +1,8 @@
-import { currentBusinessDate } from "@casino/shared";
+import {
+  type BackofficeActivityDetail,
+  type BackofficeActivityQueryInput,
+  currentBusinessDate,
+} from "@casino/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -7,6 +11,19 @@ import { createMockApiClient } from "../../api";
 import { routes } from "../../app/routes";
 import { makeSession, seedSession } from "../../test/session";
 
+const id = "7f1c2a3e-5b6d-4e8f-9a0b-1c2d3e4f5a6b";
+const createdAt = "2025-03-01T15:00:00.000Z";
+const deposit: BackofficeActivityDetail = {
+  id: "44dc5915-506b-4710-80b1-c8495f098b57",
+  type: "deposit",
+  occurredAt: createdAt,
+  amount: "500",
+  betId: null,
+  userId: id,
+  roundId: null,
+  game: null,
+  bet: null,
+};
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -21,6 +38,12 @@ function openDashboard() {
   const client = {
     ...createMockApiClient(),
     getBackofficeResults,
+    listBackofficeActivity: vi.fn(async ({ date, cursor }: BackofficeActivityQueryInput) => ({
+      date: date ?? currentBusinessDate(),
+      items: cursor ? [] : [deposit],
+      nextCursor: cursor ? null : deposit.id,
+    })),
+    getBackofficeActivity: vi.fn(async () => deposit),
   };
   render(
     <App client={client} router={createMemoryRouter(routes, { initialEntries: ["/admin"] })} />,
@@ -44,4 +67,19 @@ it("keeps players out of the panel and never requests staff data", () => {
   expect(screen.getByRole("heading", { name: "Acceso restringido" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Operaciones" })).toBeNull();
   expect(client.getBackofficeResults).not.toHaveBeenCalled();
+});
+
+it("pages through daily movements and opens a transaction detail", async () => {
+  const session = makeSession();
+  seedSession({ ...session, user: { ...session.user, role: "admin" } });
+  const client = openDashboard();
+  fireEvent.click(await screen.findByRole("button", { name: "Siguiente página" }));
+  expect(client.listBackofficeActivity).toHaveBeenLastCalledWith({
+    date: currentBusinessDate(),
+    cursor: deposit.id,
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Primera página" }));
+  fireEvent.click(await screen.findByRole("link", { name: deposit.id.slice(0, 8) }));
+  expect(await screen.findByRole("heading", { name: "Depósito simulado" })).toBeTruthy();
+  expect(client.getBackofficeActivity).toHaveBeenCalledWith(deposit.id);
 });

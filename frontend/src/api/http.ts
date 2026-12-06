@@ -3,6 +3,8 @@ import {
   apiPaths,
   authResponseSchema,
   BACKOFFICE_PREFIX,
+  backofficeActivityDetailSchema,
+  backofficeActivityResponseSchema,
   backofficePaths,
   backofficeResultsSchema,
   balanceResponseSchema,
@@ -324,6 +326,19 @@ export function createHttpApiClient(options: HttpApiClientOptions): ApiClient {
       staffRequest(
         backofficeResultsSchema,
         `${backofficePaths.results}?${new URLSearchParams({ date })}`,
+      ),
+    listBackofficeActivity: ({ date, cursor, limit }) => {
+      const params = new URLSearchParams();
+      if (date) params.set("date", date);
+      if (cursor) params.set("cursor", cursor);
+      if (limit !== undefined) params.set("limit", String(limit));
+      const query = params.size > 0 ? `?${params}` : "";
+      return staffRequest(backofficeActivityResponseSchema, `${backofficePaths.activity}${query}`);
+    },
+    getBackofficeActivity: (id) =>
+      staffRequest(
+        backofficeActivityDetailSchema,
+        backofficePaths.activityDetail.replace(":id", encodeURIComponent(id)),
       ),
     getBalance: () => request(balanceResponseSchema, { method: "GET", path: apiPaths.balance }),
     deposit: (body, idempotencyKey) =>
