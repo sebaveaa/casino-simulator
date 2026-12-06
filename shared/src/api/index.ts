@@ -1,4 +1,5 @@
 export * from "./auth";
+export * from "./backoffice-activity";
 export * from "./backoffice-results";
 export * from "./blackjack";
 export * from "./business-date";

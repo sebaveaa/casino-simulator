@@ -2,6 +2,7 @@ import { BACKOFFICE_PREFIX, isStaff, staffRoles } from "@casino/shared";
 import { getAuth } from "../auth/guard";
 import { AppError } from "../platform/errors";
 import type { ModuleRoutes } from "../platform/routes";
+import { activityRoutes } from "./activity";
 import { resultsRoutes } from "./results";
 
 export const backofficeRoutes: ModuleRoutes = async (app, { db, requireAuth }) => {
@@ -22,6 +23,7 @@ export const backofficeRoutes: ModuleRoutes = async (app, { db, requireAuth }) =
           throw new AppError("forbidden", "Insufficient permissions");
       });
       await staff.register(resultsRoutes, { db });
+      await staff.register(activityRoutes, { db });
     },
     { prefix: BACKOFFICE_PREFIX },
   );
