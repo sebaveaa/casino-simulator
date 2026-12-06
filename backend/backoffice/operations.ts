@@ -1,6 +1,7 @@
 import {
   type AgingIndividualGame,
   type BackofficeOperationsResponse,
+  type BackofficeRoundDetail,
   backofficePaths,
   CRASH_GAMES,
   computeRoundOutcome,
@@ -13,16 +14,20 @@ import {
 } from "@casino/shared";
 import type { FastifyPluginAsync } from "fastify";
 import { sql } from "kysely";
+import { z } from "zod";
 import type { Db } from "../db/database";
 import type { Bet, GameRound } from "../db/schema";
 import { BLACKJACK_ABANDON_MS } from "../games/blackjack/expiry";
 import { CHICKEN_ROAD_ABANDON_MS } from "../games/chicken-road/expiry";
 import { databaseNow } from "../games/chicken-road/view";
+import { AppError } from "../platform/errors";
+import { parseWith } from "../platform/http";
 
 const limit = 50;
 // Allow several worker ticks and the normal close lock timeout before flagging a round.
 const roundGraceMs = 10_000;
 const roundGames = ["races", ...CRASH_GAMES] as const;
+const roundParamsSchema = z.object({ id: z.uuid() });
 
 const betColumns = [
   "id",
@@ -189,4 +194,27 @@ export const operationsRoutes: FastifyPluginAsync<{ db: Db; raceDurationMs: numb
         };
       }),
   );
+
+  app.get(backofficePaths.round, async (request): Promise<BackofficeRoundDetail> => {
+    const { id } = parseWith(roundParamsSchema, request.params);
+    return snapshot().execute(async (trx) => {
+      const now = await databaseNow(trx);
+      const row = await selectRounds(trx).where("id", "=", id).executeTakeFirst();
+      if (!row) throw new AppError("not_found", "Shared round not found");
+      const bets = await trx
+        .selectFrom("bets")
+        .select(betColumns)
+        .where("round_id", "=", id)
+        .orderBy(sql`status = 'settled'`)
+        .orderBy("created_at")
+        .orderBy("id")
+        .limit(limit)
+        .execute();
+      return {
+        round: await toOperationalRound(row, now, raceDurationMs),
+        bets: bets.map(toOperationalBet),
+        limit,
+      };
+    });
+  });
 };
