@@ -9,7 +9,7 @@ Objective: publish Casino Cloud with separate API and worker services from the s
 - [x] T1 — Read the issue, check the AWS account plan and remaining credits, and estimate the proposed architecture using provider rates.
 - [x] T2 — Configure and verify one actual-spend alert at 50% on the USD 6 monthly AWS budget before credits. The `casino-cloud-monthly` budget and its single email subscriber were verified through the `yelou` profile. The budget is managed outside Terraform. Leave `budget_email` unset for this environment.
 - [x] T3 — Write and validate Terraform for ECR, ECS Fargate API and worker services, API autoscaling, ALB, managed Redis-compatible cache, S3, CloudFront, and secret references. Document PostgreSQL TLS and schema permissions. Live setup is covered by T5.
-- [ ] T4 — Build the image, run the database migrations once, deploy both services, and publish the frontend against the deployed API. Add the deployment to CI/CD.
+- [x] T4 — Build the image, run the database migrations once, deploy both services, and publish the frontend against the deployed API. Add the deployment to CI/CD.
 - [ ] T5 — Verify public HTTPS, `/health`, real API calls, SSE in two clients, and persisted settlement. Document and rehearse the on, rollout, and off commands, including a second start with the same data and release.
 
 ## Acceptance checks
@@ -19,13 +19,17 @@ Objective: publish Casino Cloud with separate API and worker services from the s
 - Secrets are injected at runtime. The repository and Terraform state contain no application credentials.
 - `terraform fmt -check -recursive`, `terraform validate`, and a reviewed plan pass before provisioning. Run `npm run lint`, `npm run typecheck`, and `npm test` for changes to the application.
 
-Terraform validation passed with four mocked plans covering the idle environment, migration, public runtime, and the single 50% budget alert. The runtime check against AWS and Supabase remains pending. The Terraform work unit can be reverted independently by removing `infra/` and its references from the README and architecture snapshot, before it has been applied to any environment.
+Terraform validation passed with four mocked plans covering the idle environment, migration, public runtime, and the single 50% budget alert. Shell syntax and Actionlint also passed. A live plan confirmed the eight persistent resources before provisioning.
 
-The release workflow passed shell and Actionlint syntax checks. Mocked CLI runs covered `deploy → down → up` with a pinned digest, the missing-release path, and a migration failure before starting the services. The first live run remains pending in T4. The workflow and `scripts/casino-runtime.sh` can be reverted independently of the infrastructure definition.
+The `yelou` bootstrap is in `us-east-2`. The S3 state bucket is private, encrypted, and versioned. GitHub Actions assumed the deployment role via OIDC from `main`. Initial attempts exposed missing grants for the CloudFront managed prefix list and the ElastiCache private endpoint. The grants were added to the AWS role with project and region scope. The [runbook](../../infra/README.md) records the prerequisites.
 
-The `yelou` bootstrap is in `us-east-2`. The S3 state bucket is private, encrypted, and versioned. Terraform initialized the S3 backend successfully after bridging the AWS CLI login to temporary process credentials. The GitHub deployment environment is restricted to `main` and has the state bucket, region, and OIDC role configured. IAM simulation allowed state locking and creation of the ECS execution role with its required permissions boundary. The workflow has yet to exchange a GitHub token for AWS credentials in a live run.
+Both runtime secrets are stored as standard SecureString parameters in Ohio. The backend image includes the official Supabase CA, and the PostgreSQL connection passed with `sslmode=verify-full`.
 
-Both runtime secrets are stored as standard SecureString parameters in Ohio. A read-only PostgreSQL probe passed with the official Supabase CA and `sslmode=verify-full`. The backend image copies that CA to the path used by the ECS connection URL.
+## Deployment evidence
+
+- The [first successful deployment](https://github.com/sebaveaa/casino-simulator/actions/runs/47590264875) built the image for `52ccb4f`, ran the migration, and published the portal and API. The portal loaded over HTTPS, `/health` verified PostgreSQL and Redis, and two authenticated SSE clients received settlement for the same race. Retrying the bet with the same idempotency key produced one debit.
+- The [restart](https://github.com/sebaveaa/casino-simulator/actions/runs/47591581623) restored the same image digest. A read-only PostgreSQL query confirmed the original settled bet, its debit and the balance after restart. The [final shutdown](https://github.com/sebaveaa/casino-simulator/actions/runs/47598957811) removed ECS, ALB, Valkey and the runtime VPC. The portal returned HTTP 200 and `/health` returned HTTP 503.
+- Still to verify for T5 are local Bash operation and a rollout of a different image digest while the runtime is active.
 
 ## Cost preflight
 

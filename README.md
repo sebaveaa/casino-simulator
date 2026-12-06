@@ -438,7 +438,7 @@ La solución se despliega en **AWS**, con una regla de diseño: **evitar vendor 
 | Registro de imágenes | ECR | Docker Hub, GHCR |
 | Base de datos | Supabase Free (PostgreSQL sobre TLS) | RDS PostgreSQL, Neon u otro PostgreSQL administrado |
 | Caché / estado efímero / pub/sub | ElastiCache Serverless para Valkey | Upstash u otro Redis administrado |
-| Secretos | Secrets Manager / SSM Parameter Store | Inyectados como variables de entorno |
+| Secretos | SSM Parameter Store | Inyectados como variables de entorno |
 | Logs y métricas | CloudWatch | Cualquier agregador de logs |
 | CI/CD | GitHub Actions | — |
 | Infraestructura como código | Terraform | — |
@@ -456,13 +456,15 @@ El entorno de AWS se enciende para las sesiones de desarrollo, pruebas y evaluac
 
 El [issue #13](https://github.com/sebaveaa/casino-simulator/issues/13) registra los criterios del primer despliegue público y del encendido bajo demanda.
 
-La [guía de despliegue](infra/README.md) describe la preparación de la cuenta, el estado remoto y cómo encender y apagar el entorno.
+Para la evaluación, ejecuta **AWS runtime → `up`** desde `main` en GitHub Actions. Abre el [portal de Casino Cloud](https://d14ulqzswcq7hi.cloudfront.net/) al terminar y verifica `/health`. Cierra la sesión con **`down`**. La [guía de despliegue](infra/README.md) cubre la operación desde GitHub y Bash, la verificación y la recuperación ante fallos.
 
 ### Flujo de despliegue (CI/CD)
 
+CI valida los PRs y los commits que llegan a `main`. Para publicar una versión, inicia **AWS runtime → `deploy`** desde `main`. GitHub Actions ejecuta los pasos del diagrama.
+
 ```mermaid
 flowchart LR
-    CI[GitHub Actions<br/>lint, typecheck y tests] --> IMG[Imagen versionada en ECR]
+    CI[Dispatch manual<br/>lint, typecheck y tests] --> IMG[Imagen versionada en ECR]
     IMG --> DB[Tarea ECS de migración]
     DB --> DEP[API y worker<br/>mismo digest]
     DEP --> CHECK[Frontend publicado<br/>y prueba de humo]
@@ -472,7 +474,7 @@ flowchart LR
 
 ## 8. Seguridad (medidas mínimas)
 
-- HTTPS en todo el tráfico.
+- HTTPS entre el navegador y CloudFront. El origen usa HTTP hacia el ALB en el MVP. Para habilitar HTTPS en ese tramo, configura un dominio de origen y su certificado regional de ACM. Las conexiones a PostgreSQL y Valkey usan TLS.
 - Contraseñas con hash (bcrypt/argon2), nunca en texto plano.
 - Autenticación con tokens; la lógica de autorización vive en el backend.
 - El canal SSE exige autenticación igual que la API; un jugador solo recibe eventos públicos de la carrera, nunca datos de otros jugadores.
