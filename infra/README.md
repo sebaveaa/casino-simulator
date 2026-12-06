@@ -30,7 +30,7 @@ bash scripts/casino-runtime.sh up
 
 El script requiere AWS CLI, Terraform, `jq` y `curl`. Para `deploy`, instala también las dependencias con `npm ci` y verifica que Docker Buildx pueda construir para `linux/arm64`. Sustituye `up` por `deploy` o `down` según la tabla. Al ejecutar desde Git Bash en Windows, usa `MSYS2_ARG_CONV_EXCL='*'` si Git Bash convierte argumentos de AWS o rutas del contenedor.
 
-Si Terraform no lee la sesión de `aws login`, usa estas credenciales temporales en un subshell. Ejecuta el bloque con las variables de configuración del ejemplo anterior. Mantén `set -x` desactivado para evitar que las credenciales aparezcan en los logs.
+Si Terraform no lee la sesión de `aws login`, usa estas credenciales temporales en un subshell. Ejecuta el bloque con las variables de configuración del ejemplo anterior. Mantén `set -x` desactivado para evitar que las credenciales aparezcan en los logs. Comprueba que la vigencia que indica `Expiration` cubra toda la operación. Si la vigencia restante es corta, espera a que AWS CLI renueve la sesión de credenciales o ejecuta la operación desde GitHub Actions.
 
 ```bash
 (
@@ -46,9 +46,11 @@ Si Terraform no lee la sesión de `aws login`, usa estas credenciales temporales
 
 ## Diagnosticar una ejecución fallida
 
+- Si Docker Desktop devuelve `401 Unauthorized` al subir a ECR después de iniciar sesión, prueba con un `DOCKER_CONFIG` temporal que apunte al mismo motor de Docker. Usa el endpoint del contexto actual como `DOCKER_HOST` dentro de esa sesión y retira el archivo de credenciales al terminar. Este reintento permitió publicar la imagen desde Git Bash en Windows.
 - Si la creación se detiene antes de arrancar los servicios, revisa el primer error de Terraform. Si ElastiCache queda en `create-failed`, consulta sus eventos y CloudTrail. Confirma si el caché aparece en `terraform state list` antes de decidir cómo recuperar el recurso.
 - Si falla la migración, revisa la tarea ECS y sus logs en `/ecs/casino-cloud`. Si falla `/health`, revisa ECS, el target group del ALB y los checks de PostgreSQL y Redis. El manifiesto de la versión se actualiza después de verificar el despliegue.
-- Si se interrumpió `up`, `deploy` o `down`, comprueba los recursos desplegados en AWS y el estado remoto. Un fallo antes de escribir los outputs de Terraform puede dejar recursos parciales. Confirma que el apagado retiró los recursos antes de cerrar la sesión.
+- Si se interrumpió `up`, `deploy` o `down`, comprueba los recursos desplegados en AWS y ejecuta `terraform -chdir=infra state list`. Un estado parcial puede contener `module.runtime` sin el output de ECS que usa `down`. En ese caso, prepara un plan con `enabled=false`, `start_services=false`, `publish_api=false` y el `image_uri` del manifiesto. Revisa que solo se eliminen recursos de `module.runtime` antes de aplicar ese plan.
+- Si las credenciales caducan al guardar el estado y Terraform escribe `infra/errored.tfstate`, conserva el archivo y renueva las credenciales. Antes de volver a aplicar, comprueba que no haya otra operación activa y que el archivo de recuperación tenga el mismo `lineage` y un `serial` posterior al estado remoto. Si quedó el bloqueo de la ejecución fallida, verifica su ID y retíralo con `terraform -chdir=infra force-unlock ID`. Guarda la recuperación con `terraform -chdir=infra state push errored.tfstate` y vuelve a ejecutar la operación. Mantén ambos estados fuera de Git y de los logs.
 
 ## Preparación
 
