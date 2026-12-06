@@ -22,6 +22,8 @@ COPY frontend/package.json frontend/
 # Only the backend's production dependencies; @casino/shared is already bundled into dist.
 RUN npm ci --omit=dev --workspace backend && npm cache clean --force
 COPY --from=build /app/backend/dist backend/dist
+# Public CA linked from the Supabase database TLS documentation.
+COPY infra/certs/supabase-prod-ca.crt /app/certs/supabase-prod-ca.crt
 USER node
 EXPOSE 3000
 CMD ["node", "backend/dist/main.js"]
