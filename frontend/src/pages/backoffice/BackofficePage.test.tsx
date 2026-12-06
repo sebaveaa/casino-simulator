@@ -1,6 +1,7 @@
 import {
   type BackofficeActivityDetail,
   type BackofficeActivityQueryInput,
+  type BackofficeRoundDetail,
   currentBusinessDate,
 } from "@casino/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -24,6 +25,18 @@ const deposit: BackofficeActivityDetail = {
   game: null,
   bet: null,
 };
+const round: BackofficeRoundDetail["round"] = {
+  id,
+  game: "races",
+  status: "resolved",
+  opensAt: createdAt,
+  closesAt: createdAt,
+  resolvedAt: createdAt,
+  expectedNextAt: createdAt,
+  settledAt: null,
+  overdue: true,
+};
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -44,6 +57,13 @@ function openDashboard() {
       nextCursor: cursor ? null : deposit.id,
     })),
     getBackofficeActivity: vi.fn(async () => deposit),
+    getBackofficeOperations: async () => ({
+      pendingBets: [],
+      agingIndividualGames: [],
+      overdueRounds: [round],
+      limit: 50,
+    }),
+    getBackofficeRound: vi.fn(async () => ({ round, bets: [], limit: 50 })),
   };
   render(
     <App client={client} router={createMemoryRouter(routes, { initialEntries: ["/admin"] })} />,
@@ -51,7 +71,7 @@ function openDashboard() {
   return client;
 }
 
-it("shows the report, changes the business date", async () => {
+it("shows the report, changes the business date and opens an overdue round", async () => {
   const session = makeSession();
   seedSession({ ...session, user: { ...session.user, role: "operator" } });
   const client = openDashboard();
@@ -59,6 +79,13 @@ it("shows the report, changes the business date", async () => {
   expect(client.getBackofficeResults).toHaveBeenCalledWith(currentBusinessDate());
   fireEvent.change(screen.getByLabelText("Fecha (Caracas)"), { target: { value: "2025-03-01" } });
   expect(client.getBackofficeResults).toHaveBeenLastCalledWith("2025-03-01");
+  fireEvent.click(await screen.findByRole("link", { name: id.slice(0, 8) }));
+  expect(await screen.findByRole("heading", { name: "Detalle de la ronda" })).toBeTruthy();
+  expect(await screen.findByText("Resuelta · Atrasada")).toBeTruthy();
+  expect(client.getBackofficeRound).toHaveBeenCalledWith(id);
+  expect(screen.getByRole("link", { name: "Volver a operaciones" }).getAttribute("href")).toBe(
+    "/admin?date=2025-03-01",
+  );
 });
 
 it("keeps players out of the panel and never requests staff data", () => {

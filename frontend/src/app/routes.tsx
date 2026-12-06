@@ -3,6 +3,7 @@ import { AviatorPage } from "../pages/AviatorPage";
 import { BlackjackPage } from "../pages/BlackjackPage";
 import { ActivityDetailPage } from "../pages/backoffice/Activity";
 import { BackofficePage } from "../pages/backoffice/BackofficePage";
+import { RoundDetailPage } from "../pages/backoffice/Operations";
 import { ChickenRoadPage } from "../pages/ChickenRoadPage";
 import { DinoCrashPage } from "../pages/DinoCrashPage";
 import { LobbyPage } from "../pages/LobbyPage";
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <BackofficePage /> },
               { path: "activity/:id", element: <ActivityDetailPage /> },
+              { path: "rounds/:id", element: <RoundDetailPage /> },
             ],
           },
           { path: "wallet", element: <WalletPage /> },

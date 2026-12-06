@@ -112,7 +112,9 @@ export function ActivityDetailPage() {
                 {item.roundId && (
                   <>
                     <dt>Ronda</dt>
-                    <dd>{item.roundId}</dd>
+                    <dd>
+                      <Link to={`/admin/rounds/${item.roundId}?${params}`}>{item.roundId}</Link>
+                    </dd>
                   </>
                 )}
                 {item.bet && (

@@ -5,6 +5,7 @@ import { useApi } from "../../api";
 import { PageHead } from "../PageHead";
 import { Activity } from "./Activity";
 import "./backoffice.css";
+import { Operations } from "./Operations";
 import { credits, DataTable, gameName } from "./presentation";
 import { QueryContent, useBackofficeQuery } from "./useBackofficeQuery";
 
@@ -85,6 +86,7 @@ export function BackofficePage() {
         </QueryContent>
       </section>
       <Activity date={date} live={date === today} />
+      <Operations />
     </div>
   );
 }

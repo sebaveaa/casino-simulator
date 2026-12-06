@@ -5,8 +5,10 @@ import {
   BACKOFFICE_PREFIX,
   backofficeActivityDetailSchema,
   backofficeActivityResponseSchema,
+  backofficeOperationsResponseSchema,
   backofficePaths,
   backofficeResultsSchema,
+  backofficeRoundDetailSchema,
   balanceResponseSchema,
   blackjackActionResponseSchema,
   blackjackCurrentResponseSchema,
@@ -339,6 +341,13 @@ export function createHttpApiClient(options: HttpApiClientOptions): ApiClient {
       staffRequest(
         backofficeActivityDetailSchema,
         backofficePaths.activityDetail.replace(":id", encodeURIComponent(id)),
+      ),
+    getBackofficeOperations: () =>
+      staffRequest(backofficeOperationsResponseSchema, backofficePaths.operations),
+    getBackofficeRound: (id) =>
+      staffRequest(
+        backofficeRoundDetailSchema,
+        backofficePaths.round.replace(":id", encodeURIComponent(id)),
       ),
     getBalance: () => request(balanceResponseSchema, { method: "GET", path: apiPaths.balance }),
     deposit: (body, idempotencyKey) =>

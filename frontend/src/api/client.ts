@@ -3,7 +3,9 @@ import type {
   BackofficeActivityDetail,
   BackofficeActivityQueryInput,
   BackofficeActivityResponse,
+  BackofficeOperationsResponse,
   BackofficeResults,
+  BackofficeRoundDetail,
   BalanceResponse,
   BlackjackActionRequest,
   BlackjackActionResponse,
@@ -66,6 +68,8 @@ export interface ApiClient {
   getBackofficeResults(date: string): Promise<BackofficeResults>;
   listBackofficeActivity(query: BackofficeActivityQueryInput): Promise<BackofficeActivityResponse>;
   getBackofficeActivity(id: string): Promise<BackofficeActivityDetail>;
+  getBackofficeOperations(): Promise<BackofficeOperationsResponse>;
+  getBackofficeRound(id: string): Promise<BackofficeRoundDetail>;
   getBalance(): Promise<BalanceResponse>;
   deposit(body: DepositRequest, idempotencyKey: string): Promise<DepositResponse>;
   listTransactions(query?: TransactionHistoryQueryInput): Promise<TransactionHistoryResponse>;

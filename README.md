@@ -90,13 +90,13 @@ flowchart LR
 
 ### 2.3 Módulos del backend
 
-- **Auth:** registro, login, sesiones/tokens, roles (jugador, administrador).
+- **Auth:** registro, login, sesiones/tokens, roles (jugador, operador, administrador).
 - **Wallet / Ledger:** el corazón del sistema. Maneja saldos y movimientos de dinero (ver sección 3).
 - **Juegos:** cada juego implementa una interfaz común (o el motor compartido de Crash; ver sección 4). Hoy están implementados: `roulette`, `races`, `blackjack`, `chicken-road` y `crash` (`dino-crash` y `aviator`).
 - **RNG:** genera resultados aleatorios verificables (ver sección 5).
 - **Realtime:** gestiona las conexiones SSE y se suscribe a los eventos publicados en Redis (`races` y `crash`).
 - **Pagos (adaptador):** interfaz `PaymentProvider` con una implementación simulada para depósitos. Si algún día se quisiera integrar otro método de pago (o retiros), solo se cambia o extiende el adaptador.
-- **Admin *(planificado, aún no implementado en el código)*:** consulta de jugadores, rondas y auditoría del ledger.
+- **Backoffice:** panel `/admin` de resultados de la casa, movimientos por día y monitoreo de apuestas y rondas. [Operación del backoffice](docs/backoffice.md).
 
 Regla de diseño: **los juegos nunca modifican saldos directamente**. Siempre piden al módulo Wallet que registre un movimiento.
 

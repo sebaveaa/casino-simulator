@@ -1,0 +1,23 @@
+# Backoffice del casino
+
+El panel `/admin` está disponible para `operator` y `admin`. Al iniciar sesión con uno de esos roles, el enlace **Operaciones** aparece en la navegación. El panel y su API usan el frontend, Fastify y PostgreSQL del despliegue actual.
+
+## Asignar acceso
+
+El registro público crea cuentas `player`. Una persona con acceso interno autorizado a PostgreSQL asigna el rol después de que la cuenta exista. En `psql`, puede introducir el correo de la cuenta sin guardarlo en el script.
+
+```sql
+\prompt 'Correo de la cuenta: ' staff_email
+UPDATE users SET role = 'operator' WHERE email = lower(trim(:'staff_email'))
+RETURNING id, role;
+```
+
+Para otorgar el rol de administración, usa `admin` como valor de `role`. La cuenta debe volver a iniciar sesión para obtener un token con el rol actualizado. Para revocar el acceso, usa `player`. Los endpoints verifican el rol vigente en PostgreSQL en cada solicitud.
+
+## Leer los resultados
+
+- **Resultado de la casa.** Muestra la cantidad de apuestas liquidadas, la suma apostada, los premios y el neto de la casa, tanto en total como por juego. El neto es lo apostado menos los premios. Cada apuesta se incluye el día de su liquidación en Caracas.
+- **Movimientos del día.** Muestra el débito de cada apuesta, los premios y los depósitos simulados en la fecha de su propio movimiento. Un cargo adicional de Blackjack figura como otro movimiento de la misma apuesta. Los depósitos se excluyen del resultado de juego.
+- **Monitoreo actual.** Muestra hasta 50 registros por lista y se actualiza cada 45 segundos. Una ronda compartida se marca atrasada cuando excede en 10 segundos su próximo plazo calculado según el estado. Las partidas individuales tienen su propio plazo de inactividad y aparecen aparte. Abre la referencia de una ronda para ver su estado y sus apuestas. Para diagnosticar un atraso del worker, consulta los logs en CloudWatch usando la referencia de la ronda.
+
+Para probar el panel en desarrollo, configura `VITE_API_URL` para conectar la SPA al backend local y ejecuta las migraciones. La API en memoria del frontend solo admite cuentas de jugador.
