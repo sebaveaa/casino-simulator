@@ -1,7 +1,13 @@
 import { z } from "zod";
 
-export const roleSchema = z.enum(["player", "admin"]);
+export const roleSchema = z.enum(["player", "operator", "admin"]);
 export type Role = z.infer<typeof roleSchema>;
+
+export const staffRoles = ["operator", "admin"] as const satisfies readonly Role[];
+
+export function isStaff(role: Role): boolean {
+  return staffRoles.some((staffRole) => staffRole === role);
+}
 
 /** Trimmed and lowercased before validation, so lookups are case-insensitive. */
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));

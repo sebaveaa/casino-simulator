@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { RequireAuth } from "../auth/guard";
 import { authRoutes } from "../auth/routes";
+import { backofficeRoutes } from "../backoffice/routes";
 import type { Db } from "../db/database";
 import { blackjackRoutes } from "../games/blackjack/routes";
 import { chickenRoadRoutes } from "../games/chicken-road/routes";
@@ -41,4 +42,5 @@ export const moduleRoutes: ModuleRoutes[] = [
   blackjackRoutes,
   crashRoutes,
   crashStreamRoutes,
+  backofficeRoutes,
 ];

@@ -87,7 +87,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("auth routes (PostgreSQL)", () =
   it("registers a player with a hashed password, a wallet and a working token", async () => {
     const app = await build(db);
     const email = newEmail();
-    const res = await post(app, apiPaths.register, { email, password });
+    const res = await post(app, apiPaths.register, { email, password, role: "operator" });
     expect(res.statusCode).toBe(201);
     const { token, user } = authResponseSchema.parse(res.json());
     expect(user).toMatchObject({ email, role: "player" });
