@@ -29,7 +29,8 @@ Both runtime secrets are stored as standard SecureString parameters in Ohio. The
 
 - The [first successful deployment](https://github.com/sebaveaa/casino-simulator/actions/runs/47590264875) built the image for `52ccb4f`, ran the migration, and published the portal and API. The portal loaded over HTTPS, `/health` verified PostgreSQL and Redis, and two authenticated SSE clients received settlement for the same race. Retrying the bet with the same idempotency key produced one debit.
 - The [restart](https://github.com/sebaveaa/casino-simulator/actions/runs/47591581623) restored the same image digest. A read-only PostgreSQL query confirmed the original settled bet, its debit and the balance after restart. The [final shutdown](https://github.com/sebaveaa/casino-simulator/actions/runs/47598957811) removed ECS, ALB, Valkey and the runtime VPC. The portal returned HTTP 200 and `/health` returned HTTP 503.
-- Still to verify for T5 are local Bash operation and a rollout of a different image digest while the runtime is active.
+- A live Windows Git Bash test used the `yelou` profile and temporary credentials for Terraform. Local `up` restored the published digest and started one API task and one worker task. `/api/health` verified PostgreSQL and Redis. Local `down` removed ECS, ALB, Valkey and the VPC. The portal returned HTTP 200 and `/api/health` returned HTTP 503.
+- The remaining T5 check is local `deploy` of a different digest while the runtime is active. Verify that the migration succeeds and both services adopt the new digest before the final `down`.
 
 ## Cost preflight
 
