@@ -436,8 +436,8 @@ La solución se despliega en **AWS**, con una regla de diseño: **evitar vendor 
 | Backend y worker (contenedores) | ECS Fargate | Render, cualquier host de contenedores |
 | Balanceador | Application Load Balancer (soporta conexiones SSE de larga duración) | El balanceador del host elegido |
 | Registro de imágenes | ECR | Docker Hub, GHCR |
-| Base de datos | RDS PostgreSQL | Supabase, Neon, cualquier PostgreSQL administrado |
-| Caché / estado efímero / pub/sub | ElastiCache (Redis) | Upstash, cualquier Redis administrado |
+| Base de datos | Supabase Free (PostgreSQL sobre TLS) | RDS PostgreSQL, Neon u otro PostgreSQL administrado |
+| Caché / estado efímero / pub/sub | ElastiCache Serverless para Valkey | Upstash u otro Redis administrado |
 | Secretos | Secrets Manager / SSM Parameter Store | Inyectados como variables de entorno |
 | Logs y métricas | CloudWatch | Cualquier agregador de logs |
 | CI/CD | GitHub Actions | — |
@@ -447,23 +447,25 @@ Por qué esto limita el lock-in: la aplicación recibe su configuración y secre
 
 ### 7.1 Control de costos
 
-Las cuentas nuevas de AWS funcionan con **créditos limitados y con fecha de vencimiento**, no con 12 meses gratuitos. Un despliegue encendido 24/7 (Fargate, balanceador, RDS y ElastiCache) consume esos créditos de forma continua. Medidas:
+El entorno de AWS se enciende para las sesiones de desarrollo, pruebas y evaluación. Fargate, el ALB, las IPv4 públicas y ElastiCache consumen créditos mientras están activos, incluso sin jugadores.
 
-- **AWS Budgets** con alertas al 50 %, 80 % y 100 % del presupuesto, configuradas el primer día.
-- Instancias del tamaño mínimo (`t4g.micro` o equivalentes) y una sola zona de disponibilidad mientras no haya carga real.
-- Entornos que no sean producción se apagan fuera de las sesiones de trabajo (Terraform permite destruirlos y recrearlos).
-- Revisión semanal de la factura; el consumo real se documenta en la sección de costos del informe técnico.
+- Configurar una alerta de gasto real en **AWS Budgets al 50 %** del presupuesto antes del primer encendido. Para operar desde el equipo local se usa el perfil AWS CLI `yelou`.
+- Empezar con una tarea Fargate por rol. La API se puede autoescalar y el worker mantiene una réplica. El ALB público requiere subredes en dos zonas de disponibilidad.
+- Apagar los servicios ECS y retirar el ALB y ElastiCache al terminar cada sesión. PostgreSQL, el estado de Terraform, el frontend en CloudFront y las versiones en ECR quedan disponibles para el próximo encendido. El almacenamiento persistente puede seguir generando cargos.
+- Revisar el saldo de créditos y medir el consumo real de las sesiones para el informe técnico.
 
-> Esta es la propuesta inicial. Los servicios exactos y los costos se revisarán y se documentarán en el informe técnico.
+El [issue #13](https://github.com/sebaveaa/casino-simulator/issues/13) registra los criterios del primer despliegue público y del encendido bajo demanda.
+
+La [guía de despliegue](infra/README.md) describe la preparación de la cuenta, el estado remoto y cómo encender y apagar el entorno.
 
 ### Flujo de despliegue (CI/CD)
 
 ```mermaid
 flowchart LR
-    DEV[Push a GitHub] --> CI[GitHub Actions:<br/>lint + typecheck + tests + build]
-    CI --> IMG[Imagen Docker<br/>→ ECR]
-    IMG --> DEP[Actualización del<br/>servicio ECS]
-    DEP --> PROD[Producción]
+    CI[GitHub Actions<br/>lint, typecheck y tests] --> IMG[Imagen versionada en ECR]
+    IMG --> DB[Tarea ECS de migración]
+    DB --> DEP[API y worker<br/>mismo digest]
+    DEP --> CHECK[Frontend publicado<br/>y prueba de humo]
 ```
 
 ---
@@ -542,7 +544,7 @@ flowchart LR
 └── README.md
 ```
 
-*(Nota: la carpeta `infra/` con Terraform aún no forma parte del repositorio; ver §7 y [`docs/architecture.md`](docs/architecture.md).)*
+La carpeta [`infra/`](infra/README.md) contiene la configuración de Terraform para AWS. El entorno local se ejecuta con Docker Compose.
 
 El backend y el portal se empaquetan en imágenes Docker (`Dockerfile` y `frontend/Dockerfile`). Con `docker compose up -d --build` se levanta todo el sistema en contenedores: PostgreSQL, Redis, las migraciones (`migrate`, que corre una vez y termina), la API (`app`), el `worker` y el portal (`web`). `docker compose ps` muestra `healthy` en cada servicio cuando todo está encendido; el portal queda en http://localhost:8080 y la API en http://localhost:3000.
 
