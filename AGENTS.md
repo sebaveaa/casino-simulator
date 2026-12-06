@@ -49,6 +49,11 @@ Stack and folder layout: README §11 and §12. Implemented snapshot and gaps vs.
 
 CI runs lint, typecheck and test on every PR.
 
+## AWS deployment
+
+- **Deploy, start, stop, or troubleshoot AWS** using the [deployment runbook](infra/README.md). Use `up` to start the last successful release, `deploy` to publish a new revision, and `down` to end a session.
+- **GitHub Actions** runs `AWS runtime` from `main` when dispatched. CI runs on PRs and pushes to `main`. The runbook also covers local Bash with the `yelou` AWS profile and how to verify that shutdown removed the runtime resources.
+
 ## Workflow
 
 1. **Start from an issue.** Every change traces to a GitHub issue, and its acceptance criteria define done. When they are missing or ambiguous, clarify them in the issue before coding.
