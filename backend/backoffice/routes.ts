@@ -3,9 +3,10 @@ import { getAuth } from "../auth/guard";
 import { AppError } from "../platform/errors";
 import type { ModuleRoutes } from "../platform/routes";
 import { activityRoutes } from "./activity";
+import { operationsRoutes } from "./operations";
 import { resultsRoutes } from "./results";
 
-export const backofficeRoutes: ModuleRoutes = async (app, { db, requireAuth }) => {
+export const backofficeRoutes: ModuleRoutes = async (app, { db, requireAuth, config }) => {
   await app.register(
     async (staff) => {
       staff.addHook("onRequest", async (_request, reply) => {
@@ -24,6 +25,7 @@ export const backofficeRoutes: ModuleRoutes = async (app, { db, requireAuth }) =
       });
       await staff.register(resultsRoutes, { db });
       await staff.register(activityRoutes, { db });
+      await staff.register(operationsRoutes, { db, raceDurationMs: config.raceDurationMs });
     },
     { prefix: BACKOFFICE_PREFIX },
   );
