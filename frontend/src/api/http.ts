@@ -2,6 +2,13 @@ import type { CrashEvent, CrashGame, RaceEvent } from "@casino/shared";
 import {
   apiPaths,
   authResponseSchema,
+  BACKOFFICE_PREFIX,
+  backofficeActivityDetailSchema,
+  backofficeActivityResponseSchema,
+  backofficeOperationsResponseSchema,
+  backofficePaths,
+  backofficeResultsSchema,
+  backofficeRoundDetailSchema,
   balanceResponseSchema,
   blackjackActionResponseSchema,
   blackjackCurrentResponseSchema,
@@ -308,11 +315,40 @@ export function createHttpApiClient(options: HttpApiClientOptions): ApiClient {
     return betId ? withGame.replace(":betId", betId) : withGame;
   };
 
+  function staffRequest<S extends z.ZodType>(schema: S, path: string) {
+    return request(schema, { method: "GET", path: `${BACKOFFICE_PREFIX}${path}` });
+  }
+
   return {
     register: (body) =>
       request(authResponseSchema, { method: "POST", path: apiPaths.register, body, public: true }),
     login: (body) =>
       request(authResponseSchema, { method: "POST", path: apiPaths.login, body, public: true }),
+    getBackofficeResults: (date) =>
+      staffRequest(
+        backofficeResultsSchema,
+        `${backofficePaths.results}?${new URLSearchParams({ date })}`,
+      ),
+    listBackofficeActivity: ({ date, cursor, limit }) => {
+      const params = new URLSearchParams();
+      if (date) params.set("date", date);
+      if (cursor) params.set("cursor", cursor);
+      if (limit !== undefined) params.set("limit", String(limit));
+      const query = params.size > 0 ? `?${params}` : "";
+      return staffRequest(backofficeActivityResponseSchema, `${backofficePaths.activity}${query}`);
+    },
+    getBackofficeActivity: (id) =>
+      staffRequest(
+        backofficeActivityDetailSchema,
+        backofficePaths.activityDetail.replace(":id", encodeURIComponent(id)),
+      ),
+    getBackofficeOperations: () =>
+      staffRequest(backofficeOperationsResponseSchema, backofficePaths.operations),
+    getBackofficeRound: (id) =>
+      staffRequest(
+        backofficeRoundDetailSchema,
+        backofficePaths.round.replace(":id", encodeURIComponent(id)),
+      ),
     getBalance: () => request(balanceResponseSchema, { method: "GET", path: apiPaths.balance }),
     deposit: (body, idempotencyKey) =>
       request(depositResponseSchema, {
