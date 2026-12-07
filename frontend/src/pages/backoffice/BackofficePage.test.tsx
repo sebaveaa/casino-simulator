@@ -99,7 +99,7 @@ it("shows the report, changes the business date and opens an overdue round", asy
   );
 });
 
-it("scales the height of stakes, payouts, and signed game results", async () => {
+it("scales the result columns and plots the cumulative hourly net as a line", async () => {
   const session = makeSession();
   seedSession({ ...session, user: { ...session.user, role: "operator" } });
   openDashboard({
@@ -140,9 +140,20 @@ it("scales the height of stakes, payouts, and signed game results", async () => 
   );
   expect(screen.getByRole("table", { name: "Resultado por juego" })).toBeTruthy();
   const history = within(screen.getByRole("region", { name: "Histórico del día" }));
-  expect(history.getByTitle("01:00 · 0.00 créditos")).toBeTruthy();
-  expect(history.getByTitle("03:00 · +1.00 créditos")).toBeTruthy();
-  expect(history.getByTitle("04:00 · -1.00 créditos")).toBeTruthy();
+  const chart = history.getByRole("img", { name: "Resultado neto por hora" });
+  const pointAt = (title: string) =>
+    within(chart).getByText(title, { selector: "circle > title" }).parentElement;
+  const zero = pointAt("01:00 · 0.00 créditos");
+  const gainPoint = pointAt("02:00 · +1.00 créditos");
+  const carryPoint = pointAt("03:00 · +1.00 créditos");
+  const lossPoint = pointAt("04:00 · -1.00 créditos");
+  expect(gainPoint?.getAttribute("cy")).toBe(carryPoint?.getAttribute("cy"));
+  expect(Number(gainPoint?.getAttribute("cy"))).toBeLessThan(Number(zero?.getAttribute("cy")));
+  expect(Number(lossPoint?.getAttribute("cy"))).toBeGreaterThan(Number(zero?.getAttribute("cy")));
+  const lossCoordinates = `${lossPoint?.getAttribute("cx")},${lossPoint?.getAttribute("cy")}`;
+  expect(chart.querySelector("polyline")?.getAttribute("points")?.split(" ")).toContain(
+    lossCoordinates,
+  );
 });
 
 it("keeps players out of the panel and never requests staff data", () => {

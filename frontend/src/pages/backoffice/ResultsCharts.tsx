@@ -57,6 +57,19 @@ function HourlyResults({ date, byHour }: Pick<BackofficeResults, "date" | "byHou
     return runningNet;
   });
   const max = maxMagnitude(history);
+  const plotStart = 40;
+  const plotEnd = 700;
+  const zero = 80;
+  const halfRange = 64;
+  const points = history.map((amount, hour) => ({
+    hour,
+    label: `${String(hour).padStart(2, "0")}:00`,
+    value: `${signedCredits(amount)} créditos`,
+    x: plotStart + ((plotEnd - plotStart) * hour) / Math.max(lastHour, 1),
+    y: zero - (Number((amount * 10_000n) / max) / 10_000) * halfRange,
+  }));
+  const line = points.map(({ x, y }) => `${x},${y}`).join(" ");
+  const lastX = lastHour === 0 ? plotStart : plotEnd;
 
   return (
     <section
@@ -65,19 +78,54 @@ function HourlyResults({ date, byHour }: Pick<BackofficeResults, "date" | "byHou
     >
       <h3 id="house-hourly-net">Histórico del día</h3>
       <p>Resultado neto acumulado por hora (Caracas)</p>
-      <Plot label="Resultado neto por hora">
-        {history.map((amount, hour) => {
-          const label = `${String(hour).padStart(2, "0")}:00`;
-          const value = signedCredits(amount);
-          return (
-            <li key={label} title={`${label} · ${value} créditos`}>
-              <Bar amount={amount} max={max} color={direction(amount)} />
-              <span className="backoffice-chart-hour">{label}</span>
-              <span className="backoffice-chart-hour-value">{value} créditos acumulados</span>
-            </li>
-          );
-        })}
-      </Plot>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users need to scroll wide charts */}
+      <section className="backoffice-chart-scroll" aria-label="Histórico por hora" tabIndex={0}>
+        <svg
+          className="backoffice-history-plot"
+          viewBox="0 0 720 176"
+          role="img"
+          aria-label="Resultado neto por hora"
+          aria-describedby="house-hourly-values"
+        >
+          <title>Resultado neto por hora</title>
+          <desc id="house-hourly-values">
+            {points.map(({ label, value }) => `${label}, ${value}`).join(". ")}
+          </desc>
+          <path
+            className="backoffice-history-grid"
+            d={`M${plotStart} ${zero - halfRange}H${plotEnd} M${plotStart} ${zero + halfRange}H${plotEnd}`}
+          />
+          <polygon
+            className="backoffice-history-area"
+            points={`${plotStart},${zero} ${line} ${lastX},${zero}`}
+          />
+          <line
+            className="backoffice-history-zero"
+            x1={plotStart}
+            x2={plotEnd}
+            y1={zero}
+            y2={zero}
+          />
+          <text x="28" y={zero} textAnchor="end" dominantBaseline="middle">
+            0
+          </text>
+          <polyline className="backoffice-history-line" points={line} pathLength="1" />
+          <g className="backoffice-history-points">
+            {points.map(({ label, value, x, y }) => (
+              <circle key={label} cx={x} cy={y} r="3.5">
+                <title>{`${label} · ${value}`}</title>
+              </circle>
+            ))}
+          </g>
+          {points
+            .filter(({ hour }) => hour % 4 === 0 || hour === lastHour)
+            .map(({ label, x }) => (
+              <text key={label} x={x} y="163" textAnchor="middle">
+                {label}
+              </text>
+            ))}
+        </svg>
+      </section>
     </section>
   );
 }

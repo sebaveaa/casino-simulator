@@ -128,6 +128,7 @@
   inset-inline: 20%;
   border-start-start-radius: 4px;
   border-start-end-radius: 4px;
+  transform-origin: center bottom;
 }
 
 .backoffice-chart-bar--stakes {
@@ -146,6 +147,7 @@
   inset-block: 50% auto;
   border-radius: 0 0 4px 4px;
   background: #b12a43;
+  transform-origin: center top;
 }
 
 .backoffice-chart-value--gain {
@@ -164,25 +166,81 @@
   margin: 0 0 0.75rem;
 }
 
-.backoffice-chart--history .backoffice-chart-columns {
-  grid-auto-columns: minmax(1.6rem, 1fr);
-}
-
-.backoffice-chart-hour {
+.backoffice-history-plot {
+  --backoffice-history-accent: #6743b5;
   display: block;
-  padding-block-start: 0.35rem;
-  font-size: 0.75rem;
+  inline-size: 100%;
+  min-inline-size: 32rem;
+  block-size: auto;
+  border-radius: var(--radius-sm);
+  background: #ffffffa6;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
-.backoffice-chart-hour-value,
-.backoffice-chart--history li:not(:nth-child(4n + 1)) .backoffice-chart-hour {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
-  white-space: nowrap;
+.backoffice-history-grid {
+  fill: none;
+  stroke: #6743b540;
+  stroke-dasharray: 3 4;
+}
+
+.backoffice-history-zero {
+  stroke: #14141470;
+}
+
+.backoffice-history-area {
+  fill: var(--backoffice-history-accent);
+  fill-opacity: 0.14;
+}
+
+.backoffice-history-line {
+  fill: none;
+  stroke: var(--backoffice-history-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.backoffice-history-points {
+  fill: var(--backoffice-history-accent);
+  stroke: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .backoffice-chart-bar {
+    animation: backoffice-bar-grow 500ms ease-out both;
+  }
+
+  .backoffice-history-line {
+    stroke-dasharray: 1;
+    animation: backoffice-line-draw 720ms ease-out both;
+  }
+
+  .backoffice-history-area {
+    animation: backoffice-chart-fade-in 370ms 200ms ease-out both;
+  }
+
+  .backoffice-history-points {
+    animation: backoffice-chart-fade-in 180ms 540ms ease-out both;
+  }
+}
+
+@keyframes backoffice-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes backoffice-line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes backoffice-chart-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .backoffice-table-scroll {
