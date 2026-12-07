@@ -44,7 +44,7 @@ export function BackofficePage() {
         <h2 id="house-results">Resultado de la casa</h2>
         <p>Créditos ficticios. El resultado neto resta los premios de lo apostado.</p>
         <QueryContent state={results}>
-          {({ total, byGame }) => (
+          {({ total, byGame, byHour }) => (
             <>
               <dl className="backoffice-summary">
                 <div>
@@ -66,7 +66,7 @@ export function BackofficePage() {
               </dl>
               {byGame.length ? (
                 <>
-                  <ResultsCharts total={total} byGame={byGame} />
+                  <ResultsCharts date={date} total={total} byGame={byGame} byHour={byHour} />
                   <DataTable
                     label="Resultado por juego"
                     columns={["Juego", "Apuestas", "Apostado", "Premios", "Neto"]}

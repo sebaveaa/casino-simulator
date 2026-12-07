@@ -1,6 +1,8 @@
 import {
+  type BackofficeResultGame,
   type BackofficeResults,
   type BackofficeResultTotals,
+  BUSINESS_TIME_ZONE,
   backofficePaths,
   businessDateSchema,
   currentBusinessDate,
@@ -26,10 +28,12 @@ function totals(settledBets: number, stake: bigint, payout: bigint): BackofficeR
 
 async function getResults(db: Db, date: string): Promise<BackofficeResults> {
   const { startsAt, endsAt } = getBusinessDateBounds(date);
+  const hour = sql<number>`extract(hour from settled_at at time zone ${BUSINESS_TIME_ZONE})::int`;
   const groups = await db
     .selectFrom("bets")
     .select([
       "game",
+      hour.as("hour"),
       sql<bigint>`count(*)`.as("settled_bets"),
       sql<string>`sum(stake)::text`.as("stake"),
       sql<string>`coalesce(sum(payout), 0)::text`.as("payout"),
@@ -37,24 +41,41 @@ async function getResults(db: Db, date: string): Promise<BackofficeResults> {
     .where("status", "=", sql.lit("settled"))
     .where("settled_at", ">=", startsAt)
     .where("settled_at", "<", endsAt)
-    .groupBy("game")
+    .groupBy(["game", "hour"])
     .orderBy("game")
     .execute();
 
   let settledBets = 0;
   let stake = 0n;
   let payout = 0n;
-  const byGame = groups.map((group) => {
-    const gameBets = Number(group.settled_bets);
-    const gameStake = BigInt(group.stake);
-    const gamePayout = BigInt(group.payout);
-    settledBets += gameBets;
-    stake += gameStake;
-    payout += gamePayout;
-    return { game: group.game, ...totals(gameBets, gameStake, gamePayout) };
-  });
+  const games = new Map<
+    BackofficeResultGame,
+    { settledBets: number; stake: bigint; payout: bigint }
+  >();
+  const hours = new Map<number, bigint>();
+  for (const group of groups) {
+    const count = Number(group.settled_bets);
+    const groupStake = BigInt(group.stake);
+    const groupPayout = BigInt(group.payout);
+    const game = games.get(group.game) ?? { settledBets: 0, stake: 0n, payout: 0n };
+    game.settledBets += count;
+    game.stake += groupStake;
+    game.payout += groupPayout;
+    games.set(group.game, game);
+    hours.set(group.hour, (hours.get(group.hour) ?? 0n) + groupStake - groupPayout);
+    settledBets += count;
+    stake += groupStake;
+    payout += groupPayout;
+  }
 
-  return { date, total: totals(settledBets, stake, payout), byGame };
+  const byGame = Array.from(games, ([game, row]) => ({
+    game,
+    ...totals(row.settledBets, row.stake, row.payout),
+  }));
+  const byHour = Array.from(hours, ([hour, net]) => ({ hour, net: net.toString() })).sort(
+    (a, b) => a.hour - b.hour,
+  );
+  return { date, total: totals(settledBets, stake, payout), byGame, byHour };
 }
 
 export const resultsRoutes: FastifyPluginAsync<{ db: Db }> = async (app, { db }) => {

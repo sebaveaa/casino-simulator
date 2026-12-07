@@ -47,6 +47,7 @@ function openDashboard(
   report: Omit<BackofficeResults, "date"> = {
     total: { stake: "0", payout: "0", net: "0", settledBets: 0 },
     byGame: [],
+    byHour: [],
   },
 ) {
   const getBackofficeResults = vi.fn(async (date: string) => ({ date, ...report }));
@@ -98,7 +99,7 @@ it("shows the report, changes the business date and opens an overdue round", asy
   );
 });
 
-it("compares daily stakes and payouts and charts signed game results on the same scale", async () => {
+it("scales the height of stakes, payouts, and signed game results", async () => {
   const session = makeSession();
   seedSession({ ...session, user: { ...session.user, role: "operator" } });
   openDashboard({
@@ -108,29 +109,40 @@ it("compares daily stakes and payouts and charts signed game results on the same
       { game: "roulette", stake: "150", payout: "350", net: "-200", settledBets: 1 },
       { game: "blackjack", stake: "100", payout: "100", net: "0", settledBets: 1 },
     ],
+    byHour: [
+      { hour: 2, net: "100" },
+      { hour: 4, net: "-200" },
+    ],
   });
 
-  const flow = await screen.findByRole("region", { name: "Apuestas y premios" });
-  const [stakes, payouts] = within(flow).getAllByRole("listitem");
-  expect(
-    stakes?.querySelector<HTMLElement>(".backoffice-chart-bar--stakes")?.style.inlineSize,
-  ).toBe("80%");
+  const flow = await screen.findByRole("region", { name: "Balance del día" });
+  const [stakes, payouts, dailyNet] = within(flow).getAllByRole("listitem");
+  expect(stakes?.querySelector<HTMLElement>(".backoffice-chart-bar--stakes")?.style.blockSize).toBe(
+    "40%",
+  );
   expect(payouts?.textContent).toContain("5.00");
+  expect(dailyNet?.querySelector<HTMLElement>(".backoffice-chart-bar--loss")?.style.blockSize).toBe(
+    "10%",
+  );
 
   const net = screen.getByRole("region", { name: "Ganancias y pérdidas por juego" });
   const [gain, loss, even] = within(net).getAllByRole("listitem");
   expect(gain?.textContent).toContain("+1.00");
   expect(loss?.textContent).toContain("-2.00");
-  expect(gain?.querySelector<HTMLElement>(".backoffice-chart-bar--gain")?.style.inlineSize).toBe(
+  expect(gain?.querySelector<HTMLElement>(".backoffice-chart-bar--gain")?.style.blockSize).toBe(
     "25%",
   );
-  expect(loss?.querySelector<HTMLElement>(".backoffice-chart-bar--loss")?.style.inlineSize).toBe(
+  expect(loss?.querySelector<HTMLElement>(".backoffice-chart-bar--loss")?.style.blockSize).toBe(
     "50%",
   );
-  expect(even?.querySelector<HTMLElement>(".backoffice-chart-bar--even")?.style.inlineSize).toBe(
+  expect(even?.querySelector<HTMLElement>(".backoffice-chart-bar--even")?.style.blockSize).toBe(
     "0%",
   );
   expect(screen.getByRole("table", { name: "Resultado por juego" })).toBeTruthy();
+  const history = within(screen.getByRole("region", { name: "Histórico del día" }));
+  expect(history.getByTitle("01:00 · 0.00 créditos")).toBeTruthy();
+  expect(history.getByTitle("03:00 · +1.00 créditos")).toBeTruthy();
+  expect(history.getByTitle("04:00 · -1.00 créditos")).toBeTruthy();
 });
 
 it("keeps players out of the panel and never requests staff data", () => {
