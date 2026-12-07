@@ -73,9 +73,26 @@ export function Operations() {
     <section className="wallet-card backoffice-operations" aria-labelledby="operations-status">
       <h2 id="operations-status">Monitoreo actual</h2>
       <QueryContent state={operations}>
-        {({ pendingBets, overdueRounds, agingIndividualGames, limit }) => (
+        {({
+          acceptedBetsLastFiveMinutes,
+          roundsAwaitingSettlement,
+          pendingBets,
+          overdueRounds,
+          agingIndividualGames,
+          limit,
+        }) => (
           <>
             <p>Hasta {limit} registros por lista, actualizados cada 45 segundos.</p>
+            <dl className="backoffice-summary">
+              <div>
+                <dt>Apuestas aceptadas en los últimos 5 minutos</dt>
+                <dd>{acceptedBetsLastFiveMinutes.toLocaleString("es-VE")}</dd>
+              </div>
+              <div>
+                <dt>Rondas por liquidar</dt>
+                <dd>{roundsAwaitingSettlement.toLocaleString("es-VE")}</dd>
+              </div>
+            </dl>
             <h3>Rondas compartidas atrasadas</h3>
             {overdueRounds.length ? (
               <DataTable

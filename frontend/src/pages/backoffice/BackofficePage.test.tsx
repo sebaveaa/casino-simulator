@@ -58,6 +58,8 @@ function openDashboard() {
     })),
     getBackofficeActivity: vi.fn(async () => deposit),
     getBackofficeOperations: async () => ({
+      acceptedBetsLastFiveMinutes: 24,
+      roundsAwaitingSettlement: 2,
       pendingBets: [],
       agingIndividualGames: [],
       overdueRounds: [round],
@@ -76,6 +78,11 @@ it("shows the report, changes the business date and opens an overdue round", asy
   seedSession({ ...session, user: { ...session.user, role: "operator" } });
   const client = openDashboard();
   expect(await screen.findByText("-0.80")).toBeTruthy();
+  expect(
+    (await screen.findByText("Apuestas aceptadas en los últimos 5 minutos")).nextSibling
+      ?.textContent,
+  ).toBe("24");
+  expect(screen.getByText("Rondas por liquidar").nextSibling?.textContent).toBe("2");
   expect(client.getBackofficeResults).toHaveBeenCalledWith(currentBusinessDate());
   fireEvent.change(screen.getByLabelText("Fecha (Caracas)"), { target: { value: "2025-03-01" } });
   expect(client.getBackofficeResults).toHaveBeenLastCalledWith("2025-03-01");

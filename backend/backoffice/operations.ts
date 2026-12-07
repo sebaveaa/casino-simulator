@@ -24,6 +24,7 @@ import { AppError } from "../platform/errors";
 import { parseWith } from "../platform/http";
 
 const limit = 50;
+const recentBetWindowMs = 5 * 60_000;
 // Allow several worker ticks and the normal close lock timeout before flagging a round.
 const roundGraceMs = 10_000;
 const roundGames = ["races", ...CRASH_GAMES] as const;
@@ -169,6 +170,19 @@ export const operationsRoutes: FastifyPluginAsync<{ db: Db; raceDurationMs: numb
     (): Promise<BackofficeOperationsResponse> =>
       snapshot().execute(async (trx) => {
         const now = await databaseNow(trx);
+        const recentBets = await trx
+          .selectFrom("bets")
+          .select(({ fn }) => fn.countAll().as("count"))
+          .where("created_at", ">=", new Date(now.getTime() - recentBetWindowMs))
+          .where("created_at", "<=", now)
+          .executeTakeFirstOrThrow();
+        const roundsToSettle = await trx
+          .selectFrom("game_rounds")
+          .select(({ fn }) => fn.countAll().as("count"))
+          .where("game", "in", roundGames)
+          .where(sql<boolean>`status <> 'settled'`)
+          .where("status", "in", ["closed", "resolved"])
+          .executeTakeFirstOrThrow();
         const pendingBets = await trx
           .selectFrom("bets")
           .select(betColumns)
@@ -187,6 +201,8 @@ export const operationsRoutes: FastifyPluginAsync<{ db: Db; raceDurationMs: numb
           activeRounds.map((row) => toOperationalRound(row, now, raceDurationMs)),
         );
         return {
+          acceptedBetsLastFiveMinutes: Number(recentBets.count),
+          roundsAwaitingSettlement: Number(roundsToSettle.count),
           pendingBets: pendingBets.map(toOperationalBet),
           overdueRounds: rounds.filter((round) => round.overdue),
           agingIndividualGames: await listAgingGames(trx, now),
