@@ -128,6 +128,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("backoffice operations", () => {
     const response = await app.inject(pathFor(backofficePaths.operations));
     expect(response.statusCode).toBe(200);
     const body = backofficeOperationsResponseSchema.parse(response.json());
+    expect(body.acceptedBetsLastFiveMinutes).toBe(1);
+    expect(body.roundsAwaitingSettlement).toBe(3);
     expect(body.pendingBets).toMatchObject([{ id: pending.id, stake: "9007199254740993" }]);
     expect(body.overdueRounds).toMatchObject([{ id: overdue.id, overdue: true }]);
     expect(body.agingIndividualGames).toMatchObject([
