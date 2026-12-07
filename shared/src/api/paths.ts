@@ -1,3 +1,12 @@
+export const BACKOFFICE_PREFIX = "/admin";
+export const backofficePaths = {
+  results: "/results",
+  activity: "/activity",
+  activityDetail: "/activity/:id",
+  operations: "/operations",
+  round: "/operations/rounds/:id",
+} as const;
+
 /**
  * The single place endpoint paths are defined. The backend routes and the
  * frontend client both import them.

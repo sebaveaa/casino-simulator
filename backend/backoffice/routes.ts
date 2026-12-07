@@ -1,0 +1,28 @@
+import { BACKOFFICE_PREFIX, isStaff, staffRoles } from "@casino/shared";
+import { getAuth } from "../auth/guard";
+import { AppError } from "../platform/errors";
+import type { ModuleRoutes } from "../platform/routes";
+import { resultsRoutes } from "./results";
+
+export const backofficeRoutes: ModuleRoutes = async (app, { db, requireAuth }) => {
+  await app.register(
+    async (staff) => {
+      staff.addHook("onRequest", async (_request, reply) => {
+        reply.header("Cache-Control", "no-store");
+      });
+      staff.addHook("onRequest", requireAuth(...staffRoles));
+      staff.addHook("onRequest", async (request) => {
+        const user = await db
+          .selectFrom("users")
+          .select("role")
+          .where("id", "=", getAuth(request).id)
+          .executeTakeFirst();
+        // Revoking staff access in PostgreSQL takes effect even for an unexpired token.
+        if (!user || !isStaff(user.role))
+          throw new AppError("forbidden", "Insufficient permissions");
+      });
+      await staff.register(resultsRoutes, { db });
+    },
+    { prefix: BACKOFFICE_PREFIX },
+  );
+};

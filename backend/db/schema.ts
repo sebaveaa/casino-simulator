@@ -1,4 +1,4 @@
-import type { GameId } from "@casino/shared";
+import type { GameId, Role } from "@casino/shared";
 import type { ColumnType, Generated, Insertable, Selectable, Updateable } from "kysely";
 
 /**
@@ -16,7 +16,7 @@ type CreatedAt = ColumnType<Date, Date | string | undefined, never>;
  */
 type Bigint = ColumnType<bigint, bigint, bigint>;
 
-export type UserRole = "player" | "admin";
+export type UserRole = Role;
 export type WalletKind = "player" | "house" | "issuance";
 export type RoundStatus = "open" | "closed" | "resolved" | "settled";
 /**
