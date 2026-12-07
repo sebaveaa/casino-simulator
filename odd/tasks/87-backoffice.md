@@ -14,7 +14,7 @@ Give casino staff a read-only view of house results, daily activity, and operati
 - [x] T2. Add daily house results by game and in total, with Caracas day boundaries and a date selector.
 - [x] T3. Add paginated activity and detail views for bets, payouts, and simulated deposits, keyed to the date of each record or movement.
 - [x] T4. Show pending bets, overdue shared rounds with drill-down, and aging individual games as distinct groups.
-- [x] T5. Chart daily stakes, payouts, and net. Show each game's signed net in animated columns and the hour-by-hour cumulative result in a line chart for the selected Caracas date.
+- [x] T5. Lead with the hourly net line and place the day's totals beside it. Show each game's signed net in animated columns below.
 
 ## Acceptance criteria
 
@@ -22,7 +22,7 @@ Give casino staff a read-only view of house results, daily activity, and operati
 - A stake of 100 and next-day payout of 180 produce a net result of −80 on the settlement day. Activity shows the debit and payout on their respective dates.
 - Totals reconcile with per-game results, including zero payouts and additional Blackjack stakes. Deposits appear in activity and stay outside game results. API amounts remain integer strings.
 - An operator can identify an overdue shared round, open its detail, and distinguish it from an aging individual game.
-- The dashboard compares stakes, payouts, and net with vertical columns. Gains rise above zero and losses extend below it on a shared scale. The historical line groups bets by settlement hour in Caracas and stays flat across hours with no settlements. Exact amounts remain available and dates with no settled bets show the existing empty state. Chart animations respect the browser's reduced-motion preference.
+- The historical line appears first, with day totals beside it on wide screens. It groups bets by settlement hour in Caracas and stays flat across hours with no settlements. Below the line, game gains rise above zero and losses extend below it on a shared scale. Exact amounts remain available and dates with no settled bets show the existing empty state. Chart animations respect the browser's reduced-motion preference.
 
 ## Verification
 
@@ -38,6 +38,7 @@ Give casino staff a read-only view of house results, daily activity, and operati
 - T5: `npm run typecheck` passed in all workspaces, and `npm test -w frontend -- BackofficePage --pool=threads --configLoader native` passed all four dashboard tests. The rebuilt Compose frontend returned `200` for `/admin` and served the chart bundle while the API health endpoint reported `ok`.
 - T5 follow-up: The four dashboard tests and eight PostgreSQL backoffice tests passed, including Caracas hourly grouping and carry-forward. After rebuilding Compose, the staff results endpoint returned hourly buckets whose net summed to the same total as the daily report for 30 settled bets.
 - T5 chart animation: `npm test -w frontend -- BackofficePage --pool=threads --configLoader native` passed all four tests, including line geometry across zero and carry-forward. The full frontend suite passed all 450 tests with `--maxWorkers=4`. `docker compose up -d --build --no-deps --wait web` brought the web service up healthy. `/admin` and its animation stylesheet returned HTTP 200.
+- T5 layout: The design discussion selected prototype A, with the hourly line as the first chart. `npm test -w frontend -- --pool=threads --configLoader native --maxWorkers=4` passed all 450 tests. After the web rebuild, `/admin` and the new stylesheet returned HTTP 200.
 
 ## Rollback boundaries
 

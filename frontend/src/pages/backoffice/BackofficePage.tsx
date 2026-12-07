@@ -46,42 +46,22 @@ export function BackofficePage() {
         <QueryContent state={results}>
           {({ total, byGame, byHour }) => (
             <>
-              <dl className="backoffice-summary">
-                <div>
-                  <dt>Resultado neto</dt>
-                  <dd>{credits(total.net)}</dd>
-                </div>
-                <div>
-                  <dt>Apostado</dt>
-                  <dd>{credits(total.stake)}</dd>
-                </div>
-                <div>
-                  <dt>Premios</dt>
-                  <dd>{credits(total.payout)}</dd>
-                </div>
-                <div>
-                  <dt>Apuestas liquidadas</dt>
-                  <dd>{total.settledBets.toLocaleString("es-VE")}</dd>
-                </div>
-              </dl>
+              <ResultsCharts date={date} total={total} byGame={byGame} byHour={byHour} />
               {byGame.length ? (
-                <>
-                  <ResultsCharts date={date} total={total} byGame={byGame} byHour={byHour} />
-                  <DataTable
-                    label="Resultado por juego"
-                    columns={["Juego", "Apuestas", "Apostado", "Premios", "Neto"]}
-                  >
-                    {byGame.map((row) => (
-                      <tr key={row.game}>
-                        <th scope="row">{gameName(row.game)}</th>
-                        <td>{row.settledBets.toLocaleString("es-VE")}</td>
-                        <td>{credits(row.stake)}</td>
-                        <td>{credits(row.payout)}</td>
-                        <td>{credits(row.net)}</td>
-                      </tr>
-                    ))}
-                  </DataTable>
-                </>
+                <DataTable
+                  label="Resultado por juego"
+                  columns={["Juego", "Apuestas", "Apostado", "Premios", "Neto"]}
+                >
+                  {byGame.map((row) => (
+                    <tr key={row.game}>
+                      <th scope="row">{gameName(row.game)}</th>
+                      <td>{row.settledBets.toLocaleString("es-VE")}</td>
+                      <td>{credits(row.stake)}</td>
+                      <td>{credits(row.payout)}</td>
+                      <td>{credits(row.net)}</td>
+                    </tr>
+                  ))}
+                </DataTable>
               ) : (
                 <p>No hubo apuestas liquidadas en esta fecha.</p>
               )}

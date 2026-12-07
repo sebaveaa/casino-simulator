@@ -81,6 +81,7 @@ it("shows the report, changes the business date and opens an overdue round", asy
   seedSession({ ...session, user: { ...session.user, role: "operator" } });
   const client = openDashboard();
   expect(await screen.findByText("No hubo apuestas liquidadas en esta fecha.")).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Histórico del día" })).toBeNull();
   expect(screen.queryByRole("region", { name: "Ganancias y pérdidas por juego" })).toBeNull();
   expect(
     (await screen.findByText("Apuestas aceptadas en los últimos 5 minutos")).nextSibling
@@ -99,7 +100,7 @@ it("shows the report, changes the business date and opens an overdue round", asy
   );
 });
 
-it("scales the result columns and plots the cumulative hourly net as a line", async () => {
+it("leads with hourly net and daily totals before the game comparison", async () => {
   const session = makeSession();
   seedSession({ ...session, user: { ...session.user, role: "operator" } });
   openDashboard({
@@ -115,17 +116,15 @@ it("scales the result columns and plots the cumulative hourly net as a line", as
     ],
   });
 
-  const flow = await screen.findByRole("region", { name: "Balance del día" });
-  const [stakes, payouts, dailyNet] = within(flow).getAllByRole("listitem");
-  expect(stakes?.querySelector<HTMLElement>(".backoffice-chart-bar--stakes")?.style.blockSize).toBe(
-    "40%",
-  );
-  expect(payouts?.textContent).toContain("5.00");
-  expect(dailyNet?.querySelector<HTMLElement>(".backoffice-chart-bar--loss")?.style.blockSize).toBe(
-    "10%",
-  );
+  const trend = await screen.findByRole("region", { name: "Histórico del día" });
+  const balance = within(screen.getByRole("region", { name: "Balance del día" }));
+  expect(balance.getByText("Resultado neto").nextElementSibling?.textContent).toBe("-1.00");
+  expect(balance.getByText("Apostado").nextElementSibling?.textContent).toBe("4.00");
+  expect(balance.getByText("Premios").nextElementSibling?.textContent).toBe("5.00");
+  expect(balance.getByText("Apuestas liquidadas").nextElementSibling?.textContent).toBe("3");
 
   const net = screen.getByRole("region", { name: "Ganancias y pérdidas por juego" });
+  expect(trend.compareDocumentPosition(net)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   const [gain, loss, even] = within(net).getAllByRole("listitem");
   expect(gain?.textContent).toContain("+1.00");
   expect(loss?.textContent).toContain("-2.00");
@@ -139,8 +138,7 @@ it("scales the result columns and plots the cumulative hourly net as a line", as
     "0%",
   );
   expect(screen.getByRole("table", { name: "Resultado por juego" })).toBeTruthy();
-  const history = within(screen.getByRole("region", { name: "Histórico del día" }));
-  const chart = history.getByRole("img", { name: "Resultado neto por hora" });
+  const chart = within(trend).getByRole("img", { name: "Resultado neto por hora" });
   const pointAt = (title: string) =>
     within(chart).getByText(title, { selector: "circle > title" }).parentElement;
   const zero = pointAt("01:00 · 0.00 créditos");
