@@ -7,6 +7,7 @@ import { Activity } from "./Activity";
 import "./backoffice.css";
 import { Operations } from "./Operations";
 import { credits, DataTable, gameName } from "./presentation";
+import { ResultsCharts } from "./ResultsCharts";
 import { QueryContent, useBackofficeQuery } from "./useBackofficeQuery";
 
 export function BackofficePage() {
@@ -64,20 +65,23 @@ export function BackofficePage() {
                 </div>
               </dl>
               {byGame.length ? (
-                <DataTable
-                  label="Resultado por juego"
-                  columns={["Juego", "Apuestas", "Apostado", "Premios", "Neto"]}
-                >
-                  {byGame.map((row) => (
-                    <tr key={row.game}>
-                      <th scope="row">{gameName(row.game)}</th>
-                      <td>{row.settledBets.toLocaleString("es-VE")}</td>
-                      <td>{credits(row.stake)}</td>
-                      <td>{credits(row.payout)}</td>
-                      <td>{credits(row.net)}</td>
-                    </tr>
-                  ))}
-                </DataTable>
+                <>
+                  <ResultsCharts total={total} byGame={byGame} />
+                  <DataTable
+                    label="Resultado por juego"
+                    columns={["Juego", "Apuestas", "Apostado", "Premios", "Neto"]}
+                  >
+                    {byGame.map((row) => (
+                      <tr key={row.game}>
+                        <th scope="row">{gameName(row.game)}</th>
+                        <td>{row.settledBets.toLocaleString("es-VE")}</td>
+                        <td>{credits(row.stake)}</td>
+                        <td>{credits(row.payout)}</td>
+                        <td>{credits(row.net)}</td>
+                      </tr>
+                    ))}
+                  </DataTable>
+                </>
               ) : (
                 <p>No hubo apuestas liquidadas en esta fecha.</p>
               )}

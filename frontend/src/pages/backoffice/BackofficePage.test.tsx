@@ -1,10 +1,11 @@
 import {
   type BackofficeActivityDetail,
   type BackofficeActivityQueryInput,
+  type BackofficeResults,
   type BackofficeRoundDetail,
   currentBusinessDate,
 } from "@casino/shared";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -42,12 +43,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function openDashboard() {
-  const getBackofficeResults = vi.fn(async (date: string) => ({
-    date,
-    total: { stake: "100", payout: "180", net: "-80", settledBets: 1 },
+function openDashboard(
+  report: Omit<BackofficeResults, "date"> = {
+    total: { stake: "0", payout: "0", net: "0", settledBets: 0 },
     byGame: [],
-  }));
+  },
+) {
+  const getBackofficeResults = vi.fn(async (date: string) => ({ date, ...report }));
   const client = {
     ...createMockApiClient(),
     getBackofficeResults,
@@ -77,7 +79,8 @@ it("shows the report, changes the business date and opens an overdue round", asy
   const session = makeSession();
   seedSession({ ...session, user: { ...session.user, role: "operator" } });
   const client = openDashboard();
-  expect(await screen.findByText("-0.80")).toBeTruthy();
+  expect(await screen.findByText("No hubo apuestas liquidadas en esta fecha.")).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Ganancias y pérdidas por juego" })).toBeNull();
   expect(
     (await screen.findByText("Apuestas aceptadas en los últimos 5 minutos")).nextSibling
       ?.textContent,
@@ -93,6 +96,41 @@ it("shows the report, changes the business date and opens an overdue round", asy
   expect(screen.getByRole("link", { name: "Volver a operaciones" }).getAttribute("href")).toBe(
     "/admin?date=2025-03-01",
   );
+});
+
+it("compares daily stakes and payouts and charts signed game results on the same scale", async () => {
+  const session = makeSession();
+  seedSession({ ...session, user: { ...session.user, role: "operator" } });
+  openDashboard({
+    total: { stake: "400", payout: "500", net: "-100", settledBets: 3 },
+    byGame: [
+      { game: "races", stake: "150", payout: "50", net: "100", settledBets: 1 },
+      { game: "roulette", stake: "150", payout: "350", net: "-200", settledBets: 1 },
+      { game: "blackjack", stake: "100", payout: "100", net: "0", settledBets: 1 },
+    ],
+  });
+
+  const flow = await screen.findByRole("region", { name: "Apuestas y premios" });
+  const [stakes, payouts] = within(flow).getAllByRole("listitem");
+  expect(
+    stakes?.querySelector<HTMLElement>(".backoffice-chart-bar--stakes")?.style.inlineSize,
+  ).toBe("80%");
+  expect(payouts?.textContent).toContain("5.00");
+
+  const net = screen.getByRole("region", { name: "Ganancias y pérdidas por juego" });
+  const [gain, loss, even] = within(net).getAllByRole("listitem");
+  expect(gain?.textContent).toContain("+1.00");
+  expect(loss?.textContent).toContain("-2.00");
+  expect(gain?.querySelector<HTMLElement>(".backoffice-chart-bar--gain")?.style.inlineSize).toBe(
+    "25%",
+  );
+  expect(loss?.querySelector<HTMLElement>(".backoffice-chart-bar--loss")?.style.inlineSize).toBe(
+    "50%",
+  );
+  expect(even?.querySelector<HTMLElement>(".backoffice-chart-bar--even")?.style.inlineSize).toBe(
+    "0%",
+  );
+  expect(screen.getByRole("table", { name: "Resultado por juego" })).toBeTruthy();
 });
 
 it("keeps players out of the panel and never requests staff data", () => {

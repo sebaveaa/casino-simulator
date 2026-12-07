@@ -16,7 +16,7 @@ Para otorgar el rol de administración, usa `admin` como valor de `role`. La cue
 
 ## Leer los resultados
 
-- **Resultado de la casa.** Muestra la cantidad de apuestas liquidadas, la suma apostada, los premios y el neto de la casa, tanto en total como por juego. El neto es lo apostado menos los premios. Cada apuesta se incluye el día de su liquidación en Caracas.
+- **Resultado de la casa.** Compara con barras lo apostado y los premios del día seleccionado. El gráfico por juego muestra las pérdidas a la izquierda del cero y las ganancias a la derecha con una escala común. El neto es lo apostado menos los premios. La tabla conserva los importes exactos y el número de apuestas por juego. Cada apuesta se incluye el día de su liquidación en Caracas.
 - **Movimientos del día.** Muestra el débito de cada apuesta, los premios y los depósitos simulados en la fecha de su propio movimiento. Un cargo adicional de Blackjack figura como otro movimiento de la misma apuesta. Los depósitos se excluyen del resultado de juego.
 - **Monitoreo actual.** Cuenta las apuestas aceptadas en los últimos cinco minutos y las rondas compartidas cerradas o resueltas que esperan liquidación. Los indicadores cubren todos los juegos y se actualizan cada 45 segundos junto con las listas, que muestran hasta 50 registros cada una. Una ronda compartida se marca atrasada cuando excede en 10 segundos su próximo plazo calculado según el estado. Las partidas individuales tienen su propio plazo de inactividad y aparecen aparte. Abre la referencia de una ronda para ver su estado y sus apuestas. Para diagnosticar un atraso del worker, consulta los logs en CloudWatch usando la referencia de la ronda.
 

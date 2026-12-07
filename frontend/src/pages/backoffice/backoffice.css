@@ -44,6 +44,106 @@
   overflow-wrap: anywhere;
 }
 
+.backoffice-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+
+.backoffice-chart {
+  min-width: 0;
+  padding: 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+}
+
+.backoffice-chart h3 {
+  margin: 0 0 0.75rem;
+}
+
+.backoffice-chart-rows {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backoffice-chart-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.15rem 0.75rem;
+  margin-bottom: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+.backoffice-chart-label strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.backoffice-chart-track {
+  position: relative;
+  height: 0.65rem;
+  background: #fff;
+  border-radius: var(--radius-pill);
+}
+
+.backoffice-chart-axis {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.backoffice-chart-axis > :last-child {
+  text-align: end;
+}
+
+.backoffice-chart-track--net::after {
+  position: absolute;
+  inset-block: -2px;
+  inset-inline-start: 50%;
+  width: 1px;
+  background: var(--ink);
+  content: "";
+}
+
+.backoffice-chart-bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: inherit;
+}
+
+.backoffice-chart-bar--stakes {
+  background: var(--sun);
+}
+
+.backoffice-chart-bar--payouts {
+  background: #6743b5;
+}
+
+.backoffice-chart-bar--gain {
+  inset-inline-start: 50%;
+  background: #147255;
+}
+
+.backoffice-chart-bar--loss {
+  inset-inline: auto 50%;
+  background: #b12a43;
+}
+
+.backoffice-chart-value--gain {
+  color: #115941;
+}
+
+.backoffice-chart-value--loss {
+  color: #a0273b;
+}
+
 .backoffice-table-scroll {
   overflow-x: auto;
 }
