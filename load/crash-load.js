@@ -20,6 +20,9 @@ const JSON_HEADERS = { "content-type": "application/json", accept: "application/
 const doublePayout = new Counter("crash_double_payout");
 /** Cash-outs the server accepted (paid out). */
 const cashouts = new Counter("crash_cashouts");
+const betsPlaced = new Counter("crash_bets_placed");
+const betStatuses = http.expectedStatuses(201, 400, 409);
+const cashoutStatuses = http.expectedStatuses(200, 400);
 
 export const options = {
   scenarios: {
@@ -35,6 +38,7 @@ export const options = {
     // script and never counted as HTTP failures, so the failure rate should stay near zero.
     http_req_failed: ["rate<0.02"],
     checks: ["rate>0.98"],
+    crash_bets_placed: ["count>0"],
     crash_double_payout: ["count==0"],
   },
 };
@@ -79,8 +83,9 @@ function currentRound(token) {
 }
 
 /** Waits (polling) for the current round to leave the betting window, up to `tries` times. */
-function waitForTakeoff(token, roundId, tries) {
-  for (let i = 0; i < tries; i++) {
+function waitForTakeoff(token, roundId) {
+  // A player who bet at opening must outwait the complete eight-second window and a worker tick.
+  for (let i = 0; i < 45; i++) {
     const round = currentRound(token);
     if (!round || round.id !== roundId) return null; // the round moved on without us
     if (round.status !== "open") return round;
@@ -92,10 +97,10 @@ function waitForTakeoff(token, roundId, tries) {
 export default function (data) {
   const token = data.tokens[(__VU - 1) % data.tokens.length];
 
-  // Join whatever round is open; if none is, wait briefly and skip this iteration.
+  // A flight and intermission can span longer than the betting window itself.
   let round = currentRound(token);
-  for (let i = 0; i < 20 && round?.status !== "open"; i++) {
-    sleep(0.3);
+  for (let i = 0; i < 60 && round?.status !== "open"; i++) {
+    sleep(1);
     round = currentRound(token);
   }
   if (round?.status !== "open") return;
@@ -105,21 +110,23 @@ export default function (data) {
   const bet = http.post(
     `${BASE}/games/crash/${GAME}/bets`,
     JSON.stringify({ roundId: round.id, stake: STAKE }),
-    { headers: authHeaders(token, betKey) },
+    { headers: authHeaders(token, betKey), responseCallback: betStatuses },
   );
   // 201 placed, or 409 if this VU already bet this round, or 400 if the window just closed.
   const betOk = bet.status === 201 || bet.status === 409 || bet.status === 400;
   check(bet, { "bet accepted or cleanly refused": () => betOk });
   if (bet.status !== 201) return;
+  betsPlaced.add(1);
   const betId = bet.json("betId");
 
   // Wait for takeoff, then cash out twice: the second must return the same payout (pay once).
-  const flying = waitForTakeoff(token, round.id, 20);
+  const flying = waitForTakeoff(token, round.id);
   if (!flying) return;
 
   const url = `${BASE}/games/crash/${GAME}/bets/${betId}/cashout`;
-  const first = http.post(url, null, { headers: authHeaders(token) });
-  const second = http.post(url, null, { headers: authHeaders(token) });
+  const cashoutParams = { headers: authHeaders(token), responseCallback: cashoutStatuses };
+  const first = http.post(url, null, cashoutParams);
+  const second = http.post(url, null, cashoutParams);
 
   // 200 means paid; 400 means the round crashed before this VU cashed out (a valid outcome).
   const firstOk = first.status === 200 || first.status === 400;

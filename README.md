@@ -496,7 +496,7 @@ flowchart LR
 - **Cuello de botella principal:** escrituras en PostgreSQL, sobre todo en el pico de apuestas antes del cierre y en la liquidación masiva de una carrera.
 - **Segundo punto de presión:** el número de conexiones SSE abiertas por instancia (memoria y descriptores de archivo). Se mide y se usa como métrica de autoescalado.
 - **Estrategias previstas:** índices adecuados, liquidación por lotes, réplicas de lectura para historiales, y caché en Redis para lecturas frecuentes.
-- **Validación:** pruebas de carga (k6) simulando muchos apostadores conectados por SSE en una misma carrera, comprobando al final que el ledger cuadra exactamente.
+- **Validación:** la [prueba de carga con k6](load/README.md#carreras-con-sse) conecta jugadores por SSE a una misma carrera y comprueba al final que sus apuestas se liquidaron y que el ledger cuadra exactamente.
 
 ---
 

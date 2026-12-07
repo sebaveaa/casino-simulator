@@ -1,11 +1,59 @@
-# Crash load test (k6)
+# Pruebas de carga con k6
+
+## Carreras con SSE
+
+`races-load.js` conecta jugadores distintos a `/races/stream`. Cada jugador apuesta al recibir la
+apertura de la ronda elegida y espera los eventos de cierre, resultado y liquidación en ese mismo
+stream. La corrida falla si falta una apuesta aceptada o una liquidación observada por jugador.
+
+Levanta la API, el worker, PostgreSQL y Redis con `docker compose up -d --build --wait`. La
+combinación verificada para SSE es k6 `1.1.0` con `xk6-sse` `0.1.11`. Desde la raíz del repositorio,
+compila el binario en el directorio temporal con Go y ejecuta la prueba en PowerShell. Si el binario
+ya existe, empieza en `K6_WEB_DASHBOARD`.
+
+```powershell
+$env:GOTOOLCHAIN = 'go1.24.5'
+$env:GOTMPDIR = $env:TEMP
+Push-Location $env:TEMP
+go run go.k6.io/xk6/cmd/xk6@v1.0.0 build v1.1.0 --with github.com/phymbert/xk6-sse@v0.1.11 --output casino-k6-sse.exe
+Pop-Location
+
+$env:K6_WEB_DASHBOARD = 'true'
+$env:K6_WEB_DASHBOARD_PERIOD = '2s'
+& (Join-Path $env:TEMP 'casino-k6-sse.exe') run -e PLAYERS=20 load/races-load.js
+```
+
+Abre el [backoffice](http://localhost:8080/admin) con una cuenta de operador y el
+[panel de k6](http://localhost:5665) mientras corre la prueba. El backoffice actualiza sus cifras
+cada 45 segundos. Los movimientos y los resultados del día quedan en PostgreSQL. Define
+`K6_WEB_DASHBOARD_EXPORT` con una ruta fuera del repositorio para guardar el informe HTML.
+En el resumen de k6, `race_bet_duration` mide la latencia de las apuestas. Los tiempos HTTP
+generales también incluyen la duración de las conexiones SSE.
+
+`PLAYERS` acepta de 1 a 200 jugadores. `STAKE` se expresa en unidades mínimas y vale `1000` por
+defecto. En local, el script registra y fondea las cuentas antes de iniciar la fase de carga. Para
+un entorno de pruebas remoto, pasa su prefijo de API con `API_URL` y una ruta privada con
+`ACCOUNTS_FILE`. El archivo contiene un arreglo de objetos con `email` y `password` de cuentas de
+prueba ya fondeadas. Si omites `PLAYERS`, se usa el total de cuentas del archivo o 20 en local.
+
+### Conciliar después de la corrida
+
+Copia el identificador que k6 imprime después de `Race load run`. El script comprueba el ledger y
+confirma que todas las apuestas de las cuentas creadas en esa corrida se liquidaron en una sola
+ronda. Ejecuta desde la raíz del repositorio.
+
+```powershell
+Get-Content -Raw load/reconcile.sql | docker compose exec -T postgres psql -U casino -d casino -v run_id=ID_DE_LA_CORRIDA -v players=20
+```
+
+## Crash
 
 `crash-load.js` drives a crowd of players into one Crash round, bets for each, and cashes them all
 out at takeoff, to show the engine holds 100 simultaneous cash-outs and that a bet is paid at most
 once (PLAN-CRASH §7, letter H). It is **not** part of `npm test`: it needs the running API and the
 [k6](https://k6.io) binary.
 
-## Run it
+### Run it
 
 Bring up the backend and databases (see `AGENTS.md`), then:
 
@@ -25,8 +73,9 @@ k6 run -e API_URL=http://localhost:3000 -e PLAYERS=100 load/crash-load.js
 Variables: `API_URL`, `PLAYERS` (default 100), `ROUNDS` (per player, default 3), `CRASH_GAME`
 (`dino-crash` or `aviator`), `STAKE` (minor units, default `1000` = 10 credits).
 
-## What it checks
+### What it checks
 
+- At least one bet is placed. A run that only registers accounts or waits for a round fails.
 - Every bet is either placed (201) or cleanly refused (409 already bet this round, 400 the window
   closed) — never a 5xx.
 - Every cash-out is paid (200) or arrives after the crash (400) — both valid.
@@ -34,7 +83,7 @@ Variables: `API_URL`, `PLAYERS` (default 100), `ROUNDS` (per player, default 3),
   `crash_double_payout` must stay `0`, enforced by a threshold).
 - `http_req_failed` stays under 2 % and `checks` over 98 %.
 
-## The ledger must balance (run after the test)
+### The ledger must balance (run after the test)
 
 k6 cannot read the database, so confirm the money invariants with SQL against the test database
 (README §3.1). All four queries must return **no rows / zero**:
