@@ -1,0 +1,338 @@
+.backoffice {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 1150px;
+  margin-inline: auto;
+  padding: 24px 16px 40px;
+}
+
+.backoffice > *,
+.backoffice-details dd {
+  min-width: 0;
+}
+
+.backoffice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.backoffice-table-scroll + .backoffice-controls {
+  margin-top: 1rem;
+}
+
+.backoffice-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+}
+
+.backoffice-summary > div {
+  padding: 0.75rem;
+  background: var(--lilac);
+  border-radius: var(--radius-sm);
+}
+
+.backoffice-summary > div:first-child {
+  background: var(--sun);
+}
+
+.backoffice-summary dd {
+  margin: 0;
+  font: 700 1.15rem var(--font-amount);
+  overflow-wrap: anywhere;
+}
+
+.backoffice-charts {
+  --backoffice-chart-height: 10rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2vw, 1.5rem);
+  margin-block: 1.5rem;
+}
+
+.backoffice-chart {
+  min-width: 0;
+  padding: clamp(1.25rem, 2.25vw, 1.75rem);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+}
+
+.backoffice-chart h3 {
+  margin: 0 0 1rem;
+}
+
+.backoffice-results-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+
+.backoffice-results-summary {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border-radius: var(--radius-sm);
+  background: var(--chalk);
+}
+
+.backoffice-results-summary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.75rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.backoffice-results-summary dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.backoffice-results-summary dd {
+  margin: 0.2rem 0 0;
+  font: 700 1rem var(--font-amount);
+  overflow-wrap: anywhere;
+}
+
+.backoffice-results-net {
+  grid-column: 1 / -1;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--lilac);
+}
+
+.backoffice-results-net dd {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+@media (min-width: 50rem) {
+  .backoffice-results-overview {
+    grid-template-columns: minmax(0, 2.2fr) minmax(12rem, 1fr);
+  }
+
+  .backoffice-results-summary:not(:only-child) dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .backoffice-results-summary:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.backoffice-chart-columns {
+  display: grid;
+  grid-auto-columns: minmax(4.5rem, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backoffice-chart-label {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0.35rem 0.25rem;
+  text-align: center;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.backoffice-chart-label strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.backoffice-chart-track {
+  position: relative;
+  block-size: var(--backoffice-chart-height);
+}
+
+.backoffice-chart-net {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: #ffffffa6;
+}
+
+.backoffice-chart-scroll {
+  overflow-x: auto;
+}
+
+.backoffice-chart-axis {
+  display: grid;
+  align-items: center;
+  block-size: var(--backoffice-chart-height);
+  font-size: 0.8rem;
+}
+
+.backoffice-chart-track::after {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: 0;
+  block-size: 1px;
+  background: #14141470;
+  content: "";
+}
+
+.backoffice-chart-bar {
+  position: absolute;
+  inset-block-end: 50%;
+  inset-inline: 0;
+  inline-size: min(60%, 3rem);
+  margin-inline: auto;
+  border-start-start-radius: 4px;
+  border-start-end-radius: 4px;
+  transform-origin: center bottom;
+}
+
+.backoffice-chart-bar--gain {
+  background: #147255;
+}
+
+.backoffice-chart-bar--loss {
+  inset-block: 50% auto;
+  border-radius: 0 0 4px 4px;
+  background: #b12a43;
+  transform-origin: center top;
+}
+
+.backoffice-chart-value--gain {
+  color: #115941;
+}
+
+.backoffice-chart-value--loss {
+  color: #a0273b;
+}
+
+.backoffice-chart--history {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.backoffice-chart--history h3 {
+  margin-block-end: 0.25rem;
+}
+
+.backoffice-chart--history p {
+  margin: 0 0 1rem;
+}
+
+.backoffice-history-plot {
+  --backoffice-history-accent: #6743b5;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  padding: clamp(0.5rem, 1.5vw, 1rem);
+  border-radius: var(--radius-sm);
+  background: #ffffffa6;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 28rem) {
+  .backoffice-history-plot {
+    font-size: 24px;
+  }
+}
+
+.backoffice-history-grid {
+  fill: none;
+  stroke: #6743b540;
+  stroke-dasharray: 3 4;
+}
+
+.backoffice-history-zero {
+  stroke: #14141470;
+}
+
+.backoffice-history-area {
+  fill: var(--backoffice-history-accent);
+  fill-opacity: 0.14;
+}
+
+.backoffice-history-line {
+  fill: none;
+  stroke: var(--backoffice-history-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.backoffice-history-points {
+  fill: var(--backoffice-history-accent);
+  stroke: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .backoffice-chart-bar {
+    animation: backoffice-bar-grow 500ms ease-out both;
+  }
+
+  .backoffice-history-line {
+    stroke-dasharray: 1;
+    animation: backoffice-line-draw 720ms ease-out both;
+  }
+
+  .backoffice-history-area {
+    animation: backoffice-chart-fade-in 370ms 200ms ease-out both;
+  }
+
+  .backoffice-history-points {
+    animation: backoffice-chart-fade-in 180ms 540ms ease-out both;
+  }
+}
+
+@keyframes backoffice-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes backoffice-line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes backoffice-chart-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.backoffice-table-scroll {
+  overflow-x: auto;
+}
+
+.backoffice-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+
+.backoffice-table :is(th, td) {
+  padding: 0.65rem;
+  border-bottom: 1px solid var(--lilac);
+  text-align: start;
+}
+
+.backoffice-table thead {
+  background: var(--lilac);
+}
+
+.backoffice-details {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) 1fr;
+  gap: 0.5rem 1rem;
+}
+
+.backoffice-details dt {
+  font-weight: 700;
+}
+
+.backoffice-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

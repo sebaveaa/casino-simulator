@@ -1,3 +1,4 @@
+import { isStaff } from "@casino/shared";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { useSession, useSessionStore } from "../session";
 import { CoinIcon, DieIcon } from "./icons";
@@ -54,6 +55,7 @@ function SessionControls() {
 
 /** Layout shared by every page: header, navigation, session controls and footer. */
 export function Shell() {
+  const session = useSession();
   return (
     <div className="shell">
       <header className="site-header">
@@ -66,6 +68,7 @@ export function Shell() {
             Inicio
           </NavLink>
           <NavLink to="/wallet">Billetera</NavLink>
+          {session && isStaff(session.user.role) && <NavLink to="/admin">Operaciones</NavLink>}
         </nav>
         <div className="header-end">
           <SessionControls />

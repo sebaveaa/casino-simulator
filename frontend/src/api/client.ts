@@ -1,5 +1,11 @@
 import type {
   AuthResponse,
+  BackofficeActivityDetail,
+  BackofficeActivityQueryInput,
+  BackofficeActivityResponse,
+  BackofficeOperationsResponse,
+  BackofficeResults,
+  BackofficeRoundDetail,
   BalanceResponse,
   BlackjackActionRequest,
   BlackjackActionResponse,
@@ -59,6 +65,11 @@ export class ApiError extends Error {
 export interface ApiClient {
   register(body: RegisterRequest): Promise<AuthResponse>;
   login(body: LoginRequest): Promise<AuthResponse>;
+  getBackofficeResults(date: string): Promise<BackofficeResults>;
+  listBackofficeActivity(query: BackofficeActivityQueryInput): Promise<BackofficeActivityResponse>;
+  getBackofficeActivity(id: string): Promise<BackofficeActivityDetail>;
+  getBackofficeOperations(): Promise<BackofficeOperationsResponse>;
+  getBackofficeRound(id: string): Promise<BackofficeRoundDetail>;
   getBalance(): Promise<BalanceResponse>;
   deposit(body: DepositRequest, idempotencyKey: string): Promise<DepositResponse>;
   listTransactions(query?: TransactionHistoryQueryInput): Promise<TransactionHistoryResponse>;

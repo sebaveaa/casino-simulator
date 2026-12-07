@@ -695,7 +695,16 @@ export function createMockApiClient(
     state.ready = openCrashRound(game);
   }
 
+  async function staffOnly(): Promise<never> {
+    throw new ApiError("forbidden", "Insufficient permissions", 403);
+  }
+
   return {
+    getBackofficeResults: staffOnly,
+    listBackofficeActivity: staffOnly,
+    getBackofficeActivity: staffOnly,
+    getBackofficeOperations: staffOnly,
+    getBackofficeRound: staffOnly,
     async register(body: RegisterRequest) {
       await sleep(delayMs);
       const email = body.email.trim().toLowerCase();

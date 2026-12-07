@@ -1,6 +1,9 @@
 import type { RouteObject } from "react-router";
 import { AviatorPage } from "../pages/AviatorPage";
 import { BlackjackPage } from "../pages/BlackjackPage";
+import { ActivityDetailPage } from "../pages/backoffice/Activity";
+import { BackofficePage } from "../pages/backoffice/BackofficePage";
+import { RoundDetailPage } from "../pages/backoffice/Operations";
 import { ChickenRoadPage } from "../pages/ChickenRoadPage";
 import { DinoCrashPage } from "../pages/DinoCrashPage";
 import { LobbyPage } from "../pages/LobbyPage";
@@ -12,6 +15,7 @@ import { RegisterPage } from "../pages/RegisterPage";
 import { RoulettePage } from "../pages/RoulettePage";
 import { WalletPage } from "../pages/WalletPage";
 import { RequireSession } from "./RequireSession";
+import { RequireStaff } from "./RequireStaff";
 import { Shell } from "./Shell";
 
 /** Route table of the app; tests feed it to `createMemoryRouter`. */
@@ -26,6 +30,15 @@ export const routes: RouteObject[] = [
       {
         element: <RequireSession />,
         children: [
+          {
+            path: "admin",
+            element: <RequireStaff />,
+            children: [
+              { index: true, element: <BackofficePage /> },
+              { path: "activity/:id", element: <ActivityDetailPage /> },
+              { path: "rounds/:id", element: <RoundDetailPage /> },
+            ],
+          },
           { path: "wallet", element: <WalletPage /> },
           { path: "games/roulette", element: <RoulettePage /> },
           { path: "games/races", element: <RacesPage /> },
