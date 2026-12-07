@@ -3,6 +3,7 @@ import {
   BACKOFFICE_PREFIX,
   backofficeOperationsResponseSchema,
   backofficePaths,
+  backofficeRoundDetailSchema,
 } from "@casino/shared";
 import Fastify from "fastify";
 import { Migrator } from "kysely/migration";
@@ -87,8 +88,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("backoffice operations", () => {
         })
         .returning("id")
         .executeTakeFirstOrThrow();
-    await round("races", "resolved", before(3000));
-    await round("aviator", "closed", before(1000));
+    const racing = await round("races", "resolved", before(3000));
+    const flying = await round("aviator", "closed", before(1000));
     const overdue = await round("dino-crash", "closed", before(120_000));
     const bet = (fields: Partial<NewBet>) =>
       db
@@ -127,10 +128,29 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("backoffice operations", () => {
     const response = await app.inject(pathFor(backofficePaths.operations));
     expect(response.statusCode).toBe(200);
     const body = backofficeOperationsResponseSchema.parse(response.json());
+    expect(body.acceptedBetsLastFiveMinutes).toBe(1);
+    expect(body.roundsAwaitingSettlement).toBe(3);
     expect(body.pendingBets).toMatchObject([{ id: pending.id, stake: "9007199254740993" }]);
     expect(body.overdueRounds).toMatchObject([{ id: overdue.id, overdue: true }]);
     expect(body.agingIndividualGames).toMatchObject([
       { id: aging.id, lastActivityAt: individual.created_at.toISOString() },
     ]);
+
+    const detail = async (id: string) =>
+      backofficeRoundDetailSchema.parse(
+        (await app.inject(pathFor(backofficePaths.round.replace(":id", id)))).json(),
+      );
+    expect(await detail(overdue.id)).toMatchObject({
+      round: { id: overdue.id, status: "closed", expectedNextAt: null, overdue: true },
+      bets: [{ id: pending.id, stake: "9007199254740993", payout: null }],
+    });
+    expect((await detail(racing.id)).round.overdue).toBe(false);
+    expect((await detail(flying.id)).round).toMatchObject({ overdue: false, expectedNextAt: null });
+  });
+
+  it("returns 400 for malformed IDs and 404 for an absent round", async () => {
+    const response = (id: string) => app.inject(pathFor(backofficePaths.round.replace(":id", id)));
+    expect((await response("bad-id")).statusCode).toBe(400);
+    expect((await response(randomUUID())).statusCode).toBe(404);
   });
 });

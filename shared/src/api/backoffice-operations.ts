@@ -35,6 +35,8 @@ const agingIndividualGameSchema = operationalBetSchema.extend({
 export type AgingIndividualGame = z.infer<typeof agingIndividualGameSchema>;
 
 export const backofficeOperationsResponseSchema = z.object({
+  acceptedBetsLastFiveMinutes: z.number().int().nonnegative(),
+  roundsAwaitingSettlement: z.number().int().nonnegative(),
   pendingBets: z.array(operationalBetSchema),
   overdueRounds: z.array(operationalRoundSchema),
   agingIndividualGames: z.array(agingIndividualGameSchema),

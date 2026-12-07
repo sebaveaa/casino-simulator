@@ -104,6 +104,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         date: "2025-02-28",
         total: { settledBets: 0, stake: "0", payout: "0", net: "0" },
         byGame: [],
+        byHour: [],
       });
       expect(await getReport("2025-03-01")).toEqual({
         date: "2025-03-01",
@@ -111,6 +112,10 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         byGame: [
           { game: "blackjack", settledBets: 1, stake: "900", payout: "0", net: "900" },
           { game: "roulette", settledBets: 1, stake: "100", payout: "180", net: "-80" },
+        ],
+        byHour: [
+          { hour: 0, net: "-80" },
+          { hour: 14, net: "900" },
         ],
       });
       expect((await getReport("2025-03-02")).total).toEqual({
@@ -125,6 +130,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         date: "2025-03-03",
         total: totals,
         byGame: [{ game: "slots", ...totals }],
+        byHour: [{ hour: 8, net: sum }],
       });
     } finally {
       await app.close();

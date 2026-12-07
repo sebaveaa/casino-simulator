@@ -21,5 +21,6 @@ export const backofficeResultsSchema = z.object({
   date: z.iso.date(),
   total: backofficeResultTotalsSchema,
   byGame: z.array(backofficeResultTotalsSchema.extend({ game: backofficeResultGameSchema })),
+  byHour: z.array(z.object({ hour: z.number().int().min(0).max(23), net: signedTotalSchema })),
 });
 export type BackofficeResults = z.infer<typeof backofficeResultsSchema>;
