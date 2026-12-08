@@ -36,6 +36,7 @@ import type {
   RaceBetRequest,
   RaceBetResponse,
   RaceEvent,
+  RaceRound,
   RegisterRequest,
   RotateSeedPairResponse,
   RouletteBetRequest,
@@ -79,6 +80,8 @@ export interface ApiClient {
   placeRouletteBet(body: RouletteBetRequest, idempotencyKey: string): Promise<RouletteBetResponse>;
   getCurrentRace(): Promise<CurrentRaceResponse>;
   placeRaceBet(body: RaceBetRequest, idempotencyKey: string): Promise<RaceBetResponse>;
+  /** One race round by id; it carries `serverSeed` and `result` once resolved. 404 if unknown. */
+  getRaceRound(roundId: string): Promise<RaceRound>;
   /**
    * Subscribes to the live race events. `onStatus("connected")` fires on every (re)connection, and
    * the caller should re-fetch `getCurrentRace()` on each one after the first. Returns the function

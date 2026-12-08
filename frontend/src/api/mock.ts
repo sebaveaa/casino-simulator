@@ -481,6 +481,8 @@ export function createMockApiClient(
   // Races: a round state machine driven by timers. Nothing runs until the first race call.
   let raceStarted = false;
   let round: MockRound | null = null;
+  // Every round by id, so a past one can still be read (and verified) after the next opens.
+  const raceRounds = new Map<string, MockRound>();
   // The player's bet on the current round; at most one per round.
   let myBet: { betId: string; animal: number; stake: bigint; payout: bigint | null } | null = null;
   const raceBets = new Map<string, { request: RaceBetRequest; response: RaceBetResponse }>();
@@ -531,6 +533,7 @@ export function createMockApiClient(
       result: null,
     };
     round = next;
+    raceRounds.set(next.id, next);
     myBet = null;
     emit({ type: "opened", round: viewOf(next) });
     schedule(closeRound, windowMs);
@@ -927,6 +930,13 @@ export function createMockApiClient(
       };
       raceBets.set(idempotencyKey, { request: body, response });
       return response;
+    },
+    async getRaceRound(roundId: string): Promise<RaceRound> {
+      await raceReady;
+      await sleep(delayMs);
+      const found = raceRounds.get(roundId);
+      if (!found) throw new ApiError("not_found", "Round not found", 404);
+      return viewOf(found);
     },
     watchRaces(onEvent, onStatus) {
       listeners.add(onEvent);

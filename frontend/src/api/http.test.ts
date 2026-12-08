@@ -162,6 +162,25 @@ describe("HTTP API client races calls", () => {
     await expect(client.getCurrentRace()).rejects.toMatchObject({ code: "invalid_response" });
   });
 
+  it("reads one round by id, which carries the seed once it is resolved", async () => {
+    const resolved = {
+      ...openRound,
+      status: "settled",
+      serverSeed: "seed",
+      result: { winner: 2, order: [2, 0, 1, 3, 4] },
+    };
+    const { client, fetchMock } = setup(json(resolved));
+    await expect(client.getRaceRound(ROUND_ID)).resolves.toEqual(resolved);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`http://api.test/races/rounds/${ROUND_ID}`);
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe("GET");
+
+    const missing = setup(json({ error: { code: "not_found", message: "Round not found" } }, 404));
+    await expect(missing.client.getRaceRound(ROUND_ID)).rejects.toMatchObject({
+      code: "not_found",
+      status: 404,
+    });
+  });
+
   it("places a race bet with the idempotency key", async () => {
     const response = {
       betId: crypto.randomUUID(),

@@ -30,6 +30,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   raceBetResponseSchema,
   raceEventSchema,
+  raceRoundSchema,
   rotateSeedPairResponseSchema,
   rouletteBetResponseSchema,
   seedPairResponseSchema,
@@ -384,6 +385,11 @@ export function createHttpApiClient(options: HttpApiClientOptions): ApiClient {
         path: apiPaths.raceBets,
         body,
         idempotencyKey,
+      }),
+    getRaceRound: (roundId) =>
+      request(raceRoundSchema, {
+        method: "GET",
+        path: apiPaths.raceRound.replace(":roundId", encodeURIComponent(roundId)),
       }),
     watchRaces,
     getSeedPair: () => request(seedPairResponseSchema, { method: "GET", path: apiPaths.seedPair }),
