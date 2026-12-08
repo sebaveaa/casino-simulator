@@ -15,12 +15,15 @@ export const racesRoutes: ModuleRoutes = async (
     db,
     services,
     requireAuth,
+    rateLimit,
     config: { raceDurationMs, raceIntermissionMs, raceMinStake, raceMaxStake },
   },
 ) => {
   const { wallet } = services;
+  // Bets and game starts count against the per-user rate limit (README §8).
+  const betGuards = [requireAuth(), rateLimit.bets];
 
-  app.post(apiPaths.raceBets, { preHandler: requireAuth() }, async (request, reply) => {
+  app.post(apiPaths.raceBets, { preHandler: betGuards }, async (request, reply) => {
     const userId = getAuth(request).id;
     const idempotencyKey = readIdempotencyKey(request);
     const body = parseWith(raceBetRequestSchema, request.body);

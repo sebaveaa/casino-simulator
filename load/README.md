@@ -4,7 +4,9 @@ Las dos pruebas registran o inician sesión con todos sus jugadores desde una so
 tasa de la API admite 20 registros y 20 inicios de sesión por IP cada minuto (README §8). Para una
 corrida local, sube ese límite al levantar la API: con Docker Compose,
 `RATE_LIMIT_AUTH_PER_MINUTE=1000 docker compose up -d --build --wait`; desde el código fuente, define
-la misma variable en `.env`.
+la misma variable en `.env`. Contra AWS, el modo con `ACCOUNTS_FILE` también inicia todas las
+sesiones desde una IP: el entorno desplegado usa el límite por defecto, así que una corrida remota
+de más de 20 jugadores necesita antes un límite mayor en la configuración de ECS.
 
 ## Carreras con SSE
 
