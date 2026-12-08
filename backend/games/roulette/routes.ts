@@ -5,34 +5,27 @@ import { parseWith, readIdempotencyKey } from "../../platform/http";
 import type { ModuleRoutes } from "../../platform/routes";
 import { placeRouletteBet } from "./place-bet";
 
-export const rouletteRoutes: ModuleRoutes = async (
-  app,
-  { db, services, requireAuth, rateLimit },
-) => {
+export const rouletteRoutes: ModuleRoutes = async (app, { db, services, requireAuth }) => {
   const { wallet, seedPairs } = services;
 
-  app.post(
-    apiPaths.rouletteBets,
-    { preHandler: [requireAuth(), rateLimit.bets] },
-    async (request, reply) => {
-      const userId = getAuth(request).id;
-      const idempotencyKey = readIdempotencyKey(request);
-      const body = parseWith(rouletteBetRequestSchema, request.body);
-      const bets = body.bets.map(({ stake, selection }) => ({
-        stake: parseAmount(stake),
-        selection,
-      }));
-      if (!validateSpin(bets)) {
-        throw new AppError("invalid_request", "Invalid roulette bet");
-      }
+  app.post(apiPaths.rouletteBets, { preHandler: requireAuth() }, async (request, reply) => {
+    const userId = getAuth(request).id;
+    const idempotencyKey = readIdempotencyKey(request);
+    const body = parseWith(rouletteBetRequestSchema, request.body);
+    const bets = body.bets.map(({ stake, selection }) => ({
+      stake: parseAmount(stake),
+      selection,
+    }));
+    if (!validateSpin(bets)) {
+      throw new AppError("invalid_request", "Invalid roulette bet");
+    }
 
-      // A retry of one key replays the original spin; the response is 201 either way, like deposits.
-      const response = await db
-        .transaction()
-        .execute((trx) =>
-          placeRouletteBet(trx, { wallet, seedPairs }, { userId, idempotencyKey, bets }),
-        );
-      return reply.code(201).send(response);
-    },
-  );
+    // A retry of one key replays the original spin; the response is 201 either way, like deposits.
+    const response = await db
+      .transaction()
+      .execute((trx) =>
+        placeRouletteBet(trx, { wallet, seedPairs }, { userId, idempotencyKey, bets }),
+      );
+    return reply.code(201).send(response);
+  });
 };

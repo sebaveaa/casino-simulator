@@ -5,7 +5,7 @@ import { type AuthUser, InvalidTokenError, type TokenService } from "../auth/tok
 import type { Db } from "../db/database";
 import { type AppDeps, buildApp } from "./app";
 import { createMemoryRateLimitStore } from "./memory-rate-limit-store";
-import { createRedisRateLimiter, type RateLimiter } from "./rate-limit";
+import { createRedisRateLimiter, type RateLimiter, redisRateLimitStore } from "./rate-limit";
 import { createRedisClient } from "./redis";
 import { stubServices } from "./services";
 
@@ -166,6 +166,28 @@ describe("bet rate limit", () => {
     expect(response.statusCode).toBe(429);
   });
 
+  it("should_never_limit_cash_outs_steps_or_actions_when_the_bet_budget_is_spent", async () => {
+    const app = await build({ rateLimitBetsPerMinute: 1 });
+    const send = (url: string) =>
+      app.inject({
+        method: "POST",
+        url,
+        headers: { authorization: `Bearer ${userId}` },
+        payload: {},
+      });
+    await send(apiPaths.rouletteBets);
+
+    const urls = [
+      apiPaths.crashCashout.replace(":game", "aviator").replace(":betId", userId),
+      apiPaths.chickenRoadSteps,
+      apiPaths.chickenRoadCashout,
+      apiPaths.blackjackActions,
+    ];
+    for (const url of urls) {
+      for (let i = 0; i < 2; i++) expect((await send(url)).statusCode).not.toBe(429);
+    }
+  });
+
   it("should_answer_401_before_counting_when_the_token_is_missing", async () => {
     const app = await build({ rateLimitBetsPerMinute: 1 });
 
@@ -183,7 +205,10 @@ describe("rate limit with Valkey down", () => {
     // Nothing listens on port 1: the real client fails each command at once (no offline queue).
     const redis = createRedisClient({ redisUrl: "redis://127.0.0.1:1" }, () => {});
     try {
-      const app = await build({ rateLimitAuthPerMinute: 1 }, createRedisRateLimiter(redis));
+      const app = await build(
+        { rateLimitAuthPerMinute: 1 },
+        createRedisRateLimiter(redisRateLimitStore(redis)),
+      );
 
       const statuses = [];
       for (let i = 0; i < 3; i++) {

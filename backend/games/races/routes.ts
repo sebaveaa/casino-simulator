@@ -15,38 +15,33 @@ export const racesRoutes: ModuleRoutes = async (
     db,
     services,
     requireAuth,
-    rateLimit,
     config: { raceDurationMs, raceIntermissionMs, raceMinStake, raceMaxStake },
   },
 ) => {
   const { wallet } = services;
 
-  app.post(
-    apiPaths.raceBets,
-    { preHandler: [requireAuth(), rateLimit.bets] },
-    async (request, reply) => {
-      const userId = getAuth(request).id;
-      const idempotencyKey = readIdempotencyKey(request);
-      const body = parseWith(raceBetRequestSchema, request.body);
+  app.post(apiPaths.raceBets, { preHandler: requireAuth() }, async (request, reply) => {
+    const userId = getAuth(request).id;
+    const idempotencyKey = readIdempotencyKey(request);
+    const body = parseWith(raceBetRequestSchema, request.body);
 
-      // A retry of one key replays the original bet; the response is 201 either way, like deposits.
-      const response = await db.transaction().execute((trx) =>
-        placeRaceBet(
-          trx,
-          { wallet },
-          {
-            userId,
-            idempotencyKey,
-            roundId: body.roundId,
-            animal: body.animal,
-            stake: parseAmount(body.stake),
-            limits: { min: raceMinStake, max: raceMaxStake },
-          },
-        ),
-      );
-      return reply.code(201).send(response);
-    },
-  );
+    // A retry of one key replays the original bet; the response is 201 either way, like deposits.
+    const response = await db.transaction().execute((trx) =>
+      placeRaceBet(
+        trx,
+        { wallet },
+        {
+          userId,
+          idempotencyKey,
+          roundId: body.roundId,
+          animal: body.animal,
+          stake: parseAmount(body.stake),
+          limits: { min: raceMinStake, max: raceMaxStake },
+        },
+      ),
+    );
+    return reply.code(201).send(response);
+  });
 
   app.get(apiPaths.raceCurrent, { preHandler: requireAuth() }, async (request) => {
     const userId = getAuth(request).id;

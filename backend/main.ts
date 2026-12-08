@@ -5,7 +5,7 @@ import { buildApp } from "./platform/app";
 import { type Config, loadConfig } from "./platform/config";
 import { createLogger } from "./platform/logger";
 import { createPostgresPool, pingPostgres } from "./platform/postgres";
-import { createRedisRateLimiter } from "./platform/rate-limit";
+import { createRedisRateLimiter, redisRateLimitStore } from "./platform/rate-limit";
 import { createRedisClient, pingRedis } from "./platform/redis";
 import { run, type Stoppable } from "./platform/run";
 import { stubServices } from "./platform/services";
@@ -35,7 +35,7 @@ async function startApi(config: Config): Promise<Stoppable> {
       payments: createSimulatedPaymentProvider(postgresWalletService),
       tokens: createJwtTokenService({ secret: config.jwtSecret }),
       raceEvents,
-      rateLimiter: createRedisRateLimiter(redis),
+      rateLimiter: createRedisRateLimiter(redisRateLimitStore(redis)),
     },
   });
   await app.listen({ host: "0.0.0.0", port: config.port });

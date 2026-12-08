@@ -16,10 +16,7 @@ import { actOnBlackjackHand, startBlackjackHand } from "./game";
 import { getCurrentShoe } from "./shoe";
 import { getCurrentBlackjackHand, listBlackjackHistory } from "./view";
 
-export const blackjackRoutes: ModuleRoutes = async (
-  app,
-  { db, services, requireAuth, rateLimit },
-) => {
+export const blackjackRoutes: ModuleRoutes = async (app, { db, services, requireAuth }) => {
   const { wallet, seedPairs } = services;
 
   /**
@@ -32,27 +29,23 @@ export const blackjackRoutes: ModuleRoutes = async (
     return userId;
   }
 
-  app.post(
-    apiPaths.blackjackHands,
-    { preHandler: [requireAuth(), rateLimit.bets] },
-    async (request, reply) => {
-      // Request checks come first, so a malformed request settles nothing.
-      const idempotencyKey = readIdempotencyKey(request);
-      const { stake } = parseWith(blackjackStartRequestSchema, request.body);
-      const userId = await authenticate(request);
-      // A retry of one key replays the hand; the response is 201 either way, like Chicken Road.
-      const response = await db
-        .transaction()
-        .execute((trx) =>
-          startBlackjackHand(
-            trx,
-            { wallet, seedPairs },
-            { userId, idempotencyKey, stake: parseAmount(stake) },
-          ),
-        );
-      return reply.code(201).send(response);
-    },
-  );
+  app.post(apiPaths.blackjackHands, { preHandler: requireAuth() }, async (request, reply) => {
+    // Request checks come first, so a malformed request settles nothing.
+    const idempotencyKey = readIdempotencyKey(request);
+    const { stake } = parseWith(blackjackStartRequestSchema, request.body);
+    const userId = await authenticate(request);
+    // A retry of one key replays the hand; the response is 201 either way, like Chicken Road.
+    const response = await db
+      .transaction()
+      .execute((trx) =>
+        startBlackjackHand(
+          trx,
+          { wallet, seedPairs },
+          { userId, idempotencyKey, stake: parseAmount(stake) },
+        ),
+      );
+    return reply.code(201).send(response);
+  });
 
   app.get(
     apiPaths.blackjackHands,

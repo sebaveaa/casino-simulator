@@ -5,7 +5,7 @@ import { Redis } from "ioredis";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Db } from "../db/database";
 import { buildApp } from "./app";
-import { createRedisRateLimiter } from "./rate-limit";
+import { createRedisRateLimiter, redisRateLimitStore } from "./rate-limit";
 import { stubServices } from "./services";
 
 const url = process.env.TEST_REDIS_URL;
@@ -39,7 +39,10 @@ describe.skipIf(!url)("rate limit (Redis)", () => {
       config,
       checks,
       db: {} as Db,
-      services: { ...stubServices, rateLimiter: createRedisRateLimiter(client) },
+      services: {
+        ...stubServices,
+        rateLimiter: createRedisRateLimiter(redisRateLimitStore(client)),
+      },
     });
     apps.push(app);
     return app;

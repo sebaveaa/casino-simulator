@@ -9,6 +9,7 @@ import {
   type RateLimitRule,
   type RateLimitStore,
   rateLimitHook,
+  redisRateLimitStore,
 } from "./rate-limit";
 
 const rule: RateLimitRule = { name: "login", limit: 3, windowSeconds: 60 };
@@ -47,16 +48,14 @@ describe("createRedisRateLimiter", () => {
     expect((await limiter.hit(rule, "10.0.0.1")).allowed).toBe(true);
   });
 
-  it("should_set_the_expiry_once_when_a_key_is_first_hit", async () => {
+  it("should_give_the_window_length_as_the_expiry_when_counting", async () => {
     const store = createMemoryRateLimitStore();
-    const expire = vi.spyOn(store, "expire");
+    const increment = vi.spyOn(store, "increment");
     const limiter = createRedisRateLimiter(store, { now: () => NOW });
 
     await limiter.hit(rule, "10.0.0.1");
-    await limiter.hit(rule, "10.0.0.1");
 
-    expect(expire).toHaveBeenCalledTimes(1);
-    expect(expire).toHaveBeenCalledWith(`ratelimit:login:10.0.0.1:${WINDOW}`, 60);
+    expect(increment).toHaveBeenCalledWith(`ratelimit:login:10.0.0.1:${WINDOW}`, 60);
   });
 
   it("should_report_the_seconds_left_in_the_window_when_the_limit_is_exceeded", async () => {
@@ -69,10 +68,9 @@ describe("createRedisRateLimiter", () => {
 
   it("should_reject_when_the_store_fails", async () => {
     const store: RateLimitStore = {
-      incr: async () => {
+      increment: async () => {
         throw new Error("connection lost");
       },
-      expire: async () => 1,
     };
     const limiter = createRedisRateLimiter(store, { now: () => NOW });
 
@@ -80,10 +78,54 @@ describe("createRedisRateLimiter", () => {
   });
 
   it("should_reject_when_the_store_is_slower_than_the_timeout", async () => {
-    const store: RateLimitStore = { incr: () => new Promise(() => {}), expire: async () => 1 };
+    const store: RateLimitStore = { increment: () => new Promise(() => {}) };
     const limiter = createRedisRateLimiter(store, { now: () => NOW, timeoutMs: 5 });
 
     await expect(limiter.hit(rule, "10.0.0.1")).rejects.toThrow("timed out");
+  });
+});
+
+describe("redisRateLimitStore", () => {
+  type Results = [Error | null, unknown][] | null;
+  function fakeRedis(results: Results) {
+    const calls: unknown[][] = [];
+    const chain = {
+      incr: (...args: unknown[]) => (calls.push(["incr", ...args]), chain),
+      expire: (...args: unknown[]) => (calls.push(["expire", ...args]), chain),
+      exec: async () => results,
+    };
+    return { redis: { multi: () => chain }, calls };
+  }
+
+  it("should_count_and_set_the_expiry_in_one_transaction_when_incrementing", async () => {
+    const { redis, calls } = fakeRedis([
+      [null, 3],
+      [null, 0],
+    ]);
+
+    const count = await redisRateLimitStore(redis).increment("k", 60);
+
+    expect(count).toBe(3);
+    // NX: only the first hit of a window sets the expiry, and every hit retries it if it failed.
+    expect(calls).toEqual([
+      ["incr", "k"],
+      ["expire", "k", 60, "NX"],
+    ]);
+  });
+
+  it("should_reject_when_a_command_in_the_transaction_fails", async () => {
+    const { redis } = fakeRedis([
+      [null, 1],
+      [new Error("ERR syntax error"), null],
+    ]);
+
+    await expect(redisRateLimitStore(redis).increment("k", 60)).rejects.toThrow("syntax error");
+  });
+
+  it("should_reject_when_the_transaction_is_discarded", async () => {
+    const { redis } = fakeRedis(null);
+
+    await expect(redisRateLimitStore(redis).increment("k", 60)).rejects.toThrow("discarded");
   });
 });
 
