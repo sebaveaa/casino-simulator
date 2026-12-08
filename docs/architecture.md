@@ -11,7 +11,7 @@ El monorepo usa npm workspaces (`shared`, `backend`, `frontend`):
 | Workspace | Paquete | Punto de entrada | Responsabilidad |
 |---|---|---|---|
 | `shared/` | `@casino/shared` | [`shared/src/index.ts`](../shared/src/index.ts) | Tipos, esquemas Zod, dinero (`Money` en unidades menores), RNG *provably fair*, rutas HTTP (`apiPaths`) y reglas puras de juego. |
-| `backend/` | `@casino/backend` | [`backend/main.ts`](../backend/main.ts) | API HTTP Fastify (`PROCESS_ROLE=api`) y proceso worker (`PROCESS_ROLE=worker`), persistencia PostgreSQL (Kysely) y Redis pub/sub. |
+| `backend/` | `@casino/backend` | [`backend/main.ts`](../backend/main.ts) | API HTTP Fastify (`PROCESS_ROLE=api`) y proceso worker (`PROCESS_ROLE=worker`), persistencia PostgreSQL (Kysely), Redis pub/sub y caché de historiales de rondas. |
 | `frontend/` | `@casino/frontend` | [`frontend/src/main.tsx`](../frontend/src/main.tsx) | SPA React + Vite (`react-router`, PixiJS v8 para ruleta/carreras, CSS/SVG para blackjack y minijuegos). Usa mock en memoria salvo que `VITE_API_URL` apunte a la API. |
 | `load/` | — | [`load/crash-load.js`](../load/crash-load.js) | Pruebas de carga en k6 para Crash ([`load/README.md`](../load/README.md)). |
 
@@ -34,7 +34,8 @@ El servidor HTTP se ensambla en [`buildApp`](../backend/platform/app.ts) y regis
 - **Tiempo real (`backend/realtime/`):**
   - SSE de carreras (`GET /races/stream`) suscrito al canal Redis `races` ([`redis-race-events.ts`](../backend/realtime/redis-race-events.ts)).
   - SSE de Crash (`GET /games/crash/:game/events`) suscrito al canal Redis `crash` con envolvente `{ game, event }` ([`redis-crash-events.ts`](../backend/realtime/redis-crash-events.ts)).
-- **Worker (`backend/worker/main.ts`):** ejecuta el ciclo de rondas de carreras (`advanceRaces`) y un ciclo independiente por cada juego de `CRASH_GAMES` (`advanceCrash`).
+- **Caché (`backend/platform/cache.ts`):** *cache-aside* en Redis con falla abierta para `GET /games/crash/:game/rounds` (TTL 30 s, [`history-cache.ts`](../backend/games/crash/history-cache.ts)) y para `GET /races/rounds/:roundId` cuando la ronda ya está liquidada (TTL 1 h). Detalle en la sección 6.1 del README.
+- **Worker (`backend/worker/main.ts`):** ejecuta el ciclo de rondas de carreras (`advanceRaces`) y un ciclo independiente por cada juego de `CRASH_GAMES` (`advanceCrash`), que borra la clave del historial del juego tras resolver o liquidar una ronda.
 
 ---
 

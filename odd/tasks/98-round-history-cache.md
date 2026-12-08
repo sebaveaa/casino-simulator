@@ -2,7 +2,11 @@
 
 Issue: [#98](https://github.com/sebaveaa/casino-simulator/issues/98)
 
-Status: In progress.
+Status: Implemented locally. Review pending.
+
+Delivery: two stacked PRs. The first adds the cache module (T1), the second uses it for Crash and
+races and documents it (T2–T4). Splitting after Crash instead would leave a first PR of about 520
+lines, most of it tests.
 
 ## Objective
 
@@ -22,7 +26,7 @@ truth and a Valkey outage never fails a request.
   its status), before publishing the event.
 - [x] T3. Race rounds: `GET /races/rounds/:roundId` caches only `settled` rounds (TTL 1 h); any other
   status, or a missing round, is always read from PostgreSQL.
-- [ ] T4. Docs: README §6.1 "Qué se cachea", the Redis row of §6, §10 and `docs/architecture.md`.
+- [x] T4. Docs: README §6.1 "Qué se cachea", the Redis row of §6, §10 and `docs/architecture.md`.
 
 ## Acceptance criteria
 
@@ -39,3 +43,14 @@ truth and a Valkey outage never fails a request.
 - `cd backend && npx vitest run --maxWorkers=2` (also `shared/` and `frontend/`).
 - With `docker compose up -d postgres redis` and migrations:
   `TEST_DATABASE_URL=… TEST_REDIS_URL=… npx vitest run --maxWorkers=1` in `backend/`.
+
+## Verification evidence
+
+- `npm run lint` and `npm run typecheck` passed in every workspace.
+- Backend with PostgreSQL (port 5433) and Redis: 51 files, 425 tests passed, none skipped.
+- Shared: 19 files, 286 tests passed. Frontend: 41 files, 450 tests passed.
+- Without the worker's invalidation, both new `crash-cycle` integration tests failed (the history
+  stayed empty); with it they pass.
+- Local API against the Compose databases: two `GET /games/crash/dino-crash/rounds` logged
+  `cache miss` and then `cache hit` for `cache:crash:rounds:dino-crash`. With the Redis container
+  stopped, `GET /games/crash/aviator/rounds` answered 200 in 17 ms and logged two `warn` lines.
