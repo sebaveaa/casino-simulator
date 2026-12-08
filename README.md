@@ -543,21 +543,37 @@ flowchart LR
 
 ## 8. Seguridad (medidas mínimas)
 
-- HTTPS entre el navegador y CloudFront. El origen usa HTTP hacia el ALB en el MVP. Para habilitar HTTPS en ese tramo, configura un dominio de origen y su certificado regional de ACM. Las conexiones a PostgreSQL y Valkey usan TLS.
-- Contraseñas con hash (bcrypt/argon2), nunca en texto plano.
-- Autenticación con tokens; la lógica de autorización vive en el backend.
-- El canal SSE exige autenticación igual que la API; un jugador solo recibe eventos públicos de la carrera, nunca datos de otros jugadores.
-- **Secretos fuera del repositorio:** solo variables de entorno; el repo incluye `.env.example` sin valores reales.
-- El límite de tasa (*rate limiting*) por usuario en Redis está planificado. Cada proceso de la API mantiene dos contadores SSE en memoria. Cada usuario puede abrir hasta tres conexiones de Carreras y hasta tres conexiones de Crash por proceso.
+**Implementado:**
+
+- **Transporte.** HTTPS entre el navegador y CloudFront: redirige a HTTPS las peticiones HTTP al portal y solo acepta HTTPS en la API. El grupo de seguridad del ALB solo admite tráfico desde la red de CloudFront (lista de prefijos administrada por AWS). Las conexiones a PostgreSQL (`sslmode=verify-full`) y a Valkey (`rediss://`) usan TLS.
+- **Contraseñas** con hash bcrypt (`bcryptjs`, costo 10), nunca en texto plano.
+- **Autenticación** con JWT firmados con HS256 (`jose`) y con vencimiento; la autorización vive en el backend. Los endpoints del backoffice, además del rol del token, consultan en PostgreSQL el rol vigente en cada solicitud, así que revocar el acceso surte efecto aunque el token no haya vencido.
+- El canal SSE exige autenticación igual que la API; un jugador solo recibe eventos públicos de la ronda, nunca datos de otros jugadores. Cada proceso de la API mantiene dos contadores SSE en memoria: cada usuario puede abrir hasta tres conexiones de Carreras y hasta tres de Crash por proceso.
+- **CORS** limitado a la lista de orígenes de `ALLOWED_ORIGINS`; en AWS, la URL de CloudFront.
+- **Secretos fuera del repositorio:** la aplicación los recibe como variables de entorno; en AWS, ECS los lee de SSM Parameter Store al arrancar cada tarea. El repo incluye `.env.example` sin valores reales.
+- **Despliegue sin llaves:** GitHub Actions asume un rol de AWS por OIDC.
 - Validación estricta de entradas en la API (esquemas Zod).
 - El cliente nunca decide resultados ni saldos.
 
+**Pendiente:**
+
+- El tramo entre CloudFront y el ALB usa HTTP porque el proyecto no tiene dominio propio. Para habilitar HTTPS ahí hacen falta un dominio de origen y su certificado regional de ACM ([guía de despliegue](infra/README.md#estado-del-entorno)).
+- El límite de tasa (*rate limiting*) por usuario en Redis está planificado.
+
 ## 9. Observabilidad
 
-- Logs estructurados (JSON) con identificador de petición y de transacción.
-- Endpoint de salud (`/health`) para monitoreo del servicio, que comprueba PostgreSQL y Redis.
-- Monitoreo de errores y métricas básicas: tasa de errores, latencia, apuestas por minuto, **conexiones SSE activas** y duración de la liquidación de cada carrera.
-- **Chequeo de conciliación:** una verificación periódica que confirma que la suma del ledger es cero y que los saldos coinciden con los asientos.
+**Implementado:**
+
+- **Logs estructurados.** La API escribe logs JSON con pino, y Fastify agrega a cada línea de una petición su identificador (`reqId`). El worker escribe por consola líneas de texto plano. En AWS, ECS envía la salida de ambos procesos y de la migración a CloudWatch Logs (`/ecs/casino-cloud`), con retención de 7 días; `down` elimina el grupo de logs (§7).
+- **Endpoint de salud** (`/health`), que comprueba PostgreSQL y Redis: responde `200` si ambos están sanos y `503` si alguno falla. El ALB lo usa para el chequeo de salud de la API.
+- **Monitoreo en el backoffice** (`/admin`, roles `operator` y `admin`): apuestas aceptadas en los últimos cinco minutos y rondas compartidas cerradas o resueltas que esperan liquidación, con las atrasadas marcadas ([`docs/backoffice.md`](docs/backoffice.md)).
+- **Conciliación a mano:** [`load/reconcile.sql`](load/reconcile.sql) confirma que cada transacción suma cero, que cada saldo coincide con sus asientos, que la suma de todos los saldos es cero y que no hay pagos duplicados. Se ejecuta después de una prueba de carga ([`load/README.md`](load/README.md#conciliar-después-de-la-corrida)).
+
+**Planificado:**
+
+- Métricas de latencia, tasa de errores, apuestas por minuto, **conexiones SSE activas** y duración de la liquidación de cada ronda.
+- Alarmas en CloudWatch sobre errores y salud del servicio.
+- Conciliación periódica y automática del ledger.
 
 ## 10. Escalabilidad (análisis inicial)
 
