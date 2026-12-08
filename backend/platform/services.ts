@@ -7,6 +7,7 @@ import type { SeedPairService } from "../rng/seed-pair-service";
 import { stubSeedPairService } from "../rng/stub";
 import { stubWalletService } from "../wallet/stub";
 import type { WalletService } from "../wallet/wallet-service";
+import { type Cache, noCache } from "./cache";
 
 /** The module services routes depend on. Each module ticket swaps its stub for the real one. */
 export type Services = {
@@ -15,6 +16,8 @@ export type Services = {
   seedPairs: SeedPairService;
   tokens: TokenService;
   raceEvents: RaceEventBus;
+  /** Cache-aside for public round reads (README §6.1). */
+  cache: Cache;
 };
 
 export const stubServices: Services = {
@@ -23,4 +26,5 @@ export const stubServices: Services = {
   seedPairs: stubSeedPairService,
   tokens: stubTokenService,
   raceEvents: createMemoryRaceEventBus(),
+  cache: noCache,
 };

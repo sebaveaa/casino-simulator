@@ -12,7 +12,7 @@ truth and a Valkey outage never fails a request.
 
 ## Work units
 
-- [ ] T1. Cache module (`backend/platform/cache.ts`): `getOrLoad(key, ttlSeconds, loader, options)`
+- [x] T1. Cache module (`backend/platform/cache.ts`): `getOrLoad(key, ttlSeconds, loader, options)`
   stores JSON with `SET … EX`, logs hit and miss at `debug`, and fails open with a `warn` when Valkey
   throws, times out or returns a value that no longer parses. `invalidate(key)` never throws. A
   pass-through `noCache` is the stub service.
