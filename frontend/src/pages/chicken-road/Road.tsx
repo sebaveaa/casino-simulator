@@ -59,13 +59,14 @@ const SPARKLES = [
 ];
 
 /**
- * Horizontal center of a position, over the grid `96px repeat(6, 1fr) 84px`. Inside
- * `translateX`, percentages are of the full-width mover, so they match the grid's width.
+ * Horizontal center of a position, over the grid `start repeat(6, 1fr) finish`, whose sidewalk and
+ * finish widths are the CSS variables `--cr-start-w` and `--cr-finish-w` (narrower on a phone).
+ * Inside `translateX`, percentages are of the full-width mover, so they match the grid's width.
  */
-function chickenX(position: number): string {
-  if (position === 0) return "48px";
-  if (position === LANE_COUNT + 1) return "calc(100% - 42px)";
-  return `calc(96px + ${position - 0.5} * (100% - 180px) / ${LANE_COUNT})`;
+export function chickenX(position: number): string {
+  if (position === 0) return "calc(var(--cr-start-w) / 2)";
+  if (position === LANE_COUNT + 1) return "calc(100% - var(--cr-finish-w) / 2)";
+  return `calc(var(--cr-start-w) + ${position - 0.5} * (100% - var(--cr-start-w) - var(--cr-finish-w)) / ${LANE_COUNT})`;
 }
 
 /**

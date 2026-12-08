@@ -2886,21 +2886,37 @@ main {
   transform: rotate(-3deg);
 }
 
+/* One column up to 58rem: the road, the panel right under it, then the history. From 58rem the
+   panel sits beside the road and the history goes under the road. */
 .cr-content {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "road"
+    "panel"
+    "history";
+  align-items: start;
   gap: 24px;
 }
 
+@media (min-width: 58rem) {
+  .cr-content {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "road panel"
+      "history panel";
+  }
+}
+
 .cr-road-area {
-  flex: 999 1 560px;
+  grid-area: road;
   min-width: 0;
 }
 
 .cr-panel {
   display: flex;
-  flex: 1 1 300px;
+  grid-area: panel;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
@@ -2979,11 +2995,16 @@ main {
   overflow-x: auto;
 }
 
-/* Cars drive past the road's edges; the road clips them, so the scroller never grows. */
+/* Cars drive past the road's edges; the road clips them, so the scroller never grows. The widths
+   of the sidewalk and the finish and the height of the crosswalk are variables, so a phone gets a
+   shorter road that fits its width (Road.tsx places the chicken with the same widths). */
 .cr-road {
+  --cr-start-w: 96px;
+  --cr-finish-w: 84px;
+  --cr-walk: 150px;
   position: relative;
   display: grid;
-  grid-template-columns: 96px repeat(6, minmax(72px, 1fr)) 84px;
+  grid-template-columns: var(--cr-start-w) repeat(6, minmax(72px, 1fr)) var(--cr-finish-w);
   min-width: 620px;
   height: 360px;
   overflow: hidden;
@@ -3022,8 +3043,8 @@ main {
   content: "";
 }
 
-/* Asphalt with the crosswalk the chicken walks on (y 150 to 206, under its feet), and long sun
-   dashes between lanes. */
+/* Asphalt with the crosswalk the chicken walks on (56px from --cr-walk down, under its feet), and
+   long sun dashes between lanes. */
 .cr-lane {
   --cr-zebra:
     repeating-linear-gradient(
@@ -3031,7 +3052,7 @@ main {
       color-mix(in srgb, var(--chalk) 24%, transparent) 0 9px,
       transparent 9px 18px
     )
-    0 150px / 100% 56px no-repeat;
+    0 var(--cr-walk) / 100% 56px no-repeat;
   background: var(--cr-zebra), #2f2f33;
 }
 
@@ -3057,7 +3078,7 @@ main {
 
 .cr-lane.is-next::before {
   position: absolute;
-  top: 168px;
+  top: calc(var(--cr-walk) + 18px);
   left: 50%;
   width: 18px;
   height: 18px;
@@ -3236,7 +3257,7 @@ main {
 }
 
 .cr-hit-car {
-  top: 126px;
+  top: calc(var(--cr-walk) - 24px);
   transform: rotate(-12deg);
   animation: cr-car-drop 450ms var(--ease-spring) both;
 }
@@ -3244,7 +3265,7 @@ main {
 /* ¡PAF! sits on a sun starburst that spins in as the car lands. */
 .cr-paf-burst {
   position: absolute;
-  top: 54px;
+  top: calc(var(--cr-walk) - 96px);
   left: 50%;
   width: 104px;
   height: 104px;
@@ -3254,7 +3275,7 @@ main {
 
 .cr-paf {
   position: absolute;
-  top: 92px;
+  top: calc(var(--cr-walk) - 58px);
   left: 50%;
   padding: 2px 10px;
   border: var(--outline);
@@ -3314,7 +3335,7 @@ main {
 }
 
 /* The chicken's spot at the mover's left edge: its shadow, the chicken, then feathers or
-   sparkles. The chicken's center is 176px down. */
+   sparkles. The chicken's center is 26px below --cr-walk. */
 .cr-chicken-spot {
   position: absolute;
   top: 0;
@@ -3324,7 +3345,7 @@ main {
 /* A soft shadow under the feet; it shrinks while the chicken is in the air. */
 .cr-chicken-shadow {
   position: absolute;
-  top: 198px;
+  top: calc(var(--cr-walk) + 48px);
   left: -22px;
   width: 44px;
   height: 10px;
@@ -3348,7 +3369,7 @@ main {
 /* Squashes from its feet on take-off and landing. */
 .cr-chicken {
   position: absolute;
-  top: 148px;
+  top: calc(var(--cr-walk) - 2px);
   left: 0;
   width: 56px;
   height: 56px;
@@ -3414,7 +3435,7 @@ main {
 /* Feathers fly off once the car lands; Road.tsx sets where each one goes. */
 .cr-feather {
   position: absolute;
-  top: 164px;
+  top: calc(var(--cr-walk) + 14px);
   left: -8px;
   width: 16px;
   height: 24px;
@@ -3446,7 +3467,7 @@ main {
 /* Sparkles pop around the chicken after a win and stay. */
 .cr-sparkle {
   position: absolute;
-  top: calc(176px + var(--sy));
+  top: calc(var(--cr-walk) + 26px + var(--sy));
   left: var(--sx);
   width: var(--size);
   height: var(--size);
@@ -3481,7 +3502,7 @@ main {
   }
 
   .cr-traffic {
-    top: var(--car-top);
+    top: calc(var(--car-top) * var(--cr-park, 1));
     animation: none;
   }
 
@@ -3791,6 +3812,7 @@ main {
 
 .cr-history {
   display: flex;
+  grid-area: history;
   flex-direction: column;
   gap: 8px;
   margin-top: 20px;
@@ -4024,7 +4046,7 @@ main {
 
 /* History under the road, as a card of pills. */
 .chicken-road .cr-history {
-  margin-top: 20px;
+  margin-top: 0;
   padding: 14px 16px 16px;
   border: var(--outline);
   border-radius: var(--radius-md);
@@ -4042,7 +4064,80 @@ main {
   font-size: 0.9rem;
 }
 
+/* A phone gets a shorter road that fits its width, the finish in view: narrower sidewalk and
+   finish, the crosswalk higher, smaller cars and chicken, and the lane pills in two staggered rows
+   so each can be wider than its lane and stay legible. Below 320px the road scrolls inside its
+   card. */
 @media (max-width: 30rem) {
+  .cr-road {
+    --cr-start-w: 64px;
+    --cr-finish-w: 44px;
+    --cr-walk: 104px;
+    --cr-park: 0.62;
+    grid-template-columns: var(--cr-start-w) repeat(6, minmax(34px, 1fr)) var(--cr-finish-w);
+    min-width: 312px;
+    height: 236px;
+  }
+
+  .cr-start,
+  .cr-lane,
+  .cr-finish {
+    padding-top: 8px;
+  }
+
+  .cr-road-label {
+    padding: 1px 4px;
+    font-size: 0.66rem;
+  }
+
+  .cr-mult {
+    padding: 1px 5px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .cr-lane:is([data-lane="2"], [data-lane="4"], [data-lane="6"]) .cr-mult {
+    margin-top: 28px;
+  }
+
+  .cr-car-slot {
+    width: 24px;
+    height: 40px;
+    margin-left: -12px;
+  }
+
+  .cr-chicken {
+    top: calc(var(--cr-walk) + 10px);
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+  }
+
+  .cr-check {
+    bottom: 10px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .cr-finish-flag {
+    bottom: 10px;
+    width: 36px;
+    height: 36px;
+    margin-left: -18px;
+  }
+
+  .cr-flag-art {
+    width: 16px;
+    height: 26px;
+  }
+
+  .cr-paf-burst {
+    top: calc(var(--cr-walk) - 80px);
+    width: 80px;
+    height: 80px;
+    margin-left: -40px;
+  }
+
   .chicken-road .cr-panel {
     padding: 28px 18px 18px;
   }

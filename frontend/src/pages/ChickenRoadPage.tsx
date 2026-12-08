@@ -70,7 +70,6 @@ export function ChickenRoadPage() {
       <div className="cr-content">
         <section className="cr-road-area" aria-label="Carretera">
           <Road view={roadView} />
-          <GameHistory games={history} />
         </section>
 
         <aside
@@ -96,6 +95,9 @@ export function ChickenRoadPage() {
           )}
           <FairnessBlock fairness={fairness} />
         </aside>
+
+        {/* Under the road on a desktop, under the panel on a phone (see `.cr-content`). */}
+        <GameHistory games={history} />
       </div>
     </div>
   );
