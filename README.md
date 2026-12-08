@@ -400,7 +400,47 @@ Guacharasaurio y Despegue (4.6) usan el mismo esquema: el `server_seed` de la ro
 
 ### 5.3 Verificador en el navegador
 
-El frontend incluye bloques de verificación integrados en cada juego que usan las mismas funciones puras (`resolve` o `resolveCrash`) del paquete compartido (`shared/`). El jugador consulta los datos de su apuesta o ronda, el navegador recalcula el resultado y lo compara con el registrado. En la ruleta se verifica la tirada completa: un único número decide todas sus selecciones.
+La pantalla **`/verify`** (enlace «Verificar» en la cabecera) comprueba un resultado sin pedirle al servidor que lo recalcule. El navegador hace dos cosas con las mismas funciones puras del paquete compartido (`shared/`) que usa el servidor:
+
+1. Calcula el SHA-256 de la semilla revelada con `hashServerSeed` y lo compara con el hash publicado antes de la apuesta.
+2. Recalcula el resultado (`roulette.resolve`, `chickenRoad.resolve`, `blackjack.resolve`, `resolveRace` o `resolveCrash`) y dice si coincide con el registrado.
+
+Sirve para los seis juegos:
+
+| Juego | Semilla | Qué pide la pantalla |
+|---|---|---|
+| Ruleta | Par del jugador (5.1) | `server_seed`, hash, `client_seed`, `nonce` y, si se quiere comparar, el número registrado. Desde el enlace también recalcula lo que pagó cada selección de la tirada. |
+| Cruza la Calle | Par del jugador | Lo anterior, el estado de la partida (perdida, retirada o en la meta) y los carriles cruzados. |
+| Blackjack | Par del jugador (el `nonce` es el del zapato) | Lo anterior, la posición de la mano en el zapato (`card_offset`) y las acciones en orden (pedir, plantarse, doblar, separar). Compara cada carta de las manos y de la banca. |
+| Carreras | Semilla de la ronda (5.2) | Solo el id de la ronda: la pantalla pide la ronda resuelta, que ya trae la semilla revelada, el hash y el orden de llegada. |
+| Guacharasaurio y Despegue | Semilla de la ronda | Solo el id de la ronda, que se busca entre las últimas 50 rondas del juego. Si es más antigua, se pegan la semilla y el hash. |
+
+**Cómo se usa.** Cada bloque de equidad de los juegos tiene un enlace **Verificar** que abre `/verify` con los datos ya puestos en la URL, así que no hay que copiar nada a mano. En los juegos del par, el `server_seed` se conoce solo al rotar el par:
+
+```text
+Billetera → Par de semillas
+  Hash de la semilla del servidor   3f2a…c91e
+  Semilla del cliente               mi-semilla
+  Próximo nonce                     12
+  [Cambiar semilla]  [Rotar semillas]
+
+Rotar semillas → Última semilla revelada
+  Semilla del servidor   9b41…07d2
+  Hash publicado         3f2a…c91e
+```
+
+El navegador guarda los pares revelados, de modo que al abrir el enlace «Verificar» de una apuesta de ese par la semilla se completa sola. Si el par sigue activo, la pantalla lo avisa y muestra el mismo panel para rotarlo ahí mismo. El resultado se ve así:
+
+```text
+Resultado de la verificación
+  Coincide: el resultado es exactamente el que dictan las semillas.
+  Hash de la semilla del servidor   Coincide: SHA-256 de la semilla revelada es el hash publicado.
+  Resultado                         Coincide con el registrado.
+  Número recalculado                8 (negro)
+  Número registrado                 8 (negro)
+```
+
+Con un solo carácter distinto en la semilla, el hash deja de coincidir y la pantalla responde «No coincide.». En la ruleta se verifica la tirada completa: un único número decide todas sus selecciones. En blackjack el historial guarda las cartas y no las decisiones; el enlace reconstruye las acciones a partir de las cartas (cada carta extra es un «pedir», o el «doblar» si la mano dobló) y la verificación confirma que esas cartas salen del zapato comprometido en esa posición.
 
 ---
 
