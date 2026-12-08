@@ -24,7 +24,12 @@ function errorMessage(error: unknown): string {
  * the next nonce. Changing the client seed or rotating reveals the server seed, which verifies
  * every roulette spin, Cruza la Calle game and Blackjack hand drawn from the old pair.
  */
-export function SeedPairPanel() {
+export function SeedPairPanel({
+  onRotated,
+}: {
+  /** Called with the revealed pair after every rotation, so the verifier can use its seed. */
+  onRotated?: (revealed: RevealedSeedPairResponse) => void;
+} = {}) {
   const api = useApi();
   const [active, setActive] = useState<SeedPairResponse | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -53,6 +58,7 @@ export function SeedPairPanel() {
       setRevealed(rotation.revealed);
       setActive(rotation.active);
       setLoadFailed(false);
+      onRotated?.(rotation.revealed);
       return true;
     } catch (failure) {
       setError(errorMessage(failure));

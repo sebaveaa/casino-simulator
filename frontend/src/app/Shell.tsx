@@ -68,6 +68,7 @@ export function Shell() {
             Inicio
           </NavLink>
           <NavLink to="/wallet">Billetera</NavLink>
+          <NavLink to="/verify">Verificar</NavLink>
           {session && isStaff(session.user.role) && <NavLink to="/admin">Operaciones</NavLink>}
         </nav>
         <div className="header-end">
