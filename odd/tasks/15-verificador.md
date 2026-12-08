@@ -35,7 +35,7 @@ Stacked pull requests, each around the 400-line review target:
 
 ## Work units
 
-- [ ] T1. `ApiClient.setClientSeed` and `ApiClient.rotateSeedPair` over HTTP and in the mock. The
+- [x] T1. `ApiClient.setClientSeed` and `ApiClient.rotateSeedPair` over HTTP and in the mock. The
   mock draws roulette, Cruza la Calle and Blackjack from one seed pair, refuses to rotate (409)
   while a Cruza la Calle game or a Blackjack hand is in progress, and a rotation ends the
   Blackjack shoe, as the backend does.

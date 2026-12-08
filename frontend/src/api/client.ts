@@ -37,9 +37,12 @@ import type {
   RaceBetResponse,
   RaceEvent,
   RegisterRequest,
+  RotateSeedPairResponse,
   RouletteBetRequest,
   RouletteBetResponse,
   SeedPairResponse,
+  SetClientSeedRequest,
+  SetClientSeedResponse,
   TransactionHistoryQueryInput,
   TransactionHistoryResponse,
 } from "@casino/shared";
@@ -87,6 +90,13 @@ export interface ApiClient {
   ): () => void;
   /** The active seed pair: its hash is the one the next game will carry. */
   getSeedPair(): Promise<SeedPairResponse>;
+  /**
+   * Sets the client seed, which rotates the pair: the old server seed is revealed and a new pair
+   * starts at nonce 0. 409 while a game drawn from the active pair is in progress.
+   */
+  setClientSeed(body: SetClientSeedRequest): Promise<SetClientSeedResponse>;
+  /** Reveals the active server seed and starts a new pair with the same client seed; 409 as above. */
+  rotateSeedPair(): Promise<RotateSeedPairResponse>;
   startChickenRoadGame(
     body: ChickenRoadStartRequest,
     idempotencyKey: string,

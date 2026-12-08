@@ -30,8 +30,10 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   raceBetResponseSchema,
   raceEventSchema,
+  rotateSeedPairResponseSchema,
   rouletteBetResponseSchema,
   seedPairResponseSchema,
+  setClientSeedResponseSchema,
   transactionHistoryResponseSchema,
 } from "@casino/shared";
 import type { z } from "zod";
@@ -385,6 +387,14 @@ export function createHttpApiClient(options: HttpApiClientOptions): ApiClient {
       }),
     watchRaces,
     getSeedPair: () => request(seedPairResponseSchema, { method: "GET", path: apiPaths.seedPair }),
+    setClientSeed: (body) =>
+      request(setClientSeedResponseSchema, {
+        method: "PUT",
+        path: apiPaths.seedPairClientSeed,
+        body,
+      }),
+    rotateSeedPair: () =>
+      request(rotateSeedPairResponseSchema, { method: "POST", path: apiPaths.seedPairRotate }),
     startChickenRoadGame: (body, idempotencyKey) =>
       request(chickenRoadStartResponseSchema, {
         method: "POST",
