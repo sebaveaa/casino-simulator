@@ -119,12 +119,86 @@ function crashApi(initial: CrashCurrentResponse, history: CrashRound[] = []) {
   };
 }
 
-async function renderCrash(client: ApiClient) {
+const TITLES = { "dino-crash": "Guacharasaurio", aviator: "Despegue" } as const;
+
+async function renderCrash(client: ApiClient, game: keyof typeof TITLES = "dino-crash") {
   seedSession();
-  const router = createMemoryRouter(routes, { initialEntries: ["/games/mini/dino-crash"] });
+  const router = createMemoryRouter(routes, { initialEntries: [`/games/mini/${game}`] });
   render(<App client={client} router={router} />);
-  await screen.findByRole("heading", { level: 1, name: "Guacharasaurio" });
+  await screen.findByRole("heading", { level: 1, name: TITLES[game] });
 }
+
+// The Guacharasaurio starts running (arranca); only the plane takes off (despega).
+describe.each([
+  {
+    game: "dino-crash" as const,
+    startsIn: "arranca en",
+    waiting: "Esperando el arranque",
+    started: "Esta ronda ya arrancó. Espera la próxima para apostar.",
+    closing: "Apuestas cerradas: arranca en un instante.",
+    running: "¡En carrera!",
+    firstStep: "Elige el monto y pulsa Apostar antes del arranque.",
+    secondStep:
+      "Cuando arranque, pulsa Retirar (o Enter / Espacio) para cobrar tu apuesta por el multiplicador.",
+    fairness: /se publica antes del arranque\./,
+    other: /despeg|vuelo/i,
+  },
+  {
+    game: "aviator" as const,
+    startsIn: "despega en",
+    waiting: "Esperando el despegue",
+    started: "Esta ronda ya despegó. Espera la próxima para apostar.",
+    closing: "Apuestas cerradas: despega en un instante.",
+    running: "¡En vuelo!",
+    firstStep: "Elige el monto y pulsa Apostar antes del despegue.",
+    secondStep:
+      "Cuando despegue, pulsa Retirar (o Enter / Espacio) para cobrar tu apuesta por el multiplicador.",
+    fairness: /se publica antes del despegue\./,
+    other: /arranc|carrera/i,
+  },
+])("CrashPage wording ($game)", (copy) => {
+  it("counts down to the start, folds its own steps and explains the hash", async () => {
+    const api = crashApi(current(openRound()));
+    await renderCrash(api.client, copy.game);
+    await waitFor(() => expect(screen.getByText(copy.startsIn, { exact: false })).toBeTruthy());
+    const steps = Array.from(
+      (
+        screen.getByText("¿Cómo se juega?").closest("details") as HTMLDetailsElement
+      ).querySelectorAll("ol > li"),
+    ).map((li) => li.textContent);
+    expect(steps.slice(0, 2)).toEqual([copy.firstStep, copy.secondStep]);
+    expect(screen.getByText(copy.fairness)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(copy.other);
+  });
+
+  it("waits for the start once the bet is placed", async () => {
+    const api = crashApi(
+      current(openRound(), {
+        betId: BET,
+        stake: "1000",
+        status: "pending",
+        cashoutHundredths: null,
+        payout: null,
+      }),
+    );
+    await renderCrash(api.client, copy.game);
+    expect(await screen.findByRole("button", { name: copy.waiting })).toBeTruthy();
+  });
+
+  it("says the round already started, while it runs without a bet", async () => {
+    const api = crashApi(current(flyingRound()));
+    await renderCrash(api.client, copy.game);
+    await waitFor(() => expect(screen.getByText(copy.started)).toBeTruthy());
+    expect(screen.getByText(copy.running)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(copy.other);
+  });
+
+  it("says it starts in a moment once the bets close", async () => {
+    const api = crashApi(current({ ...openRound(), closesAt: iso(Date.now() - 1000) }));
+    await renderCrash(api.client, copy.game);
+    await waitFor(() => expect(screen.getByText(copy.closing)).toBeTruthy());
+  });
+});
 
 describe("CrashPage (Guacharasaurio)", () => {
   it("shows the betting phase and the stake form for an open round", async () => {
@@ -161,7 +235,7 @@ describe("CrashPage (Guacharasaurio)", () => {
     expect(details.open).toBe(false);
     const steps = Array.from(details.querySelectorAll("ol > li")).map((li) => li.textContent);
     expect(steps).toHaveLength(3);
-    expect(steps[0]).toMatch(/Apostar antes del despegue/);
+    expect(steps[0]).toMatch(/Apostar antes del arranque/);
     expect(steps[1]).toMatch(/Retirar \(o Enter \/ Espacio\)/);
   });
 
@@ -201,7 +275,7 @@ describe("CrashPage (Guacharasaurio)", () => {
   it("keeps the stake form, disabled, while a round flies without a bet", async () => {
     const api = crashApi(current(flyingRound()));
     await renderCrash(api.client);
-    await waitFor(() => expect(screen.getByText(/ya despegó/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/ya arrancó/)).toBeTruthy());
     const { parts, field } = panelParts();
     expect(parts).toEqual(PARTS);
     expect(field.disabled).toBe(true);
@@ -248,7 +322,7 @@ describe("CrashPage (Guacharasaurio)", () => {
       }),
     );
     await renderCrash(api.client);
-    const waiting = await screen.findByRole("button", { name: "Esperando el despegue" });
+    const waiting = await screen.findByRole("button", { name: "Esperando el arranque" });
     expect((waiting as HTMLButtonElement).disabled).toBe(true);
     expect(panelParts().field.disabled).toBe(true);
   });
@@ -280,7 +354,7 @@ describe("CrashPage (Guacharasaurio)", () => {
     const api = crashApi(current(flyingRound()));
     await renderCrash(api.client);
     await waitFor(() =>
-      expect(screen.getByText(/Esta ronda ya despegó\. Espera la próxima/)).toBeTruthy(),
+      expect(screen.getByText(/Esta ronda ya arrancó\. Espera la próxima/)).toBeTruthy(),
     );
     expect(screen.queryByRole("button", { name: /Retirar/ })).toBeNull();
   });
@@ -329,7 +403,7 @@ describe("CrashPage (Guacharasaurio)", () => {
   it("does not cash out from the keyboard without a bet, or before takeoff", async () => {
     const flyingNoBet = crashApi(current(flyingRound()));
     await renderCrash(flyingNoBet.client);
-    await waitFor(() => expect(screen.getByText(/ya despegó/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/ya arrancó/)).toBeTruthy());
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
     });

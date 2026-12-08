@@ -111,3 +111,8 @@ with and without reduced motion.
 - T6 done. `npm run lint` clean (0 warnings); `npm run typecheck` clean; frontend tests at the tip
   in the close-out entry of the state file; screenshots at 1280, 768, 375, 360 and 320 px with and
   without reduced motion.
+- Follow-up after the screen review: the Guacharasaurio runs, it does not take off. The Crash
+  copy that named the start moves to `crash/copy.ts`, one entry per game: "arranca en", "Esperando
+  el arranque", "Esta ronda ya arrancó…", "¡En carrera!", its own how-to steps and "antes del
+  arranque" in "Ronda verificable"; Despegue keeps its words. Tests: `CrashPage` four cases per game
+  (eight new), frontend 475/475.

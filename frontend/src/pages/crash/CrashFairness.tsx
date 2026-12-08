@@ -1,17 +1,20 @@
-/** "Ronda verificable": the hash before takeoff, and the seed once the round has crashed. */
+/** "Ronda verificable": the hash before the start, and the seed once the round has crashed. */
 export function CrashFairness({
   serverSeedHash,
   serverSeed,
+  beforeStart,
 }: {
   serverSeedHash: string;
   serverSeed?: string;
+  /** "antes del despegue" / "antes del arranque", from the game's copy. */
+  beforeStart: string;
 }) {
   return (
     <details className="crash-fairness">
       <summary>Ronda verificable</summary>
       <p className="crash-fairness-note">
-        El hash de la semilla del servidor se publica antes del despegue. Al llegar el impacto se
-        revela la semilla, con la que puede comprobar el resultado.
+        El hash de la semilla del servidor se publica {beforeStart}. Al llegar el impacto se revela
+        la semilla, con la que puede comprobar el resultado.
       </p>
       <dl>
         <dt>Hash de la semilla del servidor</dt>
