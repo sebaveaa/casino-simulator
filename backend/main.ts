@@ -6,6 +6,7 @@ import { createRedisCache } from "./platform/cache";
 import { type Config, loadConfig } from "./platform/config";
 import { createLogger } from "./platform/logger";
 import { createPostgresPool, pingPostgres } from "./platform/postgres";
+import { createRedisRateLimiter, redisRateLimitStore } from "./platform/rate-limit";
 import { createRedisClient, pingRedis } from "./platform/redis";
 import { run, type Stoppable } from "./platform/run";
 import { stubServices } from "./platform/services";
@@ -36,6 +37,7 @@ async function startApi(config: Config): Promise<Stoppable> {
       tokens: createJwtTokenService({ secret: config.jwtSecret }),
       raceEvents,
       cache: createRedisCache(redis, { logger }),
+      rateLimiter: createRedisRateLimiter(redisRateLimitStore(redis)),
     },
   });
   await app.listen({ host: "0.0.0.0", port: config.port });

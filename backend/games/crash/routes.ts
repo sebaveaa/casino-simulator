@@ -22,11 +22,13 @@ const gameParamsSchema = z.object({ game: crashGameSchema });
 const cashoutParamsSchema = z.object({ game: crashGameSchema, betId: z.uuid() });
 
 /** The Crash REST routes (PLAN-CRASH §5.2). The SSE stream is a separate module (branch C). */
-export const crashRoutes: ModuleRoutes = async (app, { db, services, requireAuth }) => {
+export const crashRoutes: ModuleRoutes = async (app, { db, services, requireAuth, rateLimit }) => {
   const { wallet, cache } = services;
+  // Bets and game starts count against the per-user rate limit (README §8).
+  const betGuards = [requireAuth(), rateLimit.bets];
   const limits = { min: CRASH_MIN_STAKE, max: CRASH_MAX_STAKE };
 
-  app.post(apiPaths.crashBets, { preHandler: requireAuth() }, async (request, reply) => {
+  app.post(apiPaths.crashBets, { preHandler: betGuards }, async (request, reply) => {
     const { game } = parseWith(gameParamsSchema, request.params);
     const userId = getAuth(request).id;
     const idempotencyKey = readIdempotencyKey(request);

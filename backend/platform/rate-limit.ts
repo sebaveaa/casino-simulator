@@ -9,11 +9,34 @@ import { withTimeout } from "./timeout";
  */
 export const RATE_LIMIT_TIMEOUT_MS = 100;
 
-/** The Redis commands the limiter uses; ioredis's client satisfies it and tests pass a double. */
+/** Where the limiter counts; `redisRateLimitStore` in production, a double in tests. */
 export type RateLimitStore = {
-  incr(key: string): Promise<number>;
-  expire(key: string, seconds: number): Promise<unknown>;
+  /** Adds one to `key` and returns the new count; the key expires `ttlSeconds` after its first hit. */
+  increment(key: string, ttlSeconds: number): Promise<number>;
 };
+
+/** The part of ioredis's `multi()` chain the store uses. */
+type Transaction = {
+  incr(key: string): Transaction;
+  expire(key: string, seconds: number, mode: "NX"): Transaction;
+  exec(): Promise<[Error | null, unknown][] | null>;
+};
+
+/**
+ * `INCR` and `EXPIRE … NX` in one `MULTI`: one round trip under one timeout, and a key never
+ * outlives its window even when an earlier hit failed to set the expiry (`NX` keeps the first one).
+ */
+export function redisRateLimitStore(redis: { multi(): Transaction }): RateLimitStore {
+  return {
+    async increment(key, ttlSeconds) {
+      const results = await redis.multi().incr(key).expire(key, ttlSeconds, "NX").exec();
+      if (!results) throw new Error("rate limit transaction was discarded");
+      const failed = results.find(([error]) => error);
+      if (failed?.[0]) throw failed[0];
+      return Number(results[0]?.[1]);
+    },
+  };
+}
 
 /** At most `limit` requests per subject in each fixed window of `windowSeconds`. */
 export type RateLimitRule = { name: string; limit: number; windowSeconds: number };
@@ -38,8 +61,8 @@ export type RedisRateLimiterOptions = {
 
 /**
  * A fixed-window counter in Valkey (README §8). The key carries the window number, so every API
- * instance counts on the same key and a new window starts from zero; `EXPIRE` on the first hit
- * removes the key once its window is over.
+ * instance counts on the same key and a new window starts from zero; the expiry set on the first
+ * hit removes the key once its window is over.
  */
 export function createRedisRateLimiter(
   store: RateLimitStore,
@@ -51,8 +74,7 @@ export function createRedisRateLimiter(
       const at = now();
       const window = Math.floor(at / windowMs);
       const key = `ratelimit:${rule.name}:${subject}:${window}`;
-      const count = await withTimeout(store.incr(key), timeoutMs);
-      if (count === 1) await withTimeout(store.expire(key, rule.windowSeconds), timeoutMs);
+      const count = await withTimeout(store.increment(key, rule.windowSeconds), timeoutMs);
       const retryAfterSeconds = Math.ceil(((window + 1) * windowMs - at) / 1000);
       return { allowed: count <= rule.limit, retryAfterSeconds };
     },
@@ -71,9 +93,11 @@ export function rateLimitHook(
   subjectOf: (request: FastifyRequest) => string,
 ): preHandlerAsyncHookHandler {
   return async (request, reply) => {
+    // Outside the `try`: a missing subject (no authenticated user) is a bug, not a Valkey failure.
+    const subject = subjectOf(request);
     let result: RateLimitResult;
     try {
-      result = await limiter.hit(rule, subjectOf(request));
+      result = await limiter.hit(rule, subject);
     } catch (error) {
       request.log.warn(
         { rule: rule.name, err: error },

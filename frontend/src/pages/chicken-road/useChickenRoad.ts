@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, useApi } from "../../api";
 import { newUuid } from "../../api/uuid";
 import { useApplyBalance, useRefreshBalance } from "../../app/useBalance";
-import { betErrorMessage } from "../betErrorMessage";
+import { betErrorMessage, keepsIdempotencyKey } from "../betErrorMessage";
 import { prefersReducedMotion } from "../roulette/motion";
 
 /** What the panel shows: the bet form, a game on the road, or a game that ended. */
@@ -33,7 +33,6 @@ export const REVEAL_MS = 450;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const isConflict = (error: unknown) => error instanceof ApiError && error.code === "conflict";
-const isNetwork = (error: unknown) => error instanceof ApiError && error.code === "network";
 
 /**
  * State and requests of the Cruza la Calle screen. The server decides every result; this hook
@@ -188,7 +187,7 @@ export function useChickenRoad() {
           applyBalance(res.balance);
           void refreshBalance();
         } catch (caught) {
-          if (!isNetwork(caught)) pendingKey.current = null;
+          if (!keepsIdempotencyKey(caught)) pendingKey.current = null;
           throw caught;
         }
       }, resyncStart),
