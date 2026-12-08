@@ -663,26 +663,24 @@ Las credenciales reales **nunca** se suben al repositorio. Ver `.env.example`.
 
 ## 14. Plan por etapas
 
-| Etapa | Entregable |
-|---|---|
-| **1.er corte** (28–30 oct) | Autenticación, wallet/ledger (con cuentas de emisión y casa) y ruleta con *provably fair* funcionando de frontend a API a base de datos. Backend en Docker, primer despliegue público, alertas de presupuesto, diagrama inicial y README. |
-| **2.º corte** (9–11 dic) | Animalitos completo: worker, Redis, SSE con pub/sub y verificador en el navegador. CI/CD, secretos gestionados, logs y monitoreo, medidas de seguridad y análisis de escalabilidad. Minijuegos (*reemplazaron a tragamonedas*, §1). |
-| **Entrega final** (15–16 dic) | Informe técnico, prueba de carga sobre una carrera, demostración en vivo y defensa. Blackjack solo si el resto está terminado y probado. |
+| Etapa | Entregable | Estado en `main` |
+|---|---|---|
+| **1.er corte** (28–30 oct) | Autenticación, wallet/ledger (con cuentas de emisión y casa) y ruleta con *provably fair* funcionando de frontend a API a base de datos. Backend en Docker, primer despliegue público, alertas de presupuesto, diagrama inicial y README. | **Hecho.** Auth con JWT, ledger de doble entrada con emisión y casa, ruleta con varias selecciones por tirada y verificación, backend y portal en Docker Compose, despliegue en AWS con Terraform (§7) y presupuesto con alerta al 50 %. El issue #13 registra los criterios del despliegue público. |
+| **2.º corte** (9–11 dic) | Animalitos completo: worker, Redis, SSE con pub/sub y verificador en el navegador. CI/CD, secretos gestionados, logs y monitoreo, medidas de seguridad y análisis de escalabilidad. Minijuegos (*reemplazaron a tragamonedas*, §1). | **Hecho:** Animalitos con worker, Valkey, SSE con pub/sub y bloque de verificación en cada juego; CI en cada pull request y despliegue por GitHub Actions con OIDC; secretos en SSM; logs en CloudWatch, `/health` y monitoreo en el backoffice (§9); seguridad (§8); autoescalado de la API por CPU (§10); Cruza la Calle, Guacharasaurio y Despegue. **En curso:** pantalla del verificador (#15) y caché de historiales en Valkey (#98). **Pendiente:** límite de tasa, métricas y alarmas (§8, §9). |
+| **Entrega final** (15–16 dic) | Informe técnico, prueba de carga sobre una carrera, demostración en vivo y defensa. Blackjack solo si el resto está terminado y probado. | **Hecho por adelantado:** Blackjack con zapato continuo y separación de pares, y la prueba de carga de una carrera con conciliación del ledger en local ([`load/`](load/README.md)). **Pendiente:** reintento auditado de la liquidación (#88), pulido visual de los minijuegos (#100), informe técnico, demostración y defensa. |
 
 ---
 
 ## 15. Equipo
 
-Cada integrante es **dueño** de al menos un módulo: lo implementa, lo documenta y responde por él en la defensa. Todos deben poder explicar el ledger y el flujo de una apuesta.
+Cada integrante es **dueño** de al menos un módulo: lo implementa, lo documenta y responde por él en la defensa. Todos deben poder explicar el ledger y el flujo de una apuesta. [`.github/CODEOWNERS`](.github/CODEOWNERS) asigna a cada dueño la revisión de sus carpetas.
 
-| Integrante | Módulo principal | Apoyo |
+| Integrante | Usuario | Módulos |
 |---|---|---|
-| *Nombre 1* | | |
-| *Nombre 2* | | |
-| *Nombre 3* | | |
-| *Nombre 4* | | |
-| *Nombre 5* | | |
-
-Áreas a repartir: Auth y seguridad · Wallet/Ledger · Juegos y RNG · Worker y tiempo real · Frontend y renderizado · Infraestructura, CI/CD y observabilidad.
+| Sebastián Vera | `sebaveaa` | Infraestructura, CI/CD, auth, wallet/ledger, RNG, ruleta y backoffice |
+| Santiago de Andrade | `PySanti` | Carreras de animalitos, worker y tiempo real |
+| Claudia López | `ClaudiaLopezp` | Guacharasaurio y Despegue (motor Crash) |
+| Juan Sebastián Zamora | `jszamora12` | Blackjack |
+| Juan Quintana | `juandquintanab` | Minijuegos y Cruza la Calle, caché y límite de tasa |
 
 *Proyecto Integrador · Computación en la Nube (INFO-02028) · Facultad de Ingeniería, UCAB · Prof. Jorge Rojas · Semestre sep 2026 – ene 2027*
