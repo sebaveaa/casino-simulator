@@ -447,7 +447,7 @@ Por qué esto limita el lock-in: la aplicación recibe su configuración y secre
 
 ### Diagrama de despliegue
 
-El diagrama muestra el entorno de Ohio (`us-east-2`) tal como lo define Terraform en [`infra/`](infra/README.md). Los recursos del recuadro superior se conservan entre sesiones. Los del recuadro inferior los crea la operación `up` (o `deploy`) y los elimina `down`.
+El diagrama muestra el entorno de Ohio (`us-east-2`) tal como lo describen Terraform en [`infra/`](infra/README.md) y la [guía de despliegue](infra/README.md#preparación). Supabase, los parámetros de SSM, el rol de GitHub Actions y el bucket del estado de Terraform se preparan fuera de Terraform. Los recursos del recuadro superior se conservan entre sesiones. Los del recuadro inferior los crea la operación `up` (o `deploy`) y los elimina `down`.
 
 ```mermaid
 flowchart LR
@@ -489,7 +489,7 @@ flowchart LR
 ```
 
 - **CloudFront** sirve el portal desde un bucket S3 privado y reenvía `/api/*` y `/health` al ALB sin caché. Esa ruta hacia la API solo existe mientras el entorno está encendido.
-- **ECS Fargate** ejecuta la misma imagen con tres roles: `api`, `worker` y una tarea `migration` que aplica las migraciones durante `deploy`. Cada servicio arranca con una tarea; la API puede escalar a dos según su uso medio de CPU ([`infra/modules/runtime/ecs.tf`](infra/modules/runtime/ecs.tf)).
+- **ECS Fargate** ejecuta la misma imagen con tres definiciones de tarea: los servicios `api` y `worker`, y `migration`, una tarea única que aplica las migraciones durante `deploy`. Cada servicio arranca con una tarea; la API puede escalar a dos según su uso medio de CPU ([`infra/modules/runtime/ecs.tf`](infra/modules/runtime/ecs.tf)).
 - **Supabase** queda fuera de AWS y conserva los datos. La conexión usa TLS con verificación de la CA (`sslmode=verify-full`).
 - **SSM Parameter Store** guarda `DATABASE_URL` y `JWT_SECRET`. ECS los inyecta como variables de entorno al arrancar cada tarea. Los parámetros se crean a mano y Terraform solo conoce sus nombres.
 - **GitHub Actions** asume un rol de AWS por OIDC, sin llaves guardadas en el repositorio. El estado de Terraform vive en un bucket S3 aparte, que tampoco se elimina.
@@ -515,9 +515,10 @@ PostgreSQL vive en Supabase Free, y ese plan tiene dos límites que afectan al p
 - **No hay respaldos automáticos.** Supabase solo respalda a diario los planes de pago y [recomienda](https://supabase.com/docs/guides/platform/backups) que los proyectos gratuitos exporten sus datos con regularidad y guarden la copia fuera de Supabase.
 - **El proyecto se pausa** si durante siete días recibe poca actividad en la base de datos ([Supabase: pausa de proyectos](https://supabase.com/docs/guides/platform/pausing)). Con la base pausada, `/health` informa PostgreSQL como caído y la API no acepta apuestas.
 
-**Respaldo.** Antes de cada evaluación y después de cada sesión con datos que convenga conservar, un integrante con acceso a la base exporta el esquema `public`, donde viven todas las tablas del casino, con la URL del pooler de sesión (la misma que guarda `/casino-cloud/database-url`). La URL se lee de una variable de entorno para que no quede en el historial del shell ni en el repositorio, y el archivo se guarda fuera del repositorio.
+**Respaldo.** Antes de cada evaluación y después de cada sesión con datos que convenga conservar, un integrante con acceso a la base exporta el esquema `public`, donde viven todas las tablas del casino, con la URL del pooler de sesión, la misma que guarda `/casino-cloud/database-url`. Esa URL apunta `sslrootcert` a `/app/certs/`, una ruta que solo existe dentro de la imagen; fuera de ella, sustituye ese valor por la ruta local del certificado, `infra/certs/supabase-prod-ca.crt`. La URL se escribe sin eco en una variable de entorno, para que no quede en el historial del shell ni en el repositorio, y el archivo se guarda fuera del repositorio. Usa un `pg_dump` de la misma versión mayor que el PostgreSQL de Supabase, o una más reciente.
 
 ```bash
+read -rsp 'URL de la base: ' SUPABASE_DB_URL && export SUPABASE_DB_URL
 pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --no-privileges --format=custom \
   --file="casino-$(date +%Y%m%d).dump"
 ```
@@ -525,7 +526,7 @@ pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --no-privileges --format=c
 **Recuperación.**
 
 1. Si el proyecto está pausado, abre el panel de Supabase, elige la organización y el proyecto, y pulsa **Resume project**. El proyecto vuelve con sus datos y su configuración; Supabase permite reanudarlo hasta un año después de la pausa. Luego ejecuta `up` y confirma que `/health` responde `200`.
-2. Si los datos se perdieron, restaura el último respaldo en una base vacía con `pg_restore --no-owner --dbname="$SUPABASE_DB_URL" casino-AAAAMMDD.dump`. El respaldo incluye la tabla de migraciones, así que `deploy` solo aplica las migraciones posteriores. Los movimientos posteriores al respaldo se pierden: por eso conviene respaldar al cerrar cada sesión.
+2. Si los datos se perdieron, restaura el último respaldo en una base vacía con `pg_restore --no-owner --dbname="$SUPABASE_DB_URL" casino-AAAAMMDD.dump`. El esquema `public` ya existe en una base nueva de Supabase, así que `pg_restore` informa un error al recrearlo que se puede ignorar. Si la base es de un proyecto nuevo, actualiza también el parámetro `/casino-cloud/database-url` en SSM antes del siguiente `up`. El respaldo incluye la tabla de migraciones, así que `deploy` solo aplica las migraciones posteriores. Los movimientos posteriores al respaldo se pierden: por eso conviene respaldar al cerrar cada sesión.
 
 ### Flujo de despliegue (CI/CD)
 
@@ -545,7 +546,7 @@ flowchart LR
 
 **Implementado:**
 
-- **Transporte.** HTTPS entre el navegador y CloudFront: redirige a HTTPS las peticiones HTTP al portal y solo acepta HTTPS en la API. El grupo de seguridad del ALB solo admite tráfico desde la red de CloudFront (lista de prefijos administrada por AWS). Las conexiones a PostgreSQL (`sslmode=verify-full`) y a Valkey (`rediss://`) usan TLS.
+- **Transporte.** HTTPS entre el navegador y CloudFront: redirige a HTTPS las peticiones HTTP al portal y solo acepta HTTPS en la API. El grupo de seguridad del ALB solo admite tráfico desde la red de CloudFront (lista de prefijos administrada por AWS). En AWS, las conexiones a PostgreSQL (`sslmode=verify-full`) y a Valkey (`rediss://`) usan TLS; en Docker Compose local van sin TLS dentro de la red de los contenedores.
 - **Contraseñas** con hash bcrypt (`bcryptjs`, costo 10), nunca en texto plano.
 - **Autenticación** con JWT firmados con HS256 (`jose`) y con vencimiento; la autorización vive en el backend. Los endpoints del backoffice, además del rol del token, consultan en PostgreSQL el rol vigente en cada solicitud, así que revocar el acceso surte efecto aunque el token no haya vencido.
 - El canal SSE exige autenticación igual que la API; un jugador solo recibe eventos públicos de la ronda, nunca datos de otros jugadores. Cada proceso de la API mantiene dos contadores SSE en memoria: cada usuario puede abrir hasta tres conexiones de Carreras y hasta tres de Crash por proceso.
@@ -665,7 +666,7 @@ Las credenciales reales **nunca** se suben al repositorio. Ver `.env.example`.
 
 | Etapa | Entregable | Estado en `main` |
 |---|---|---|
-| **1.er corte** (28–30 oct) | Autenticación, wallet/ledger (con cuentas de emisión y casa) y ruleta con *provably fair* funcionando de frontend a API a base de datos. Backend en Docker, primer despliegue público, alertas de presupuesto, diagrama inicial y README. | **Hecho.** Auth con JWT, ledger de doble entrada con emisión y casa, ruleta con varias selecciones por tirada y verificación, backend y portal en Docker Compose, despliegue en AWS con Terraform (§7) y presupuesto con alerta al 50 %. El issue #13 registra los criterios del despliegue público. |
+| **1.er corte** (28–30 oct) | Autenticación, wallet/ledger (con cuentas de emisión y casa) y ruleta con *provably fair* funcionando de frontend a API a base de datos. Backend en Docker, primer despliegue público, alertas de presupuesto, diagrama inicial y README. | **Hecho.** Auth con JWT, ledger de doble entrada con emisión y casa, ruleta con varias selecciones por tirada y verificación, backend y portal en Docker Compose, despliegue en AWS con Terraform (§7) y presupuesto mensual con alerta al 50 %, que Terraform crea cuando se configura el correo de aviso. El issue #13, aún abierto, registra los criterios del despliegue público. |
 | **2.º corte** (9–11 dic) | Animalitos completo: worker, Redis, SSE con pub/sub y verificador en el navegador. CI/CD, secretos gestionados, logs y monitoreo, medidas de seguridad y análisis de escalabilidad. Minijuegos (*reemplazaron a tragamonedas*, §1). | **Hecho:** Animalitos con worker, Valkey, SSE con pub/sub y bloque de verificación en cada juego; CI en cada pull request y despliegue por GitHub Actions con OIDC; secretos en SSM; logs en CloudWatch, `/health` y monitoreo en el backoffice (§9); seguridad (§8); autoescalado de la API por CPU (§10); Cruza la Calle, Guacharasaurio y Despegue. **En curso:** pantalla del verificador (#15) y caché de historiales en Valkey (#98). **Pendiente:** límite de tasa, métricas y alarmas (§8, §9). |
 | **Entrega final** (15–16 dic) | Informe técnico, prueba de carga sobre una carrera, demostración en vivo y defensa. Blackjack solo si el resto está terminado y probado. | **Hecho por adelantado:** Blackjack con zapato continuo y separación de pares, y la prueba de carga de una carrera con conciliación del ledger en local ([`load/`](load/README.md)). **Pendiente:** reintento auditado de la liquidación (#88), pulido visual de los minijuegos (#100), informe técnico, demostración y defensa. |
 

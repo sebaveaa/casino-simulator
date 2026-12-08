@@ -26,3 +26,5 @@ Out of scope: README §5.3 and `docs/architecture.md` §5 (verifier, #15), READM
 - `npm run lint` and `npm run typecheck`.
 - Mermaid diagrams parse (rendered preview).
 - Cross-check each changed statement against `infra/`, `backend/` and `load/`.
+- Result: `npm run lint` and `npm run typecheck` passed. No Mermaid renderer is installed locally (adding one is out of scope), so the diagram had a manual syntax review; the GitHub preview of the pull request confirms that it renders.
+- A fresh-eyes review checked each changed statement against `infra/`, `backend/`, `shared/`, `frontend/` and `load/`; its fixes (backup certificate path, restore caveats, TLS scope, task definitions) are in the last commit.

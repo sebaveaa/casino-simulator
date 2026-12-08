@@ -28,7 +28,6 @@
 # Juan Quintana: mini games and Cruza la Calle.
 /backend/games/chicken-road/             @juandquintanab
 /shared/src/games/chicken-road.*         @juandquintanab
-/shared/src/games/MiniGameArt.tsx        @juandquintanab
 /frontend/src/pages/chicken-road/        @juandquintanab
 /frontend/src/pages/ChickenRoadPage.*    @juandquintanab
 /frontend/src/pages/mini-games/          @juandquintanab
