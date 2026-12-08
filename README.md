@@ -321,7 +321,7 @@ stateDiagram-v2
     Liquidada --> [*]: pausa entre rondas (RACE_INTERMISSION_SECONDS)
 ```
 
-1. **Abierta:** el worker crea la ronda, guarda el hash de su semilla y publica el evento `abierta`. Los jugadores apuestan por un animal vía REST. Cada apuesta descuenta el saldo al instante (misma transacción atómica de 3.2) y queda *pendiente*. La API rechaza apuestas si `now() >= closes_at`, comprobado contra PostgreSQL; Redis solo sirve la cuenta regresiva.
+1. **Abierta:** el worker crea la ronda, guarda el hash de su semilla y publica el evento `abierta`. Los jugadores apuestan por un animal vía REST. Cada apuesta descuenta el saldo al instante (misma transacción atómica de 3.2) y queda *pendiente*. La API rechaza apuestas si `now() >= closes_at`, comprobado contra PostgreSQL.
 2. **Cerrada:** no se aceptan más apuestas. Se publica `cerrada`.
 3. **Corrida:** el worker calcula el resultado con el RNG verificable y publica `resultado` con la semilla revelada. El frontend anima la carrera hasta ese orden de llegada.
 4. **Liquidada:** el worker espera a que termine la animación de la carrera (`RACE_DURATION_SECONDS` segundos después de publicar el resultado), recorre las apuestas pendientes y acredita los premios por lotes, de forma idempotente (si el worker falla a medias y se reinicia, no paga dos veces). Se publica `liquidada` y cada jugador consulta su saldo actualizado.
@@ -412,17 +412,33 @@ El frontend incluye bloques de verificación integrados en cada juego que usan l
 | Backend (API) | **No de negocio** | Todas las instancias son intercambiables. Solo mantiene conexiones SSE abiertas, que se pueden perder sin consecuencias porque el cliente reconecta y recupera el estado por REST. |
 | Worker | No | El estado de cada ronda está en la base de datos. |
 | PostgreSQL | **Sí** | Fuente de verdad del dinero y de todo el estado de juego. Es el principal cuello de botella al crecer. |
-| Redis | **Sí (efímero)** | Estado temporal: cuenta regresiva, caché, límites de tasa y pub/sub. Todo se puede reconstruir o perder sin perder dinero. |
+| Redis | **Sí (efímero)** | Pub/sub de los eventos en vivo, la caché de historiales de rondas (6.1) y los contadores del límite de tasa (§8). Todo se puede reconstruir o perder sin perder dinero. |
 
 ### Comportamiento ante fallos
 
 | Si falla... | Qué ocurre |
 |---|---|
-| **Redis** | Ruleta sigue funcionando (solo usa PostgreSQL). Blackjack y Cruza la Calle siguen igual, porque sus partidas viven en PostgreSQL. Animalitos, Guacharasaurio y Despegue pausan la apertura de nuevas rondas porque no hay difusión en vivo; las apuestas ya hechas se liquidan igual. No se pierde dinero. |
+| **Redis** | El límite de tasa deja pasar las peticiones y registra un aviso. Ruleta sigue funcionando (solo usa PostgreSQL). Blackjack y Cruza la Calle siguen igual, porque sus partidas viven en PostgreSQL. Animalitos, Guacharasaurio y Despegue pausan la apertura de nuevas rondas porque no hay difusión en vivo; las apuestas ya hechas se liquidan igual. Los historiales se leen directamente de PostgreSQL (6.1). No se pierde dinero. |
 | **PostgreSQL** | El sistema **no acepta apuestas** (falla cerrado). Es preferible detener el juego que arriesgar la consistencia del dinero. |
 | **Una instancia del backend** | El balanceador envía las peticiones a otra instancia. Los clientes con SSE abierto en la instancia caída reconectan por sí mismos a otra y piden el estado actual por REST. |
 | **El worker a medias** | Al reiniciar retoma las rondas no liquidadas; la idempotencia evita pagos dobles. |
 | **La conexión del jugador** | El cliente SSE (basado en `fetch`) reconecta por sí mismo con espera creciente y vuelve a pedir el estado actual por REST; si aun así se pierde un evento, una consulta de respaldo a `GET /races/current` lo recupera. Si estaba en una mano de blackjack, la retoma desde el estado guardado. |
+
+### 6.1 Qué se cachea
+
+La caché usa el patrón *cache-aside* sobre el mismo Valkey (Redis) del pub/sub: la API busca la clave; si no está, lee PostgreSQL, guarda la respuesta como JSON con un TTL y la devuelve. El módulo está en [`backend/platform/cache.ts`](backend/platform/cache.ts).
+
+| Lectura | Clave | TTL | Invalidación |
+|---|---|---|---|
+| `GET /games/crash/:game/rounds` (historial de Guacharasaurio o Despegue) | `cache:crash:rounds:<juego>` | 30 s | El worker borra la clave al terminar cada transacción que resuelve o liquida una ronda de ese juego, antes de publicar el evento. |
+| `GET /races/rounds/:roundId` (una ronda de carreras) | `cache:races:round:<id>` | 1 h | No hace falta: solo se guarda la ronda ya liquidada (`settled`), que no vuelve a cambiar. |
+
+- **Una clave por juego.** El historial guarda las últimas 50 rondas (el máximo que acepta la API) y cada `limit` se sirve recortando esa lista. Así el worker borra una sola clave conocida y no tiene que buscar una clave por cada límite.
+- **Qué se guarda y qué no.** Solo datos públicos y compartidos por todos los jugadores: rondas terminadas, con su semilla ya revelada. Nunca se guardan saldos, apuestas en curso ni datos de un jugador: `GET /races/current` y `GET /games/crash/:game/current` llevan `myBet` y se leen siempre de PostgreSQL. Una ronda de carreras que aún no está liquidada, o que no existe, tampoco se guarda.
+- **Por qué estos datos.** El historial lo piden todos los jugadores de un juego al entrar y otra vez al terminar cada ronda, y la respuesta es la misma para todos. Una ronda liquidada se consulta al revisar o verificar un resultado y ya no cambia. Las dos son lecturas repetidas que no mueven dinero.
+- **Falla abierta.** Si Valkey da error o tarda más de 100 ms, la API lee de PostgreSQL, deja un aviso (`warn`) en el log y responde normalmente: la caché nunca hace fallar una petición. Si al leer la clave el valor ya no coincide con el esquema de la respuesta (por ejemplo, tras un despliegue que cambió su forma), se descarta y se vuelve a cargar. Los aciertos y fallos (`cache hit`, `cache miss`) se registran en nivel `debug` con la clave.
+- **Beneficios.** Quita de PostgreSQL, el principal cuello de botella (sección 10), las consultas que se repiten al mismo tiempo con muchos jugadores conectados: tras cada liquidación todos piden el mismo historial, y solo el primero lo lee de la base de datos.
+- **Límites.** La consistencia del historial es eventual: si el borrado del worker falla, el historial puede quedar atrasado hasta 30 s (el TTL). Un lector que cargó la lista justo antes de la liquidación puede volver a guardarla después del borrado; el TTL también acota ese caso. Valkey no persiste estos datos, así que tras levantar el entorno (`up`) la caché empieza vacía y las primeras lecturas van a PostgreSQL.
 
 ---
 
@@ -445,6 +461,56 @@ La solución se despliega en **AWS**, con una regla de diseño: **evitar vendor 
 
 Por qué esto limita el lock-in: la aplicación recibe su configuración y secretos únicamente por **variables de entorno**, se conecta a la base y al caché por **URLs estándar**, y corre en una **imagen Docker** que funciona igual en cualquier proveedor. Migrar implicaría cambiar la infraestructura (Terraform), no el código. La columna "equivalente portable" es, además, el plan B si los costos de AWS se salen de control.
 
+### Diagrama de despliegue
+
+El diagrama muestra el entorno de Ohio (`us-east-2`) tal como lo describen Terraform en [`infra/`](infra/README.md) y la [guía de despliegue](infra/README.md#preparación). Supabase, los parámetros de SSM, el rol de GitHub Actions y el bucket del estado de Terraform se preparan fuera de Terraform. Los recursos del recuadro superior se conservan entre sesiones. Los del recuadro inferior los crea la operación `up` (o `deploy`) y los elimina `down`.
+
+```mermaid
+flowchart LR
+    NAV([Navegador]) -->|HTTPS| CF
+
+    subgraph KEEP["Se conserva entre sesiones"]
+        CF[CloudFront]
+        S3[("S3: frontend estático")]
+        ECR[("ECR: imágenes ARM64")]
+        SSM["SSM Parameter Store:<br/>database-url y jwt-secret"]
+    end
+
+    subgraph RUN["Se crea con up y se elimina con down"]
+        ALB["Application Load Balancer<br/>solo admite la red de CloudFront"]
+        API["ECS Fargate: api"]
+        WRK["ECS Fargate: worker"]
+        VK[("ElastiCache Serverless<br/>para Valkey")]
+        LOGS["CloudWatch Logs<br/>/ecs/casino-cloud, 7 días"]
+    end
+
+    SUPA[("Supabase Free:<br/>PostgreSQL")]
+    GHA["GitHub Actions<br/>aws-runtime.yml"]
+
+    CF -->|"estáticos"| S3
+    CF -->|"/api/* y /health por HTTP"| ALB
+    ALB --> API
+    API -->|TLS| SUPA
+    WRK -->|TLS| SUPA
+    API -->|TLS| VK
+    WRK -->|TLS| VK
+    SSM -.->|"secretos al arrancar"| API
+    SSM -.-> WRK
+    ECR -.->|imagen| API
+    ECR -.-> WRK
+    API -.->|logs| LOGS
+    WRK -.-> LOGS
+    GHA -->|"OIDC, sin llaves:<br/>deploy, up y down"| KEEP
+    GHA --> RUN
+```
+
+- **CloudFront** sirve el portal desde un bucket S3 privado y reenvía `/api/*` y `/health` al ALB sin caché. Esa ruta hacia la API solo existe mientras el entorno está encendido.
+- **ECS Fargate** ejecuta la misma imagen con tres definiciones de tarea: los servicios `api` y `worker`, y `migration`, una tarea única que aplica las migraciones durante `deploy`. Cada servicio arranca con una tarea; la API puede escalar a dos según su uso medio de CPU ([`infra/modules/runtime/ecs.tf`](infra/modules/runtime/ecs.tf)).
+- **Supabase** queda fuera de AWS y conserva los datos. La conexión usa TLS con verificación de la CA (`sslmode=verify-full`).
+- **SSM Parameter Store** guarda `DATABASE_URL` y `JWT_SECRET`. ECS los inyecta como variables de entorno al arrancar cada tarea. Los parámetros se crean a mano y Terraform solo conoce sus nombres.
+- **GitHub Actions** asume un rol de AWS por OIDC, sin llaves guardadas en el repositorio. El estado de Terraform vive en un bucket S3 aparte, que tampoco se elimina.
+- El grupo de logs de CloudWatch forma parte de los recursos temporales: `down` lo elimina junto con los logs de la sesión.
+
 ### 7.1 Control de costos
 
 El entorno de AWS se enciende para las sesiones de desarrollo, pruebas y evaluación. Fargate, el ALB, las IPv4 públicas y ElastiCache consumen créditos mientras están activos, incluso sin jugadores.
@@ -458,9 +524,29 @@ El [issue #13](https://github.com/sebaveaa/casino-simulator/issues/13) registra 
 
 Para la evaluación, ejecuta **AWS runtime → `up`** desde `main` en GitHub Actions. Abre el [portal de Casino Cloud](https://d14ulqzswcq7hi.cloudfront.net/) al terminar y verifica `/health`. Cierra la sesión con **`down`**. La [guía de despliegue](infra/README.md) cubre la operación desde GitHub y Bash, la verificación y la recuperación ante fallos.
 
+### 7.2 Respaldo y recuperación de la base de datos
+
+PostgreSQL vive en Supabase Free, y ese plan tiene dos límites que afectan al proyecto:
+
+- **No hay respaldos automáticos.** Supabase solo respalda a diario los planes de pago y [recomienda](https://supabase.com/docs/guides/platform/backups) que los proyectos gratuitos exporten sus datos con regularidad y guarden la copia fuera de Supabase.
+- **El proyecto se pausa** si durante siete días recibe poca actividad en la base de datos ([Supabase: pausa de proyectos](https://supabase.com/docs/guides/platform/pausing)). Con la base pausada, `/health` informa PostgreSQL como caído y la API no acepta apuestas.
+
+**Respaldo.** Antes de cada evaluación y después de cada sesión con datos que convenga conservar, un integrante con acceso a la base exporta el esquema `public`, donde viven todas las tablas del casino, con la URL del pooler de sesión, la misma que guarda `/casino-cloud/database-url`. Esa URL apunta `sslrootcert` a `/app/certs/`, una ruta que solo existe dentro de la imagen; fuera de ella, sustituye ese valor por la ruta local del certificado, `infra/certs/supabase-prod-ca.crt`. La URL se escribe sin eco en una variable de entorno, para que no quede en el historial del shell ni en el repositorio, y el archivo se guarda fuera del repositorio. Usa un `pg_dump` de la misma versión mayor que el PostgreSQL de Supabase, o una más reciente.
+
+```bash
+read -rsp 'URL de la base: ' SUPABASE_DB_URL && export SUPABASE_DB_URL
+pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --no-privileges --format=custom \
+  --file="casino-$(date +%Y%m%d).dump"
+```
+
+**Recuperación.**
+
+1. Si el proyecto está pausado, abre el panel de Supabase, elige la organización y el proyecto, y pulsa **Resume project**. El proyecto vuelve con sus datos y su configuración; Supabase permite reanudarlo hasta un año después de la pausa. Luego ejecuta `up` y confirma que `/health` responde `200`.
+2. Si los datos se perdieron, restaura el último respaldo en una base vacía con `pg_restore --no-owner --dbname="$SUPABASE_DB_URL" casino-AAAAMMDD.dump`. El esquema `public` ya existe en una base nueva de Supabase, así que `pg_restore` informa un error al recrearlo que se puede ignorar. Si la base es de un proyecto nuevo, actualiza también el parámetro `/casino-cloud/database-url` en SSM antes del siguiente `up`. El respaldo incluye la tabla de migraciones, así que `deploy` solo aplica las migraciones posteriores. Los movimientos posteriores al respaldo se pierden: por eso conviene respaldar al cerrar cada sesión.
+
 ### Flujo de despliegue (CI/CD)
 
-CI valida los PRs y los commits que llegan a `main`. Para publicar una versión, inicia **AWS runtime → `deploy`** desde `main`. GitHub Actions ejecuta los pasos del diagrama.
+CI se ejecuta solo en los pull requests. Para publicar una versión, inicia **AWS runtime → `deploy`** desde `main`. GitHub Actions ejecuta los pasos del diagrama.
 
 ```mermaid
 flowchart LR
@@ -474,28 +560,46 @@ flowchart LR
 
 ## 8. Seguridad (medidas mínimas)
 
-- HTTPS entre el navegador y CloudFront. El origen usa HTTP hacia el ALB en el MVP. Para habilitar HTTPS en ese tramo, configura un dominio de origen y su certificado regional de ACM. Las conexiones a PostgreSQL y Valkey usan TLS.
-- Contraseñas con hash (bcrypt/argon2), nunca en texto plano.
-- Autenticación con tokens; la lógica de autorización vive en el backend.
-- El canal SSE exige autenticación igual que la API; un jugador solo recibe eventos públicos de la carrera, nunca datos de otros jugadores.
-- **Secretos fuera del repositorio:** solo variables de entorno; el repo incluye `.env.example` sin valores reales.
-- El límite de tasa (*rate limiting*) por usuario en Redis está planificado. Cada proceso de la API mantiene dos contadores SSE en memoria. Cada usuario puede abrir hasta tres conexiones de Carreras y hasta tres conexiones de Crash por proceso.
+**Implementado:**
+
+- **Transporte.** HTTPS entre el navegador y CloudFront: redirige a HTTPS las peticiones HTTP al portal y solo acepta HTTPS en la API. El grupo de seguridad del ALB solo admite tráfico desde la red de CloudFront (lista de prefijos administrada por AWS). En AWS, las conexiones a PostgreSQL (`sslmode=verify-full`) y a Valkey (`rediss://`) usan TLS; en Docker Compose local van sin TLS dentro de la red de los contenedores.
+- **Contraseñas** con hash bcrypt (`bcryptjs`, costo 10), nunca en texto plano.
+- **Autenticación** con JWT firmados con HS256 (`jose`) y con vencimiento; la autorización vive en el backend. Los endpoints del backoffice, además del rol del token, consultan en PostgreSQL el rol vigente en cada solicitud, así que revocar el acceso surte efecto aunque el token no haya vencido.
+- El canal SSE exige autenticación igual que la API; un jugador solo recibe eventos públicos de la ronda, nunca datos de otros jugadores. Cada proceso de la API mantiene dos contadores SSE en memoria: cada usuario puede abrir hasta tres conexiones de Carreras y hasta tres de Crash por proceso.
+- **CORS** limitado a la lista de orígenes de `ALLOWED_ORIGINS`; en AWS, la URL de CloudFront.
+- **Secretos fuera del repositorio:** la aplicación los recibe como variables de entorno; en AWS, ECS los lee de SSM Parameter Store al arrancar cada tarea. El repo incluye `.env.example` sin valores reales.
+- **Despliegue sin llaves:** GitHub Actions asume un rol de AWS por OIDC.
+- **Límite de tasa** con ventanas fijas de un minuto en Redis (Valkey), compartidas por todas las instancias de la API ([`backend/platform/rate-limit.ts`](backend/platform/rate-limit.ts)): registro e inicio de sesión cuentan por IP, cada uno por separado; las apuestas y los inicios de partida (ruleta, carreras, Guacharasaurio, Despegue, Cruza la Calle y Blackjack) cuentan por usuario, sumando todos los juegos. Por defecto, 20 registros y 20 inicios de sesión por IP y 60 apuestas por usuario cada minuto (§13). Al superarlo, la API responde `429` con el código `too_many_requests` y la cabecera `Retry-After` antes de tocar la base de datos, así que no se mueve dinero.
+- **Falla abierto:** si Redis falla o tarda más de 100 ms, la petición sigue y la API registra un aviso. El límite es estado efímero (§6): protege de abusos, pero no debe detener el casino; el dinero sigue protegido por PostgreSQL, la idempotencia y la validación.
+- **IP real detrás de los proxies.** En AWS, CloudFront agrega la IP del navegador a `X-Forwarded-For` y el ALB agrega la de CloudFront. Con `TRUST_PROXY_HOPS=2`, la API toma la dirección a dos saltos desde la derecha de esa cabecera: lo que el cliente escriba más a la izquierda no cambia el contador. En local vale `0` y se ignora la cabecera.
 - Validación estricta de entradas en la API (esquemas Zod).
 - El cliente nunca decide resultados ni saldos.
 
+**Pendiente:**
+
+- El tramo entre CloudFront y el ALB usa HTTP porque el proyecto no tiene dominio propio. Para habilitar HTTPS ahí hacen falta un dominio de origen y su certificado regional de ACM ([guía de despliegue](infra/README.md#estado-del-entorno)).
+
 ## 9. Observabilidad
 
-- Logs estructurados (JSON) con identificador de petición y de transacción.
-- Endpoint de salud (`/health`) para monitoreo del servicio, que comprueba PostgreSQL y Redis.
-- Monitoreo de errores y métricas básicas: tasa de errores, latencia, apuestas por minuto, **conexiones SSE activas** y duración de la liquidación de cada carrera.
-- **Chequeo de conciliación:** una verificación periódica que confirma que la suma del ledger es cero y que los saldos coinciden con los asientos.
+**Implementado:**
+
+- **Logs estructurados.** La API escribe logs JSON con pino, y Fastify agrega a cada línea de una petición su identificador (`reqId`). El worker escribe por consola líneas de texto plano. En AWS, ECS envía la salida de ambos procesos y de la migración a CloudWatch Logs (`/ecs/casino-cloud`), con retención de 7 días; `down` elimina el grupo de logs (§7).
+- **Endpoint de salud** (`/health`), que comprueba PostgreSQL y Redis: responde `200` si ambos están sanos y `503` si alguno falla. El ALB lo usa para el chequeo de salud de la API.
+- **Monitoreo en el backoffice** (`/admin`, roles `operator` y `admin`): apuestas aceptadas en los últimos cinco minutos y rondas compartidas cerradas o resueltas que esperan liquidación, con las atrasadas marcadas ([`docs/backoffice.md`](docs/backoffice.md)).
+- **Conciliación a mano:** [`load/reconcile.sql`](load/reconcile.sql) confirma que cada transacción suma cero, que cada saldo coincide con sus asientos, que la suma de todos los saldos es cero y que no hay pagos duplicados. Se ejecuta después de una prueba de carga ([`load/README.md`](load/README.md#conciliar-después-de-la-corrida)).
+
+**Planificado:**
+
+- Métricas de latencia, tasa de errores, apuestas por minuto, **conexiones SSE activas** y duración de la liquidación de cada ronda.
+- Alarmas en CloudWatch sobre errores y salud del servicio.
+- Conciliación periódica y automática del ledger.
 
 ## 10. Escalabilidad (análisis inicial)
 
 - **Backend:** sin estado de negocio, escala horizontalmente agregando instancias detrás del balanceador. Redis pub/sub permite que cualquier instancia entregue los eventos a sus clientes.
 - **Cuello de botella principal:** escrituras en PostgreSQL, sobre todo en el pico de apuestas antes del cierre y en la liquidación masiva de una carrera.
 - **Segundo punto de presión:** el número de conexiones SSE abiertas por instancia (memoria y descriptores de archivo). ECS escala la API según su utilización media de CPU. Las conexiones SSE son una señal adicional para evaluar cuándo ajustar esa política.
-- **Estrategias previstas:** índices adecuados, liquidación por lotes, réplicas de lectura para historiales, y caché en Redis para lecturas frecuentes.
+- **Estrategias:** índices adecuados, liquidación por lotes y caché en Redis de los historiales de rondas, que ya está implementada (sección 6.1). Las réplicas de lectura para historiales siguen previstas.
 - **Validación:** la [prueba de carga con k6](load/README.md#carreras-con-sse) conecta jugadores por SSE a una misma carrera y comprueba al final que sus apuestas se liquidaron y que el ledger cuadra exactamente.
 
 ---
@@ -528,6 +632,7 @@ flowchart LR
 ├── shared/              # Tipos, esquemas Zod, apiPaths y lógica pura de juegos
 ├── backend/
 │   ├── auth/            # Registro, login, JWT y guardas de rol
+│   ├── backoffice/      # Panel /admin: resultados, movimientos y monitoreo
 │   ├── db/              # Esquema Kysely y migraciones explícitas
 │   ├── games/           # roulette, races, blackjack, chicken-road y crash
 │   ├── payments/        # Adaptador de pagos (simulado)
@@ -572,31 +677,32 @@ Las credenciales reales **nunca** se suben al repositorio. Ver `.env.example`.
 | `RACE_INTERMISSION_SECONDS` | Segundos entre la liquidación de una ronda y la apertura de la siguiente; 0 abre la siguiente de inmediato (por defecto 8) |
 | `RACE_MIN_STAKE` | Apuesta mínima por ronda, en unidades menores (100 por crédito; por defecto 100 = 1 crédito) |
 | `RACE_MAX_STAKE` | Apuesta máxima por ronda, en unidades menores (por defecto 100000 = 1000 créditos); no puede ser menor que la mínima |
+| `TRUST_PROXY_HOPS` | Proxies de confianza delante de la API para leer la IP del cliente en `X-Forwarded-For` (por defecto 0; en AWS, 2: CloudFront y el ALB) |
+| `RATE_LIMIT_AUTH_PER_MINUTE` | Registros, y por separado inicios de sesión, que una IP puede hacer por minuto (por defecto 20) |
+| `RATE_LIMIT_BETS_PER_MINUTE` | Apuestas e inicios de partida que un usuario puede hacer por minuto, sumando todos los juegos (por defecto 60) |
 
 ---
 
 ## 14. Plan por etapas
 
-| Etapa | Entregable |
-|---|---|
-| **1.er corte** (28–30 oct) | Autenticación, wallet/ledger (con cuentas de emisión y casa) y ruleta con *provably fair* funcionando de frontend a API a base de datos. Backend en Docker, primer despliegue público, alertas de presupuesto, diagrama inicial y README. |
-| **2.º corte** (9–11 dic) | Animalitos completo: worker, Redis, SSE con pub/sub y verificador en el navegador. CI/CD, secretos gestionados, logs y monitoreo, medidas de seguridad y análisis de escalabilidad. Minijuegos (*reemplazaron a tragamonedas*, §1). |
-| **Entrega final** (15–16 dic) | Informe técnico, prueba de carga sobre una carrera, demostración en vivo y defensa. Blackjack solo si el resto está terminado y probado. |
+| Etapa | Entregable | Estado en `main` |
+|---|---|---|
+| **1.er corte** (28–30 oct) | Autenticación, wallet/ledger (con cuentas de emisión y casa) y ruleta con *provably fair* funcionando de frontend a API a base de datos. Backend en Docker, primer despliegue público, alertas de presupuesto, diagrama inicial y README. | **Hecho.** Auth con JWT, ledger de doble entrada con emisión y casa, ruleta con varias selecciones por tirada y verificación, backend y portal en Docker Compose, despliegue en AWS con Terraform (§7) y presupuesto mensual con alerta al 50 %, que Terraform crea cuando se configura el correo de aviso. El issue #13, aún abierto, registra los criterios del despliegue público. |
+| **2.º corte** (9–11 dic) | Animalitos completo: worker, Redis, SSE con pub/sub y verificador en el navegador. CI/CD, secretos gestionados, logs y monitoreo, medidas de seguridad y análisis de escalabilidad. Minijuegos (*reemplazaron a tragamonedas*, §1). | **Hecho:** Animalitos con worker, Valkey, SSE con pub/sub y bloque de verificación en cada juego; CI en cada pull request y despliegue por GitHub Actions con OIDC; secretos en SSM; logs en CloudWatch, `/health` y monitoreo en el backoffice (§9); seguridad con límite de tasa (§8); caché de historiales en Valkey (§6.1); autoescalado de la API por CPU (§10); Cruza la Calle, Guacharasaurio y Despegue. **En curso:** pantalla del verificador (#15). **Pendiente:** métricas y alarmas (§9). |
+| **Entrega final** (15–16 dic) | Informe técnico, prueba de carga sobre una carrera, demostración en vivo y defensa. Blackjack solo si el resto está terminado y probado. | **Hecho por adelantado:** Blackjack con zapato continuo y separación de pares, y la prueba de carga de una carrera con conciliación del ledger en local ([`load/`](load/README.md)). **Pendiente:** reintento auditado de la liquidación (#88), pulido visual de los minijuegos (#100), informe técnico, demostración y defensa. |
 
 ---
 
 ## 15. Equipo
 
-Cada integrante es **dueño** de al menos un módulo: lo implementa, lo documenta y responde por él en la defensa. Todos deben poder explicar el ledger y el flujo de una apuesta.
+Cada integrante es **dueño** de al menos un módulo: lo implementa, lo documenta y responde por él en la defensa. Todos deben poder explicar el ledger y el flujo de una apuesta. [`.github/CODEOWNERS`](.github/CODEOWNERS) asigna a cada dueño la revisión de sus carpetas.
 
-| Integrante | Módulo principal | Apoyo |
+| Integrante | Usuario | Módulos |
 |---|---|---|
-| *Nombre 1* | | |
-| *Nombre 2* | | |
-| *Nombre 3* | | |
-| *Nombre 4* | | |
-| *Nombre 5* | | |
-
-Áreas a repartir: Auth y seguridad · Wallet/Ledger · Juegos y RNG · Worker y tiempo real · Frontend y renderizado · Infraestructura, CI/CD y observabilidad.
+| Sebastián Vera | `sebaveaa` | Infraestructura, CI/CD, auth, wallet/ledger, RNG, ruleta y backoffice |
+| Santiago de Andrade | `PySanti` | Carreras de animalitos, worker y tiempo real |
+| Claudia López | `ClaudiaLopezp` | Guacharasaurio y Despegue (motor Crash) |
+| Juan Sebastián Zamora | `jszamora12` | Blackjack |
+| Juan Quintana | `juandquintanab` | Minijuegos y Cruza la Calle, caché y límite de tasa |
 
 *Proyecto Integrador · Computación en la Nube (INFO-02028) · Facultad de Ingeniería, UCAB · Prof. Jorge Rojas · Semestre sep 2026 – ene 2027*

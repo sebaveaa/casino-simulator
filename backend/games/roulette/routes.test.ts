@@ -10,7 +10,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type AuthUser, InvalidTokenError, type TokenService } from "../../auth/token-service";
 import type { Db } from "../../db/database";
 import { buildApp } from "../../platform/app";
-import { stubServices } from "../../platform/services";
+import { createMemoryRateLimitStore } from "../../platform/memory-rate-limit-store";
+import { createRedisRateLimiter } from "../../platform/rate-limit";
+import { type Services, stubServices } from "../../platform/services";
 import { placeRouletteBet } from "./place-bet";
 
 // The bet flow itself runs against PostgreSQL (place-bet.integration.test.ts); here the route
@@ -59,13 +61,13 @@ afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
 
-async function build() {
+async function build(overrides: Partial<Services> = {}, extraConfig = {}) {
   const db = { transaction: () => ({ execute: (fn: (trx: Db) => unknown) => fn(db) }) } as Db;
   const app = await buildApp({
-    config,
+    config: { ...config, ...extraConfig },
     checks,
     db,
-    services: { ...stubServices, tokens: fakeTokens([userId]) },
+    services: { ...stubServices, tokens: fakeTokens([userId]), ...overrides },
   });
   apps.push(app);
   return app;
@@ -175,5 +177,22 @@ describe("roulette bet route", () => {
         ],
       }),
     );
+  });
+});
+
+describe("roulette bet route rate limit", () => {
+  it("should_not_reach_the_bet_flow_when_the_user_is_over_the_limit", async () => {
+    vi.mocked(placeRouletteBet).mockResolvedValue(response);
+    const app = await build(
+      { rateLimiter: createRedisRateLimiter(createMemoryRateLimitStore()) },
+      { rateLimitBetsPerMinute: 1 },
+    );
+
+    const first = await bet(app, validBody, { "idempotency-key": randomUUID() });
+    const second = await bet(app, validBody, { "idempotency-key": randomUUID() });
+
+    expect(first.statusCode).toBe(201);
+    expect(second.statusCode).toBe(429);
+    expect(placeRouletteBet).toHaveBeenCalledTimes(1);
   });
 });

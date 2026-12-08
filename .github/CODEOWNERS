@@ -1,18 +1,34 @@
-# Each module's owner reviews changes to it.
+# Each module's owner reviews changes to it (README §15).
 # Later rules override earlier ones, so the default owner goes first.
-# Fill in the module owners once the team assigns them (README §15).
 
-*              @sebaveaa
+# Sebastián Vera: infrastructure, CI/CD, auth, wallet/ledger, RNG, roulette and backoffice.
+*                                        @sebaveaa
 
-# /backend/auth/      @owner
-# /backend/wallet/    @owner
-# /backend/games/     @owner
-# /backend/rng/       @owner
-# /backend/realtime/  @owner
-# /backend/payments/  @owner
-# /backend/worker/    @owner
-# /shared/            @owner
-# /frontend/          @owner
-# /infra/             @owner
-# /loadtests/         @owner
-# /.github/           @owner
+# Santiago de Andrade: races, worker and realtime.
+/backend/games/races/                    @PySanti
+/backend/worker/                         @PySanti
+/backend/realtime/                       @PySanti
+/shared/src/games/races.*                @PySanti
+/frontend/src/pages/races/               @PySanti
+/frontend/src/pages/RacesPage.*          @PySanti
+
+# Claudia López: Guacharasaurio and Despegue (Crash engine).
+/backend/games/crash/                    @ClaudiaLopezp
+/shared/src/games/crash.*                @ClaudiaLopezp
+/frontend/src/pages/crash/               @ClaudiaLopezp
+/frontend/src/pages/DinoCrashPage.tsx    @ClaudiaLopezp
+/frontend/src/pages/AviatorPage.tsx      @ClaudiaLopezp
+
+# Juan Sebastián Zamora: blackjack.
+/backend/games/blackjack/                @jszamora12
+/shared/src/games/blackjack.*            @jszamora12
+/frontend/src/pages/blackjack/           @jszamora12
+/frontend/src/pages/BlackjackPage.*      @jszamora12
+
+# Juan Quintana: mini games and Cruza la Calle.
+/backend/games/chicken-road/             @juandquintanab
+/shared/src/games/chicken-road.*         @juandquintanab
+/frontend/src/pages/chicken-road/        @juandquintanab
+/frontend/src/pages/ChickenRoadPage.*    @juandquintanab
+/frontend/src/pages/mini-games/          @juandquintanab
+/frontend/src/pages/MiniGamesPage.*      @juandquintanab

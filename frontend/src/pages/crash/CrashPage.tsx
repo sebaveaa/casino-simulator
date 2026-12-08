@@ -19,6 +19,7 @@ import {
   useRefreshBalance,
 } from "../../app/useBalance";
 import "./crash.css";
+import { keepsIdempotencyKey, RATE_LIMITED_MESSAGE } from "../betErrorMessage";
 import { BetPanel } from "./BetPanel";
 import { Countdown } from "./Countdown";
 import { CrashFairness } from "./CrashFairness";
@@ -61,6 +62,7 @@ function betError(error: unknown): string {
     if (error.code === "invalid_request") return "La apuesta no es válida o la ronda ya cerró.";
     if (error.code === "network") return "No hay conexión con el servidor. Intenta de nuevo.";
     if (error.code === "unauthorized") return "Inicia sesión para continuar.";
+    if (error.code === "too_many_requests") return RATE_LIMITED_MESSAGE;
   }
   return "Ocurrió un error inesperado. Intenta de nuevo.";
 }
@@ -273,7 +275,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
         },
       });
     } catch (caught) {
-      if (!(caught instanceof ApiError && caught.code === "network")) pendingKey.current = null;
+      if (!keepsIdempotencyKey(caught)) pendingKey.current = null;
       if (!alive.current) return;
       setError(betError(caught));
       if (caught instanceof ApiError && caught.code === "conflict") void sync();
