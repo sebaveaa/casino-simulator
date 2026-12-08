@@ -20,7 +20,7 @@ truth and a Valkey outage never fails a request.
   `CRASH_HISTORY_MAX_LIMIT` rounds (TTL 30 s) and slices it to `limit`. The worker deletes that key
   after committing a transition that changes the history (`impact` adds a round, `settled` changes
   its status), before publishing the event.
-- [ ] T3. Race rounds: `GET /races/rounds/:roundId` caches only `settled` rounds (TTL 1 h); any other
+- [x] T3. Race rounds: `GET /races/rounds/:roundId` caches only `settled` rounds (TTL 1 h); any other
   status, or a missing round, is always read from PostgreSQL.
 - [ ] T4. Docs: README §6.1 "Qué se cachea", the Redis row of §6, §10 and `docs/architecture.md`.
 
