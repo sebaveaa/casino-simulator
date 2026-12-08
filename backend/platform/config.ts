@@ -1,5 +1,6 @@
 import { MAX_MONEY } from "@casino/shared";
 import { z } from "zod";
+import { DEFAULT_RATE_LIMITS } from "./rate-limit-settings";
 
 /** A positive whole number of stake units (minor units), kept as a bigint. */
 const stakeSchema = z.coerce
@@ -32,6 +33,17 @@ const configSchema = z
     RACE_INTERMISSION_SECONDS: secondsOrZero.default(8),
     RACE_MIN_STAKE: stakeSchema.default(100n),
     RACE_MAX_STAKE: stakeSchema.default(100000n),
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+    RATE_LIMIT_AUTH_PER_MINUTE: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(DEFAULT_RATE_LIMITS.authPerMinute),
+    RATE_LIMIT_BETS_PER_MINUTE: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(DEFAULT_RATE_LIMITS.betsPerMinute),
   })
   .refine((env) => env.RACE_MIN_STAKE <= env.RACE_MAX_STAKE, {
     path: ["RACE_MIN_STAKE"],
@@ -54,6 +66,15 @@ export type Config = {
   raceIntermissionMs: number;
   raceMinStake: bigint;
   raceMaxStake: bigint;
+  /**
+   * Proxies in front of the API whose `X-Forwarded-For` entries are trusted to find the client's IP.
+   * 0 locally; 2 in AWS, where CloudFront appends the viewer and the ALB appends CloudFront.
+   */
+  trustProxyHops: number;
+  /** Registrations, and separately logins, one IP may make per minute. */
+  rateLimitAuthPerMinute: number;
+  /** Bets and game starts one user may make per minute, across all games. */
+  rateLimitBetsPerMinute: number;
 };
 
 /**
@@ -86,5 +107,8 @@ export function loadConfig(source: NodeJS.ProcessEnv): Config {
     raceIntermissionMs: env.RACE_INTERMISSION_SECONDS * 1000,
     raceMinStake: env.RACE_MIN_STAKE,
     raceMaxStake: env.RACE_MAX_STAKE,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
+    rateLimitAuthPerMinute: env.RATE_LIMIT_AUTH_PER_MINUTE,
+    rateLimitBetsPerMinute: env.RATE_LIMIT_BETS_PER_MINUTE,
   };
 }

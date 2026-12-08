@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation } from "react-router";
 import { ApiError, useApi } from "../api";
 import { redirectTarget } from "../app/RequireSession";
 import { useSession, useSessionStore } from "../session";
+import { RATE_LIMITED_MESSAGE } from "./betErrorMessage";
 import { PageHead } from "./PageHead";
 
 type Mode = "login" | "register";
@@ -70,6 +71,7 @@ function serverErrorMessage(error: unknown): string {
     if (error.code === "conflict") return "Ese correo electrónico ya está registrado.";
     if (error.code === "unauthorized") return "Credenciales inválidas.";
     if (error.code === "invalid_request") return "Los datos ingresados no son válidos.";
+    if (error.code === "too_many_requests") return RATE_LIMITED_MESSAGE;
   }
   return "Ocurrió un error inesperado. Intente de nuevo.";
 }

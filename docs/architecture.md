@@ -11,9 +11,9 @@ El monorepo usa npm workspaces (`shared`, `backend`, `frontend`):
 | Workspace | Paquete | Punto de entrada | Responsabilidad |
 |---|---|---|---|
 | `shared/` | `@casino/shared` | [`shared/src/index.ts`](../shared/src/index.ts) | Tipos, esquemas Zod, dinero (`Money` en unidades menores), RNG *provably fair*, rutas HTTP (`apiPaths`) y reglas puras de juego. |
-| `backend/` | `@casino/backend` | [`backend/main.ts`](../backend/main.ts) | API HTTP Fastify (`PROCESS_ROLE=api`) y proceso worker (`PROCESS_ROLE=worker`), persistencia PostgreSQL (Kysely) y Redis pub/sub. |
+| `backend/` | `@casino/backend` | [`backend/main.ts`](../backend/main.ts) | API HTTP Fastify (`PROCESS_ROLE=api`) y proceso worker (`PROCESS_ROLE=worker`), persistencia PostgreSQL (Kysely), Redis pub/sub y caché de historiales de rondas. |
 | `frontend/` | `@casino/frontend` | [`frontend/src/main.tsx`](../frontend/src/main.tsx) | SPA React + Vite (`react-router`, PixiJS v8 para ruleta/carreras, CSS/SVG para blackjack y minijuegos). Usa mock en memoria salvo que `VITE_API_URL` apunte a la API. |
-| `load/` | — | [`load/crash-load.js`](../load/crash-load.js) | Pruebas de carga en k6 para Crash ([`load/README.md`](../load/README.md)). |
+| `load/` | — | [`load/races-load.js`](../load/races-load.js) y [`load/crash-load.js`](../load/crash-load.js) | Pruebas de carga en k6 para Carreras y Crash, y conciliación del ledger con [`load/reconcile.sql`](../load/reconcile.sql) ([`load/README.md`](../load/README.md)). |
 
 ---
 
@@ -34,7 +34,9 @@ El servidor HTTP se ensambla en [`buildApp`](../backend/platform/app.ts) y regis
 - **Tiempo real (`backend/realtime/`):**
   - SSE de carreras (`GET /races/stream`) suscrito al canal Redis `races` ([`redis-race-events.ts`](../backend/realtime/redis-race-events.ts)).
   - SSE de Crash (`GET /games/crash/:game/events`) suscrito al canal Redis `crash` con envolvente `{ game, event }` ([`redis-crash-events.ts`](../backend/realtime/redis-crash-events.ts)).
-- **Worker (`backend/worker/main.ts`):** ejecuta el ciclo de rondas de carreras (`advanceRaces`) y un ciclo independiente por cada juego de `CRASH_GAMES` (`advanceCrash`).
+- **Backoffice (`backend/backoffice/`):** rutas bajo `/admin` para los roles `operator` y `admin`: resultado de la casa por día (`/admin/results`), movimientos del día (`/admin/activity`, `/admin/activity/:id`) y monitoreo de rondas y apuestas pendientes (`/admin/operations`, `/admin/operations/rounds/:id`). Además del rol del token, cada solicitud consulta el rol vigente en PostgreSQL. La SPA lo muestra en `/admin` ([`docs/backoffice.md`](backoffice.md)).
+- **Caché (`backend/platform/cache.ts`):** *cache-aside* en Redis con falla abierta para `GET /games/crash/:game/rounds` (TTL 30 s, [`history-cache.ts`](../backend/games/crash/history-cache.ts)) y para `GET /races/rounds/:roundId` cuando la ronda ya está liquidada (TTL 1 h). Detalle en la sección 6.1 del README.
+- **Worker (`backend/worker/main.ts`):** ejecuta el ciclo de rondas de carreras (`advanceRaces`) y un ciclo independiente por cada juego de `CRASH_GAMES` (`advanceCrash`), que borra la clave del historial del juego tras resolver o liquidar una ronda.
 
 ---
 
@@ -57,9 +59,25 @@ No todos los juegos implementan la misma interfaz en `shared/src/games/`:
 
 ## 4. Esquema de base de datos y migraciones
 
-Las migraciones viven registradas explícitamente en [`backend/db/migrations/index.ts`](../backend/db/migrations/index.ts) (la `0003` no existe deliberadamente). Tablas principales definidas en [`backend/db/schema.ts`](../backend/db/schema.ts):
+Las migraciones viven registradas explícitamente en [`backend/db/migrations/index.ts`](../backend/db/migrations/index.ts) (la `0003` no existe deliberadamente):
 
-- `users`, `wallets` (`player`, `house`, `issuance`), `transactions`, `ledger_entries` (triggers append-only y suma cero por transacción).
+| Migración | Cambio |
+|---|---|
+| `0001_initial` | Esquema inicial: usuarios, billeteras, transacciones, asientos del ledger con sus triggers, pares de semillas, rondas y apuestas. |
+| `0002_ledger_history_index` | Índice para paginar el historial de una billetera. |
+| `0004_mini_games` | Juegos `chicken-road`, `dino-crash` y `aviator` en `bets`, y una sola partida de Cruza la Calle en curso por jugador. |
+| `0005_race_rounds` | Resultado y tiempos de la ronda en `game_rounds`, y una apuesta por usuario y ronda. |
+| `0006_race_current_index` | Índice para buscar la ronda actual de un juego. |
+| `0007_race_round_partial_indexes` | Índices parciales para la ronda actual y las rondas liquidadas. |
+| `0008_blackjack` | Una sola mano de blackjack en curso por jugador. |
+| `0009_blackjack_shoes` | Tabla `blackjack_shoes` y columnas `shoe_id` y `card_offset` en `bets`. |
+| `0010_staff_roles` | Rol `operator` en `users`, junto a `player` y `admin`. |
+| `0011_backoffice_indexes` | Índices para los informes del backoffice. |
+| `0012_recent_bets_index` | Índice para contar las apuestas recientes en el monitoreo. |
+
+Tablas principales definidas en [`backend/db/schema.ts`](../backend/db/schema.ts):
+
+- `users` (rol `player`, `operator` o `admin`), `wallets` (`player`, `house`, `issuance`), `transactions`, `ledger_entries` (triggers append-only y suma cero por transacción).
 - `seed_pairs` (un par activo por usuario vía índice único parcial).
 - `game_rounds` (compartida por `races` y los juegos `crash`).
 - `bets` (apuestas de todos los juegos; columnas `actions`, `result`, `shoe_id`, `card_offset` según el juego).
@@ -78,6 +96,6 @@ Las migraciones viven registradas explícitamente en [`backend/db/migrations/ind
 
 Los siguientes elementos descritos en `README.md` corresponden a alcance futuro o aún no están implementados en el código:
 
-- **Módulo Admin y retiros:** no hay rutas ni UI de administración ni endpoints de retiro en `backend/payments/`.
-- **Rate limiting en API:** pendiente. Carreras y Crash tienen contadores SSE independientes. Cada uno limita a tres las conexiones simultáneas por usuario y proceso de la API.
+- **Retiros:** `backend/payments/` solo implementa depósitos simulados; no hay endpoints de retiro.
+- **Rate limiting en API:** implementado para registro, inicio de sesión, apuestas e inicios de partida, con ventanas fijas en Redis ([`backend/platform/rate-limit.ts`](../backend/platform/rate-limit.ts), README §8). El resto de las rutas no tiene límite. Carreras y Crash tienen además contadores SSE independientes: cada uno limita a tres las conexiones simultáneas por usuario y proceso de la API.
 - **Infraestructura como código (`infra/`):** Terraform mantiene ECR, S3 y CloudFront y permite crear y retirar ECS Fargate, ALB y ElastiCache entre sesiones. PostgreSQL se administra en Supabase. La [guía de despliegue](../infra/README.md) describe la operación. Para desarrollo local se usa [`docker-compose.yml`](../docker-compose.yml).

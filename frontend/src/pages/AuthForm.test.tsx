@@ -85,6 +85,18 @@ describe("LoginPage", () => {
     expect(await screen.findByText(/No hay conexión con el servidor/)).toBeTruthy();
   });
 
+  it("should_ask_to_wait_when_the_login_is_refused_for_too_many_requests", async () => {
+    const client = createMockApiClient();
+    vi.spyOn(client, "login").mockRejectedValue(new ApiError("too_many_requests", "slow", 429));
+    renderAt("/login", client);
+
+    fill("Correo electrónico", "ana@casino.test");
+    fill("Contraseña", "password123");
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(await screen.findByText("Demasiados intentos. Espera unos segundos.")).toBeTruthy();
+  });
+
   it("returns to the page that asked for the session", async () => {
     const client = createMockApiClient();
     await client.register({ email: "ana@casino.test", password: "password123" });
@@ -133,6 +145,19 @@ describe("RegisterPage", () => {
     expect(register).toHaveBeenCalledWith({ email: "nuevo@casino.test", password: "password123" });
     expect(router.state.location.pathname).toBe("/");
     expect(storedSession().user.email).toBe("nuevo@casino.test");
+  });
+
+  it("should_ask_to_wait_when_the_registration_is_refused_for_too_many_requests", async () => {
+    const client = createMockApiClient();
+    vi.spyOn(client, "register").mockRejectedValue(new ApiError("too_many_requests", "slow", 429));
+    renderAt("/register", client);
+
+    fill("Correo electrónico", "nuevo@casino.test");
+    fill("Contraseña", "password123");
+    fill("Repetir contraseña", "password123");
+    fireEvent.click(screen.getByRole("button", { name: "Crear cuenta" }));
+
+    expect(await screen.findByText("Demasiados intentos. Espera unos segundos.")).toBeTruthy();
   });
 
   it("shows a message for a duplicate email", async () => {
