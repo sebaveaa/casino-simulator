@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 
 /** Quick-stake buttons, in credits. */
 const QUICK_STAKES = ["10", "50", "100", "500"] as const;
@@ -6,26 +6,39 @@ const QUICK_STAKES = ["10", "50", "100", "500"] as const;
 export interface BetPanelProps {
   amountText: string;
   submitting: boolean;
+  /** Outside the betting window, or with a bet already placed: the stake can't change. */
   locked: boolean;
   fieldError: string | null;
   error: string | null;
+  /** The main button, first in the form: Apostar, or Retirar while the round flies. */
+  action: ReactNode;
+  /** The round's state for this player, right under the main button, in a slot of fixed height. */
+  status: ReactNode;
   onAmountChange: (text: string) => void;
   onSubmit: (event: FormEvent) => void;
 }
 
-/** "Tu apuesta": the stake field, quick amounts and the Apostar button. */
+/**
+ * "Tu apuesta": the main button and the round's state, then the stake field and quick amounts. It
+ * stays mounted in every phase (locked outside the betting window), so the panel keeps its size
+ * from round to round.
+ */
 export function BetPanel({
   amountText,
   submitting,
   locked,
   fieldError,
   error,
+  action,
+  status,
   onAmountChange,
   onSubmit,
 }: BetPanelProps) {
   const describedBy = fieldError ? "crash-stake-error" : undefined;
   return (
     <form className="crash-bet" onSubmit={onSubmit} noValidate>
+      <div className="crash-action">{action}</div>
+      <div className="crash-slot">{status}</div>
       <label className="crash-bet-label" htmlFor="crash-stake">
         Monto de tu apuesta
       </label>
@@ -69,13 +82,6 @@ export function BetPanel({
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        className="button button-large crash-bet-submit"
-        disabled={locked || submitting}
-      >
-        {submitting ? "Apostando…" : `Apostar · ${amountText || "0"} créditos`}
-      </button>
     </form>
   );
 }

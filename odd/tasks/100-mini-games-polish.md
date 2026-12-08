@@ -24,9 +24,9 @@ the base `cr-*` rules, only tokens and the two road greys, reduced motion stops 
 
 ## Tasks
 
-- [ ] T1 Shared pieces: `MiniGameHeading` (round art badge beside the title) and `HowToPlay` (a
+- [x] T1 Shared pieces: `MiniGameHeading` (round art badge beside the title) and `HowToPlay` (a
   closed "¿Cómo se juega?" disclosure with numbered steps). Review points 1 and 4.
-- [ ] T2 Crash heading and panel: the badge with the existing Guacharasaurio and plane art; no
+- [x] T2 Crash heading and panel: the badge with the existing Guacharasaurio and plane art; no
   balance chip (the shell shows it); the multiplier out of the scene; a side panel that keeps the
   form in every phase with the round state in a fixed slot above it; the primary button first,
   then the amount, then the folded instructions. Review points 1–4, 9 and 10.
@@ -59,3 +59,19 @@ with and without reduced motion.
 ## Progress
 
 - Planned. Baseline on `origin/main` at e9e6b16.
+- T1 done. `MiniGameHeading` and `HowToPlay` with their styles in the mini-games section of
+  `styles.css`; tests 2/2.
+- T2 done.
+  - Heading: `MiniGameHeading` with the Guacharasaurio figure and the plane (now `PlaneFigure`,
+    shared with the stage) on the badge. The "Saldo" chip is gone: the shell shows the balance.
+  - Stage card: the phase and the outcome on the left and the multiplier plate on the right, above
+    the scene, so the plate no longer covers the clouds, the curve or the plane.
+  - Side panel: one form in every phase. The main button comes first (Apostar, "Apuestas
+    cerradas", "Esperando el despegue", or Retirar in flight, all 64 px high), then a fixed-height
+    slot with the round's state (countdown and bar, the bet waiting, the bet in play with the
+    keyboard hint, the wait, or the result), then the stake and the quick amounts (locked outside
+    the betting window), then "¿Cómo se juega?" folded, then the fairness block.
+  - Measured with the mock API: the panel stays 553 px at 1280 and 555 px at 375 through waiting,
+    flight and impact; Apostar ends at 769 px on a 375×800 screen (it was at 1,160 px).
+  - Tests: crash 41/41 with five new cases (folded steps, badge and no balance, multiplier off the
+    scene, the panel parts in flight without a bet, with a bet, and after the impact).

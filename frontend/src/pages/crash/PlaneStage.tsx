@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { PlaneFigure } from "./PlaneFigure";
 import { flightProgress } from "./stageMotion";
 import type { CrashStageProps } from "./stageTypes";
 
@@ -148,21 +149,8 @@ export function PlaneStage({ phase, hundredths }: CrashStageProps) {
             <path className="crash-whoosh" d="M-34 -8h-22M-30 2h-30M-34 12h-18" strokeWidth="3" />
           )}
           <g className="crash-plane-bob">
-            <g className="crash-plane" transform="translate(-26 -16)">
-              {/* Tail fin and stabiliser */}
-              <path className="crash-plane-tail" d="M5 13 L0 2 L15 11 Z" />
-              <path className="crash-plane-tail" d="M3 16 L-3 22 L10 17 Z" />
-              {/* Fuselage, nose to the right */}
-              <path d="M4 14 Q4 9 13 9 L39 9 Q49 10 51 14 Q49 18 39 19 L13 19 Q4 19 4 14 Z" />
-              {/* Swept wing */}
-              <path className="crash-plane-wing" d="M24 18 L12 29 L32 19 Z" />
-              {/* Windows */}
-              <circle className="crash-plane-window" cx="18" cy="13" r="1.4" />
-              <circle className="crash-plane-window" cx="24" cy="13" r="1.4" />
-              <circle className="crash-plane-window" cx="30" cy="13" r="1.4" />
-              <circle className="crash-plane-window" cx="36" cy="13" r="1.4" />
-              {/* Cockpit */}
-              <path className="crash-plane-window" d="M44 11 Q48 11 49 14 L44 14 Z" />
+            <g transform="translate(-26 -16)">
+              <PlaneFigure />
             </g>
           </g>
         </g>
