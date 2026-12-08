@@ -32,7 +32,7 @@ the base `cr-*` rules, only tokens and the two road greys, reduced motion stops 
   the amount, then the folded instructions. Review points 1–4, 9 and 10.
 - [x] T3 Despegue scene: the plane whole on the runway before takeoff; on an impact a burst marks
   where it left and the plane stays in the frame, at any multiplier. Review point 8.
-- [ ] T4 Cruza la Calle panel: the shared heading and instructions, Empezar on one line, a compact
+- [x] T4 Cruza la Calle panel: the shared heading and instructions, Empezar on one line, a compact
   pay table that shows whole beside the road on a desktop. Review points 5 and 6.
 - [ ] T5 Cruza la Calle on a phone: a shorter road that fits the width with the finish in view, and
   the panel's primary button right below it. Review point 7.
@@ -81,3 +81,8 @@ with and without reduced motion.
   to the right while there is room, otherwise back down and to the left, turned around; it ends
   inside the frame and clear of the burst at any multiplier (also at 1,01x). With reduced motion
   it is drawn there at once. Tests: `PlaneStage` 7/7 (four new, one checking 1,01x to 19,99x).
+- T4 done. Cruza la Calle uses `MiniGameHeading` with its chicken (the old `cr-title-*` rules are
+  gone). The bet panel leads with Empezar, which no longer wraps (`nowrap`, 1.1rem), then the
+  stake and the quick amounts, then a compact pay table (lane and multiplier on one row of each
+  cell), then "¿Cómo se juega?" folded with the 80 % note. At 1280×720 the pay table ends at
+  708 px, whole beside the road. Tests: `ChickenRoadPage` and `BlackjackPage` 60/60 (two new).

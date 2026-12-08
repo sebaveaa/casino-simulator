@@ -113,6 +113,35 @@ describe("ChickenRoadPage layout and Apuesta", () => {
     expect(p.getByTestId("cr-nonce").textContent).toBe("0");
   });
 
+  it("heads the page like the other mini games: the chicken on a badge before the title", async () => {
+    await renderPage(client());
+    const heading = screen.getByRole("heading", { level: 1 });
+    const badge = heading.previousElementSibling;
+    expect(heading.parentElement?.classList.contains("mini-head")).toBe(true);
+    expect(badge?.classList.contains("mini-head-badge")).toBe(true);
+    expect(badge?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("leads the bet panel with Empezar and folds the rules under ¿Cómo se juega?", async () => {
+    await renderPage(client());
+    const p = panel();
+    const start = inPanel("Empezar · 10 créditos");
+    const field = within(p).getByLabelText("Tu apuesta");
+    // Empezar comes before the stake, so it sits right under the road on a phone.
+    expect(start.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const details = within(p).getByText("¿Cómo se juega?").closest("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.querySelectorAll("ol > li").length).toBe(3);
+    expect(
+      within(details).getByText(
+        "Cada carril tiene 80 % de probabilidad de cruzarlo. Si te atropellan, pierdes la apuesta.",
+      ),
+    ).toBeTruthy();
+    // The pay table stays out in the open, between the stake and the rules.
+    const table = within(p).getByRole("heading", { name: "Así se paga" });
+    expect(table.closest("details")).toBeNull();
+  });
+
   it("keeps the amount within 10 to 500 credits in steps of 10", async () => {
     await renderPage(client());
     const input = within(panel()).getByLabelText("Tu apuesta") as HTMLInputElement;
