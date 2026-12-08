@@ -14,7 +14,7 @@ export function CrashFairness({
       <summary>Ronda verificable</summary>
       <p className="crash-fairness-note">
         El hash de la semilla del servidor se publica {beforeStart}. Al llegar el impacto se revela
-        la semilla, con la que puede comprobar el resultado.
+        la semilla, con la que puedes comprobar el resultado.
       </p>
       <dl>
         <dt>Hash de la semilla del servidor</dt>

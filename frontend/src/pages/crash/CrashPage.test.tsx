@@ -140,8 +140,8 @@ describe.each([
     firstStep: "Elige el monto y pulsa Apostar antes del arranque.",
     secondStep:
       "Cuando arranque, pulsa Retirar (o Enter / Espacio) para cobrar tu apuesta por el multiplicador.",
-    fairness: /se publica antes del arranque\./,
-    other: /despeg|vuelo/i,
+    fairness: /se publica antes del arranque\. .*puedes comprobar/,
+    other: /despeg|vuel|volando|avi[oó]n|cielo/i,
   },
   {
     game: "aviator" as const,
@@ -168,7 +168,7 @@ describe.each([
     ).map((li) => li.textContent);
     expect(steps.slice(0, 2)).toEqual([copy.firstStep, copy.secondStep]);
     expect(screen.getByText(copy.fairness)).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(copy.other);
+    expect(screen.getByRole("main").textContent).not.toMatch(copy.other);
   });
 
   it("waits for the start once the bet is placed", async () => {
@@ -190,7 +190,7 @@ describe.each([
     await renderCrash(api.client, copy.game);
     await waitFor(() => expect(screen.getByText(copy.started)).toBeTruthy());
     expect(screen.getByText(copy.running)).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(copy.other);
+    expect(screen.getByRole("main").textContent).not.toMatch(copy.other);
   });
 
   it("says it starts in a moment once the bets close", async () => {
