@@ -16,8 +16,13 @@ import { actOnBlackjackHand, startBlackjackHand } from "./game";
 import { getCurrentShoe } from "./shoe";
 import { getCurrentBlackjackHand, listBlackjackHistory } from "./view";
 
-export const blackjackRoutes: ModuleRoutes = async (app, { db, services, requireAuth }) => {
+export const blackjackRoutes: ModuleRoutes = async (
+  app,
+  { db, services, requireAuth, rateLimit },
+) => {
   const { wallet, seedPairs } = services;
+  // Bets and game starts count against the per-user rate limit (README §8).
+  const betGuards = [requireAuth(), rateLimit.bets];
 
   /**
    * Every endpoint first settles the player's abandoned hand, if any, in its own transaction:
@@ -29,7 +34,7 @@ export const blackjackRoutes: ModuleRoutes = async (app, { db, services, require
     return userId;
   }
 
-  app.post(apiPaths.blackjackHands, { preHandler: requireAuth() }, async (request, reply) => {
+  app.post(apiPaths.blackjackHands, { preHandler: betGuards }, async (request, reply) => {
     // Request checks come first, so a malformed request settles nothing.
     const idempotencyKey = readIdempotencyKey(request);
     const { stake } = parseWith(blackjackStartRequestSchema, request.body);
