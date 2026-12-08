@@ -445,6 +445,56 @@ La solución se despliega en **AWS**, con una regla de diseño: **evitar vendor 
 
 Por qué esto limita el lock-in: la aplicación recibe su configuración y secretos únicamente por **variables de entorno**, se conecta a la base y al caché por **URLs estándar**, y corre en una **imagen Docker** que funciona igual en cualquier proveedor. Migrar implicaría cambiar la infraestructura (Terraform), no el código. La columna "equivalente portable" es, además, el plan B si los costos de AWS se salen de control.
 
+### Diagrama de despliegue
+
+El diagrama muestra el entorno de Ohio (`us-east-2`) tal como lo define Terraform en [`infra/`](infra/README.md). Los recursos del recuadro superior se conservan entre sesiones. Los del recuadro inferior los crea la operación `up` (o `deploy`) y los elimina `down`.
+
+```mermaid
+flowchart LR
+    NAV([Navegador]) -->|HTTPS| CF
+
+    subgraph KEEP["Se conserva entre sesiones"]
+        CF[CloudFront]
+        S3[("S3: frontend estático")]
+        ECR[("ECR: imágenes ARM64")]
+        SSM["SSM Parameter Store:<br/>database-url y jwt-secret"]
+    end
+
+    subgraph RUN["Se crea con up y se elimina con down"]
+        ALB["Application Load Balancer<br/>solo admite la red de CloudFront"]
+        API["ECS Fargate: api"]
+        WRK["ECS Fargate: worker"]
+        VK[("ElastiCache Serverless<br/>para Valkey")]
+        LOGS["CloudWatch Logs<br/>/ecs/casino-cloud, 7 días"]
+    end
+
+    SUPA[("Supabase Free:<br/>PostgreSQL")]
+    GHA["GitHub Actions<br/>aws-runtime.yml"]
+
+    CF -->|"estáticos"| S3
+    CF -->|"/api/* y /health por HTTP"| ALB
+    ALB --> API
+    API -->|TLS| SUPA
+    WRK -->|TLS| SUPA
+    API -->|TLS| VK
+    WRK -->|TLS| VK
+    SSM -.->|"secretos al arrancar"| API
+    SSM -.-> WRK
+    ECR -.->|imagen| API
+    ECR -.-> WRK
+    API -.->|logs| LOGS
+    WRK -.-> LOGS
+    GHA -->|"OIDC, sin llaves:<br/>deploy, up y down"| KEEP
+    GHA --> RUN
+```
+
+- **CloudFront** sirve el portal desde un bucket S3 privado y reenvía `/api/*` y `/health` al ALB sin caché. Esa ruta hacia la API solo existe mientras el entorno está encendido.
+- **ECS Fargate** ejecuta la misma imagen con tres roles: `api`, `worker` y una tarea `migration` que aplica las migraciones durante `deploy`. Cada servicio arranca con una tarea; la API puede escalar a dos según su uso medio de CPU ([`infra/modules/runtime/ecs.tf`](infra/modules/runtime/ecs.tf)).
+- **Supabase** queda fuera de AWS y conserva los datos. La conexión usa TLS con verificación de la CA (`sslmode=verify-full`).
+- **SSM Parameter Store** guarda `DATABASE_URL` y `JWT_SECRET`. ECS los inyecta como variables de entorno al arrancar cada tarea. Los parámetros se crean a mano y Terraform solo conoce sus nombres.
+- **GitHub Actions** asume un rol de AWS por OIDC, sin llaves guardadas en el repositorio. El estado de Terraform vive en un bucket S3 aparte, que tampoco se elimina.
+- El grupo de logs de CloudWatch forma parte de los recursos temporales: `down` lo elimina junto con los logs de la sesión.
+
 ### 7.1 Control de costos
 
 El entorno de AWS se enciende para las sesiones de desarrollo, pruebas y evaluación. Fargate, el ALB, las IPv4 públicas y ElastiCache consumen créditos mientras están activos, incluso sin jugadores.
@@ -457,6 +507,25 @@ El entorno de AWS se enciende para las sesiones de desarrollo, pruebas y evaluac
 El [issue #13](https://github.com/sebaveaa/casino-simulator/issues/13) registra los criterios del primer despliegue público y del encendido bajo demanda.
 
 Para la evaluación, ejecuta **AWS runtime → `up`** desde `main` en GitHub Actions. Abre el [portal de Casino Cloud](https://d14ulqzswcq7hi.cloudfront.net/) al terminar y verifica `/health`. Cierra la sesión con **`down`**. La [guía de despliegue](infra/README.md) cubre la operación desde GitHub y Bash, la verificación y la recuperación ante fallos.
+
+### 7.2 Respaldo y recuperación de la base de datos
+
+PostgreSQL vive en Supabase Free, y ese plan tiene dos límites que afectan al proyecto:
+
+- **No hay respaldos automáticos.** Supabase solo respalda a diario los planes de pago y [recomienda](https://supabase.com/docs/guides/platform/backups) que los proyectos gratuitos exporten sus datos con regularidad y guarden la copia fuera de Supabase.
+- **El proyecto se pausa** si durante siete días recibe poca actividad en la base de datos ([Supabase: pausa de proyectos](https://supabase.com/docs/guides/platform/pausing)). Con la base pausada, `/health` informa PostgreSQL como caído y la API no acepta apuestas.
+
+**Respaldo.** Antes de cada evaluación y después de cada sesión con datos que convenga conservar, un integrante con acceso a la base exporta el esquema `public`, donde viven todas las tablas del casino, con la URL del pooler de sesión (la misma que guarda `/casino-cloud/database-url`). La URL se lee de una variable de entorno para que no quede en el historial del shell ni en el repositorio, y el archivo se guarda fuera del repositorio.
+
+```bash
+pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --no-privileges --format=custom \
+  --file="casino-$(date +%Y%m%d).dump"
+```
+
+**Recuperación.**
+
+1. Si el proyecto está pausado, abre el panel de Supabase, elige la organización y el proyecto, y pulsa **Resume project**. El proyecto vuelve con sus datos y su configuración; Supabase permite reanudarlo hasta un año después de la pausa. Luego ejecuta `up` y confirma que `/health` responde `200`.
+2. Si los datos se perdieron, restaura el último respaldo en una base vacía con `pg_restore --no-owner --dbname="$SUPABASE_DB_URL" casino-AAAAMMDD.dump`. El respaldo incluye la tabla de migraciones, así que `deploy` solo aplica las migraciones posteriores. Los movimientos posteriores al respaldo se pierden: por eso conviene respaldar al cerrar cada sesión.
 
 ### Flujo de despliegue (CI/CD)
 

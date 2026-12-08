@@ -10,7 +10,7 @@ Out of scope: README §5.3 and `docs/architecture.md` §5 (verifier, #15), READM
 
 ## Work units
 
-- [ ] T1. README §7: Mermaid deployment diagram (CloudFront, S3, ALB, ECS `api` and `worker`, ECR, Supabase, Valkey, SSM, CloudWatch Logs, GitHub Actions with OIDC), marking what `up`/`down` keep and what they create and destroy, plus backup and recovery for Supabase Free.
+- [x] T1. README §7: Mermaid deployment diagram (CloudFront, S3, ALB, ECS `api` and `worker`, ECR, Supabase, Valkey, SSM, CloudWatch Logs, GitHub Actions with OIDC), marking what `up`/`down` keep and what they create and destroy, plus backup and recovery for Supabase Free.
 - [ ] T2. README §8 and §9: separate implemented security and observability measures from planned ones.
 - [ ] T3. `docs/architecture.md`: the backoffice exists; list the real migrations and fix other statements that no longer match the code.
 - [ ] T4. README §14 and §15 and `.github/CODEOWNERS`: stage status and proposed module owners from the history.
