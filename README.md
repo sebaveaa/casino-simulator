@@ -460,7 +460,7 @@ Para la evaluación, ejecuta **AWS runtime → `up`** desde `main` en GitHub Act
 
 ### Flujo de despliegue (CI/CD)
 
-CI valida los PRs y los commits que llegan a `main`. Para publicar una versión, inicia **AWS runtime → `deploy`** desde `main`. GitHub Actions ejecuta los pasos del diagrama.
+CI se ejecuta solo en los pull requests. Para publicar una versión, inicia **AWS runtime → `deploy`** desde `main`. GitHub Actions ejecuta los pasos del diagrama.
 
 ```mermaid
 flowchart LR
