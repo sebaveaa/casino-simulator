@@ -15,4 +15,5 @@ module "runtime" {
   start_services         = var.start_services
   public_url             = "https://${aws_cloudfront_distribution.frontend.domain_name}"
   origin_certificate_arn = var.origin_certificate_arn
+  alarm_email            = var.budget_email
 }

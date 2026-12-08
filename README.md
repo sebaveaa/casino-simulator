@@ -489,6 +489,13 @@ flowchart LR
 - Endpoint de salud (`/health`) para monitoreo del servicio, que comprueba PostgreSQL y Redis.
 - Monitoreo de errores y métricas básicas: tasa de errores, latencia, apuestas por minuto, **conexiones SSE activas** y duración de la liquidación de cada carrera.
 - **Chequeo de conciliación:** una verificación periódica que confirma que la suma del ledger es cero y que los saldos coinciden con los asientos.
+- **Alarmas de errores en AWS** (`infra/modules/runtime/alarms.tf`). Cuatro alarmas de CloudWatch avisan por correo, a través de un tópico SNS, cuando la API falla:
+  - `casino-cloud-api-5xx`: 5 o más respuestas 5xx de la API en 5 minutos, según el balanceador. Una sola puede ser un tropiezo mientras se reemplaza una tarea; cinco ya son un patrón con el tráfico de un curso.
+  - `casino-cloud-lb-5xx`: 5 o más respuestas 5xx que da el propio balanceador en 5 minutos (502, 503 o 504: ninguna tarea sana de la API o una que no respondió a tiempo). Si no queda ninguna tarea, la alarma de tareas no sanas no se activa, porque no hay tareas que contar; esta sí.
+  - `casino-cloud-api-unhealthy`: el balanceador ve una tarea de la API no sana durante 5 minutos seguidos. ECS reemplaza sola la tarea que falla, y la nueva tarda uno o dos minutos en arrancar y pasar sus chequeos; si sigue así cinco minutos, el reemplazo también está fallando.
+  - `casino-cloud-api-error-logs`: 1 o más líneas de log de la API con nivel 50 o más (error o fatal de pino) en 5 minutos. Con pino, la API solo registra errores por fallos no manejados en una petición o por problemas con PostgreSQL o Redis, que no ocurren en el juego normal. Los fallos al arrancar o apagar la API, el worker y la migración escriben texto plano con `console.error`, y esta alarma no los cuenta.
+
+  Los umbrales son variables del módulo con esos valores por defecto. El aviso llega a la misma dirección del presupuesto (`budget_email`, que se configura fuera del repositorio como `TF_VAR_budget_email` o el secreto `AWS_BUDGET_EMAIL`). AWS envía un correo de confirmación por cada suscripción nueva, y los avisos llegan solo después de confirmarla. Sin `budget_email`, las alarmas se ven en la consola de CloudWatch pero no avisan a nadie. Las alarmas, el tópico y el filtro de logs existen solo con los servicios encendidos: `up` los crea y `down` los borra, así que el entorno apagado no paga por ellos. Por eso cada `up`, y cada `deploy` con el entorno apagado, pide confirmar la suscripción otra vez.
 
 ## 10. Escalabilidad (análisis inicial)
 
