@@ -1,4 +1,11 @@
-import { apiPaths, parseAmount, raceBetRequestSchema, toAmount } from "@casino/shared";
+import {
+  apiPaths,
+  parseAmount,
+  type RaceRound,
+  raceBetRequestSchema,
+  raceRoundSchema,
+  toAmount,
+} from "@casino/shared";
 import { z } from "zod";
 import { getAuth } from "../../auth/guard";
 import { AppError } from "../../platform/errors";
@@ -9,6 +16,9 @@ import { getCurrentRound, getDatabaseNow, getPlayerBet, getRound } from "./round
 
 const roundParamsSchema = z.object({ roundId: z.uuid() });
 
+/** A settled round never changes again, so it can stay long; nothing has to invalidate it. */
+export const SETTLED_RACE_TTL_SECONDS = 3600;
+
 export const racesRoutes: ModuleRoutes = async (
   app,
   {
@@ -18,7 +28,7 @@ export const racesRoutes: ModuleRoutes = async (
     config: { raceDurationMs, raceIntermissionMs, raceMinStake, raceMaxStake },
   },
 ) => {
-  const { wallet } = services;
+  const { wallet, cache } = services;
 
   app.post(apiPaths.raceBets, { preHandler: requireAuth() }, async (request, reply) => {
     const userId = getAuth(request).id;
@@ -64,7 +74,17 @@ export const racesRoutes: ModuleRoutes = async (
 
   app.get(apiPaths.raceRound, { preHandler: requireAuth() }, async (request) => {
     const { roundId } = parseWith(roundParamsSchema, request.params);
-    const round = await getRound(db, roundId, { raceDurationMs });
+    // Only the public round, and only once settled: an earlier status still changes, and a missing
+    // round may be about to exist. `myBet` lives in `GET /races/current`, which is never cached.
+    const round = await cache.getOrLoad(
+      `races:round:${roundId}`,
+      SETTLED_RACE_TTL_SECONDS,
+      () => getRound(db, roundId, { raceDurationMs }),
+      {
+        parse: (value) => raceRoundSchema.parse(value),
+        cacheIf: (loaded): loaded is RaceRound => loaded?.status === "settled",
+      },
+    );
     if (!round) throw new AppError("not_found", "Round not found");
     return round;
   });
