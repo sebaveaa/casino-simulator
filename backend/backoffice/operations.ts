@@ -10,6 +10,7 @@ import {
   type OperationalBet,
   type OperationalRound,
   resolveCrash,
+  type SettlementIntervention,
   toAmount,
 } from "@casino/shared";
 import type { FastifyPluginAsync } from "fastify";
@@ -55,7 +56,7 @@ function toOperationalBet(row: BetDisplayRow): OperationalBet {
   };
 }
 
-function selectRounds(db: Db) {
+export function selectRounds(db: Db) {
   return db
     .selectFrom("game_rounds")
     .select([
@@ -72,7 +73,7 @@ function selectRounds(db: Db) {
     .$narrowType<{ game: OperationalRound["game"] }>();
 }
 
-type RoundDisplayRow = Pick<
+export type RoundDisplayRow = Pick<
   GameRound,
   "id" | "status" | "opens_at" | "closes_at" | "resolved_at" | "settled_at" | "server_seed"
 > & { game: OperationalRound["game"] };
@@ -100,7 +101,7 @@ async function nextTransitionAt(
   }
 }
 
-async function toOperationalRound(
+export async function toOperationalRound(
   row: RoundDisplayRow,
   now: Date,
   raceDurationMs: number,
@@ -119,6 +120,57 @@ async function toOperationalRound(
     expectedNextAt:
       row.game !== "races" && row.status === "closed" ? null : (nextAt?.toISOString() ?? null),
     overdue,
+  };
+}
+
+/** A round's interventions, newest first, with the actor's email (#88). */
+export async function listInterventions(
+  db: Db,
+  roundId: string,
+): Promise<SettlementIntervention[]> {
+  const rows = await db
+    .selectFrom("settlement_interventions as i")
+    .innerJoin("users as u", "u.id", "i.actor_id")
+    .select([
+      "i.id",
+      "i.round_id",
+      "i.actor_id",
+      "u.email",
+      "i.reason",
+      "i.outcome",
+      "i.settled_bets",
+      "i.pending_bets",
+      "i.created_at",
+    ])
+    .where("i.round_id", "=", roundId)
+    .orderBy("i.created_at", "desc")
+    .orderBy("i.id", "desc")
+    .limit(limit)
+    .execute();
+  return rows.map(toIntervention);
+}
+
+export function toIntervention(row: {
+  id: string;
+  round_id: string;
+  actor_id: string;
+  email: string;
+  reason: string;
+  outcome: SettlementIntervention["outcome"];
+  settled_bets: number;
+  pending_bets: number;
+  created_at: Date;
+}): SettlementIntervention {
+  return {
+    id: row.id,
+    roundId: row.round_id,
+    actorId: row.actor_id,
+    actorEmail: row.email,
+    reason: row.reason,
+    outcome: row.outcome,
+    settledBets: row.settled_bets,
+    pendingBets: row.pending_bets,
+    createdAt: row.created_at.toISOString(),
   };
 }
 
@@ -229,6 +281,7 @@ export const operationsRoutes: FastifyPluginAsync<{ db: Db; raceDurationMs: numb
       return {
         round: await toOperationalRound(row, now, raceDurationMs),
         bets: bets.map(toOperationalBet),
+        interventions: await listInterventions(trx, id),
         limit,
       };
     });
