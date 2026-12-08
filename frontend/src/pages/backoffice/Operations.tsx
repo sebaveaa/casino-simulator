@@ -1,10 +1,11 @@
 import type { OperationalBet, OperationalRound } from "@casino/shared";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useApi } from "../../api";
 import { BackLink, PageHead } from "../PageHead";
 import "./backoffice.css";
 import { credits, DataTable, gameName, statusName, Time } from "./presentation";
+import { canRetrySettlement, Interventions, SettlementRetry } from "./SettlementRetry";
 import { QueryContent, useBackofficeQuery } from "./useBackofficeQuery";
 
 function Bets({ bets, title, empty }: { bets: OperationalBet[]; title: string; empty: string }) {
@@ -161,15 +162,23 @@ export function RoundDetailPage() {
   const api = useApi();
   const { id = "" } = useParams();
   const [params] = useSearchParams();
-  const load = useCallback(() => api.getBackofficeRound(id), [api, id]);
+  // A retry bumps `reloads`, so the round, its bets and its interventions are read again.
+  const [reloads, setReloads] = useState(0);
+  const [retryResult, setRetryResult] = useState<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reloads` only forces a new request
+  const load = useCallback(() => api.getBackofficeRound(id), [api, id, reloads]);
   const detail = useBackofficeQuery(load, true);
   return (
     <div className="backoffice">
       <BackLink to={`/admin?${params}`}>Volver a operaciones</BackLink>
       <PageHead title="Detalle de la ronda" />
       <section className="wallet-card">
+        {/* Always mounted, so screen readers announce the text when it arrives. */}
+        <p role="status" aria-label="Resultado del reintento" className="backoffice-retry-result">
+          {retryResult}
+        </p>
         <QueryContent state={detail}>
-          {({ round, bets, limit }) => (
+          {({ round, bets, interventions, limit }) => (
             <>
               <h2>{gameName(round.game)}</h2>
               <p>Horas de Caracas.</p>
@@ -181,6 +190,17 @@ export function RoundDetailPage() {
                 empty="La ronda todavía no tiene apuestas."
               />
               {bets.length === limit && <p>Se muestran hasta {limit} apuestas.</p>}
+              {canRetrySettlement(round) && (
+                <SettlementRetry
+                  round={round}
+                  onAttempt={() => setRetryResult(null)}
+                  onRetried={(summary) => {
+                    setRetryResult(summary);
+                    setReloads((n) => n + 1);
+                  }}
+                />
+              )}
+              <Interventions interventions={interventions} limit={limit} />
             </>
           )}
         </QueryContent>

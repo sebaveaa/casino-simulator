@@ -40,6 +40,8 @@ import type {
   RouletteBetRequest,
   RouletteBetResponse,
   SeedPairResponse,
+  SettlementRetryRequest,
+  SettlementRetryResponse,
   TransactionHistoryQueryInput,
   TransactionHistoryResponse,
 } from "@casino/shared";
@@ -70,6 +72,8 @@ export interface ApiClient {
   getBackofficeActivity(id: string): Promise<BackofficeActivityDetail>;
   getBackofficeOperations(): Promise<BackofficeOperationsResponse>;
   getBackofficeRound(id: string): Promise<BackofficeRoundDetail>;
+  /** One audited settlement batch for an overdue shared round (#88). */
+  retrySettlement(roundId: string, body: SettlementRetryRequest): Promise<SettlementRetryResponse>;
   getBalance(): Promise<BalanceResponse>;
   deposit(body: DepositRequest, idempotencyKey: string): Promise<DepositResponse>;
   listTransactions(query?: TransactionHistoryQueryInput): Promise<TransactionHistoryResponse>;

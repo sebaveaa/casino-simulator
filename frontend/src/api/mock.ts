@@ -705,6 +705,7 @@ export function createMockApiClient(
     getBackofficeActivity: staffOnly,
     getBackofficeOperations: staffOnly,
     getBackofficeRound: staffOnly,
+    retrySettlement: staffOnly,
     async register(body: RegisterRequest) {
       await sleep(delayMs);
       const email = body.email.trim().toLowerCase();

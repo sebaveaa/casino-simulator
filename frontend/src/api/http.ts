@@ -32,6 +32,7 @@ import {
   raceEventSchema,
   rouletteBetResponseSchema,
   seedPairResponseSchema,
+  settlementRetryResponseSchema,
   transactionHistoryResponseSchema,
 } from "@casino/shared";
 import type { z } from "zod";
@@ -349,6 +350,12 @@ export function createHttpApiClient(options: HttpApiClientOptions): ApiClient {
         backofficeRoundDetailSchema,
         backofficePaths.round.replace(":id", encodeURIComponent(id)),
       ),
+    retrySettlement: (roundId, body) =>
+      request(settlementRetryResponseSchema, {
+        method: "POST",
+        path: `${BACKOFFICE_PREFIX}${backofficePaths.settlementRetries.replace(":id", encodeURIComponent(roundId))}`,
+        body,
+      }),
     getBalance: () => request(balanceResponseSchema, { method: "GET", path: apiPaths.balance }),
     deposit: (body, idempotencyKey) =>
       request(depositResponseSchema, {

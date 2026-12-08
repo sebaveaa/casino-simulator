@@ -96,7 +96,7 @@ flowchart LR
 - **RNG:** genera resultados aleatorios verificables (ver sección 5).
 - **Realtime:** gestiona las conexiones SSE y se suscribe a los eventos publicados en Redis (`races` y `crash`).
 - **Pagos (adaptador):** interfaz `PaymentProvider` con una implementación simulada para depósitos. Si algún día se quisiera integrar otro método de pago (o retiros), solo se cambia o extiende el adaptador.
-- **Backoffice:** panel `/admin` de resultados de la casa, movimientos por día y monitoreo de apuestas y rondas. [Operación del backoffice](docs/backoffice.md).
+- **Backoffice:** panel `/admin` de resultados de la casa, movimientos por día, monitoreo de apuestas y rondas, y reintento auditado de la liquidación de una ronda atrasada. [Operación del backoffice](docs/backoffice.md).
 
 Regla de diseño: **los juegos nunca modifican saldos directamente**. Siempre piden al módulo Wallet que registre un movimiento.
 
@@ -421,7 +421,7 @@ El frontend incluye bloques de verificación integrados en cada juego que usan l
 | **Redis** | Ruleta sigue funcionando (solo usa PostgreSQL). Blackjack y Cruza la Calle siguen igual, porque sus partidas viven en PostgreSQL. Animalitos, Guacharasaurio y Despegue pausan la apertura de nuevas rondas porque no hay difusión en vivo; las apuestas ya hechas se liquidan igual. No se pierde dinero. |
 | **PostgreSQL** | El sistema **no acepta apuestas** (falla cerrado). Es preferible detener el juego que arriesgar la consistencia del dinero. |
 | **Una instancia del backend** | El balanceador envía las peticiones a otra instancia. Los clientes con SSE abierto en la instancia caída reconectan por sí mismos a otra y piden el estado actual por REST. |
-| **El worker a medias** | Al reiniciar retoma las rondas no liquidadas; la idempotencia evita pagos dobles. |
+| **El worker a medias** | Al reiniciar retoma las rondas no liquidadas; la idempotencia evita pagos dobles. Si sigue detenido, un operador puede liquidar por lotes una ronda resuelta y atrasada desde el backoffice, con el mismo código del worker y un registro auditado de cada intento ([Reintentar la liquidación](docs/backoffice.md#reintentar-la-liquidación-de-una-ronda)). |
 | **La conexión del jugador** | El cliente SSE (basado en `fetch`) reconecta por sí mismo con espera creciente y vuelve a pedir el estado actual por REST; si aun así se pierde un evento, una consulta de respaldo a `GET /races/current` lo recupera. Si estaba en una mano de blackjack, la retoma desde el estado guardado. |
 
 ---

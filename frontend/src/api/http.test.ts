@@ -662,3 +662,44 @@ describe("HTTP API client: Blackjack", () => {
     ).rejects.toMatchObject({ code: "insufficient_funds", status: 422 });
   });
 });
+
+describe("HTTP API client: backoffice settlement retry", () => {
+  it("should_post_the_reason_without_an_idempotency_key_when_retrying_a_settlement", async () => {
+    const roundId = crypto.randomUUID();
+    const at = "2025-03-01T15:00:00.000Z";
+    const round = {
+      id: roundId,
+      game: "races",
+      status: "settled",
+      opensAt: at,
+      closesAt: at,
+      resolvedAt: at,
+      expectedNextAt: null,
+      settledAt: at,
+      overdue: false,
+    };
+    const intervention = {
+      id: crypto.randomUUID(),
+      roundId,
+      actorId: crypto.randomUUID(),
+      actorEmail: "ops@casino.test",
+      reason: "Worker stopped",
+      outcome: "settled",
+      settledBets: 3,
+      pendingBets: 0,
+      createdAt: at,
+    };
+    const { client, fetchMock } = setup(json({ intervention, round }, 201));
+
+    const response = await client.retrySettlement(roundId, { reason: "Worker stopped" });
+
+    expect(response.intervention.outcome).toBe("settled");
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(`http://api.test/admin/operations/rounds/${roundId}/settlement-retries`);
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(JSON.stringify({ reason: "Worker stopped" }));
+    const headers = init?.headers as Record<string, string>;
+    expect(headers.authorization).toBe("Bearer tok");
+    expect(headers["idempotency-key"]).toBeUndefined();
+  });
+});
