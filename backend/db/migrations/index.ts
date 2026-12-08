@@ -10,6 +10,7 @@ import * as blackjackShoes from "./0009_blackjack_shoes";
 import * as staffRoles from "./0010_staff_roles";
 import * as backofficeIndexes from "./0011_backoffice_indexes";
 import * as recentBetsIndex from "./0012_recent_bets_index";
+import * as settlementInterventions from "./0013_settlement_interventions";
 
 /**
  * Static registry, so esbuild bundles the migrations (no filesystem provider at runtime).
@@ -28,4 +29,5 @@ export const migrations: Record<string, Migration> = {
   "0010_staff_roles": staffRoles,
   "0011_backoffice_indexes": backofficeIndexes,
   "0012_recent_bets_index": recentBetsIndex,
+  "0013_settlement_interventions": settlementInterventions,
 };

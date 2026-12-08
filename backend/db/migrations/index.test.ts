@@ -35,4 +35,8 @@ describe("migrations", () => {
       expect(migration.down).toBeTypeOf("function");
     }
   });
+
+  it("should_register_the_settlement_interventions_migration_when_loading_the_registry", () => {
+    expect(Object.keys(migrations)).toContain("0013_settlement_interventions");
+  });
 });

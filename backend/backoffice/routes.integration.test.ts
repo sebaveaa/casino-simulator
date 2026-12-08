@@ -51,7 +51,8 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
         createSession("operator"),
         createSession("admin"),
       ]);
-      for (const path of Object.values(backofficePaths)) {
+      const { settlementRetries, ...readPaths } = backofficePaths;
+      for (const path of Object.values(readPaths)) {
         const url = `${BACKOFFICE_PREFIX}${path.replace(":id", randomUUID())}`;
         expect((await app.inject({ url })).statusCode).toBe(401);
         expect((await app.inject({ url, headers: player.headers })).statusCode).toBe(403);
@@ -60,6 +61,16 @@ it.skipIf(!process.env.TEST_DATABASE_URL)(
           expect(response.statusCode).toBe(path.includes(":id") ? 404 : 200);
           expect(response.headers["cache-control"]).toBe("no-store");
         }
+      }
+      // The settlement retry is a POST with a reason; an unknown round is a 404 for staff.
+      const retryUrl = `${BACKOFFICE_PREFIX}${settlementRetries.replace(":id", randomUUID())}`;
+      const retry = (headers?: Record<string, string>, reason = "Worker stopped mid-settlement") =>
+        app.inject({ method: "POST", url: retryUrl, headers, payload: { reason } });
+      expect((await retry()).statusCode).toBe(401);
+      expect((await retry(player.headers)).statusCode).toBe(403);
+      for (const session of [operator, admin]) {
+        expect((await retry(session.headers)).statusCode).toBe(404);
+        expect((await retry(session.headers, "  ")).statusCode).toBe(400);
       }
       await db.updateTable("users").set({ role: "player" }).where("id", "=", operator.id).execute();
       const revoked = await app.inject({

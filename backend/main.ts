@@ -8,6 +8,7 @@ import { createPostgresPool, pingPostgres } from "./platform/postgres";
 import { createRedisClient, pingRedis } from "./platform/redis";
 import { run, type Stoppable } from "./platform/run";
 import { stubServices } from "./platform/services";
+import { createRedisCrashEventBus } from "./realtime/redis-crash-events";
 import { createRedisRaceEventBus } from "./realtime/redis-race-events";
 import { postgresSeedPairService } from "./rng/postgres-seed-pair-service";
 import { postgresWalletService } from "./wallet/postgres-wallet-service";
@@ -22,6 +23,10 @@ async function startApi(config: Config): Promise<Stoppable> {
   const raceEvents = createRedisRaceEventBus(redis, {
     onError: (error) => logger.error(error, "race event bus error"),
   });
+  // Publish only: nothing subscribes here, so no subscriber connection is ever opened.
+  const crashEvents = createRedisCrashEventBus(redis, {
+    onError: (error) => logger.error(error, "crash event bus error"),
+  });
   const app = await buildApp({
     config,
     logger,
@@ -34,6 +39,7 @@ async function startApi(config: Config): Promise<Stoppable> {
       payments: createSimulatedPaymentProvider(postgresWalletService),
       tokens: createJwtTokenService({ secret: config.jwtSecret }),
       raceEvents,
+      crashEvents,
     },
   });
   await app.listen({ host: "0.0.0.0", port: config.port });
@@ -41,6 +47,7 @@ async function startApi(config: Config): Promise<Stoppable> {
     stop: async () => {
       await app.close();
       await raceEvents.close();
+      await crashEvents.close();
       redis.disconnect();
       // Kysely ends the pool; ending it again throws "Called end on pool more than once".
       await db.destroy();

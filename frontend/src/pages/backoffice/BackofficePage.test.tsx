@@ -68,7 +68,7 @@ function openDashboard(
       overdueRounds: [round],
       limit: 50,
     }),
-    getBackofficeRound: vi.fn(async () => ({ round, bets: [], limit: 50 })),
+    getBackofficeRound: vi.fn(async () => ({ round, bets: [], interventions: [], limit: 50 })),
   };
   render(
     <App client={client} router={createMemoryRouter(routes, { initialEntries: ["/admin"] })} />,

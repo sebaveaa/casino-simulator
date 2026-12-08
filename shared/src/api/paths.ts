@@ -5,6 +5,8 @@ export const backofficePaths = {
   activityDetail: "/activity/:id",
   operations: "/operations",
   round: "/operations/rounds/:id",
+  /** POST: one audited settlement batch for an overdue shared round (#88). */
+  settlementRetries: "/operations/rounds/:id/settlement-retries",
 } as const;
 
 /**

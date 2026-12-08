@@ -135,6 +135,20 @@ export interface BlackjackShoesTable {
   finished_at: Date | null;
 }
 
+/** A manual settlement retry on a shared round (#88). Append-only. */
+export interface SettlementInterventionsTable {
+  id: Generated<string>;
+  /** No foreign key: the insert must never wait for a round row the worker holds locked. */
+  round_id: string;
+  game: string;
+  actor_id: string;
+  reason: string;
+  outcome: "batch_processed" | "settled" | "already_settled" | "locked";
+  settled_bets: number;
+  pending_bets: number;
+  created_at: CreatedAt;
+}
+
 export interface Database {
   users: UsersTable;
   wallets: WalletsTable;
@@ -144,6 +158,7 @@ export interface Database {
   blackjack_shoes: BlackjackShoesTable;
   transactions: TransactionsTable;
   ledger_entries: LedgerEntriesTable;
+  settlement_interventions: SettlementInterventionsTable;
 }
 
 export type User = Selectable<UsersTable>;
