@@ -1,6 +1,6 @@
 # Despliegue de Casino Cloud
 
-Usa **AWS runtime** desde `main` en GitHub Actions para operar el entorno compartido en Ohio (`us-east-2`). Abre el [portal de Casino Cloud](https://d14ulqzswcq7hi.cloudfront.net/) al terminar el arranque. GitHub Actions valida cada PR y cada push a `main` con CI. La operación en AWS se inicia por despacho manual.
+Usa **AWS runtime** desde `main` en GitHub Actions para operar el entorno compartido en Ohio (`us-east-2`). Abre el [portal de Casino Cloud](https://d14ulqzswcq7hi.cloudfront.net/) al terminar el arranque. La operación en AWS se inicia por despacho manual.
 
 ## Operar desde GitHub Actions
 
