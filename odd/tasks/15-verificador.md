@@ -2,7 +2,7 @@
 
 Issue: [#15](https://github.com/sebaveaa/casino-simulator/issues/15)
 
-Status: In progress.
+Status: Implemented locally. Review pending.
 
 ## Objective
 
@@ -70,3 +70,20 @@ Stacked pull requests, each around the 400-line review target:
 - `npx vitest run --maxWorkers=2` in `shared/` and `frontend/`.
 - Manual: with the mock (`npm run dev -w frontend`), play a game, rotate the pair on `/wallet`,
   open "Verificar" and see "coincide".
+
+## Verification evidence
+
+- `npm ci`, `npm run lint` (371 files), `npm run typecheck` (all workspaces) and `npm run migrate`
+  against a fresh PostgreSQL 17 exited 0.
+- `shared/`: 19 files, 286 tests passed. `frontend/`: 49 files, 513 tests passed, including the
+  per-game verification vectors, the seed pair panel, the `/verify` screen and the links.
+  `backend/` with PostgreSQL 17 and Redis 7: 50 files, 407 tests passed, none skipped.
+- `npm run build -w frontend` succeeded.
+- The link tests play 12 Cruza la Calle games and 15 Blackjack hands from one shoe in the mock,
+  rotate the pair, and verify every one of them as "match" from its "Verificar" link.
+
+## Rollback boundaries
+
+- T1–T2: remove `setClientSeed`, `rotateSeedPair` and `pages/fairness/`; the backend endpoints stay.
+- T3–T5: remove `pages/verify/`, the `/verify` route, the header link and `getRaceRound`.
+- T6: restore the fairness blocks' previous props; the verifier keeps working by hand.
