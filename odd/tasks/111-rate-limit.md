@@ -8,7 +8,7 @@ Limit registration and login per client IP and bet placement per user, with fixe
 
 ## Work units
 
-- [ ] T1. Fixed-window limiter in `backend/platform/rate-limit.ts` (`INCR` plus `EXPIRE` on the first hit, 100 ms timeout) and a reusable Fastify `preHandler` that answers 429 `too_many_requests` with `Retry-After` and fails open. New error code in the shared contract.
+- [x] T1. Fixed-window limiter in `backend/platform/rate-limit.ts` (`INCR` plus `EXPIRE` on the first hit, 100 ms timeout) and a reusable Fastify `preHandler` that answers 429 `too_many_requests` with `Retry-After` and fails open. New error code in the shared contract.
 - [ ] T2. Apply it: `POST /auth/register` and `POST /auth/login` by IP; roulette, race and Crash bets and Chicken Road and Blackjack starts by user. Limits and the trusted proxy hops come from the environment (`RATE_LIMIT_AUTH_PER_MINUTE`, `RATE_LIMIT_BETS_PER_MINUTE`, `TRUST_PROXY_HOPS`), and Terraform trusts the two hops of CloudFront and the ALB.
 - [ ] T3. Frontend: a 429 shows «Demasiados intentos. Espera unos segundos.» on login, registration and the bet panels.
 - [ ] T4. README §6, §8 and §13, `.env.example` and the load test notes.
