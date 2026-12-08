@@ -42,7 +42,7 @@ Stacked pull requests, each around the 400-line review target:
 - [x] T2. Seed pair panel on `/wallet`: shows the active hash, client seed and next nonce; changes
   the client seed; rotates and shows the revealed server seed; shows the 409 in Spanish. The
   browser remembers revealed pairs so the verifier can fill the server seed in.
-- [ ] T3. Pure verification functions, one per game: hash check with `hashServerSeed`, result
+- [x] T3. Pure verification functions, one per game: hash check with `hashServerSeed`, result
   recomputed with `roulette.resolve`, `chickenRoad.resolve`, `blackjack.resolve`, `resolveRace`
   and `resolveCrash`, compared with the recorded result. No API call.
 - [ ] T4. `/verify` screen: pick the game, paste the data, see the hash check, the recomputed result
