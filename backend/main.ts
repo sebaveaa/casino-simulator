@@ -2,6 +2,7 @@ import { createJwtTokenService } from "./auth/jwt-token-service";
 import { createDatabase } from "./db/database";
 import { createSimulatedPaymentProvider } from "./payments/simulated-payment-provider";
 import { buildApp } from "./platform/app";
+import { createRedisCache } from "./platform/cache";
 import { type Config, loadConfig } from "./platform/config";
 import { createLogger } from "./platform/logger";
 import { createPostgresPool, pingPostgres } from "./platform/postgres";
@@ -34,6 +35,7 @@ async function startApi(config: Config): Promise<Stoppable> {
       payments: createSimulatedPaymentProvider(postgresWalletService),
       tokens: createJwtTokenService({ secret: config.jwtSecret }),
       raceEvents,
+      cache: createRedisCache(redis, { logger }),
     },
   });
   await app.listen({ host: "0.0.0.0", port: config.port });
