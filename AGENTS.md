@@ -52,7 +52,7 @@ CI runs lint, typecheck and test on every PR.
 ## AWS deployment
 
 - **Deploy, start, stop, or troubleshoot AWS** using the [deployment runbook](infra/README.md). Use `up` to start the last successful release, `deploy` to publish a new revision, and `down` to end a session.
-- **GitHub Actions** runs `AWS runtime` from `main` when dispatched. CI runs on PRs and pushes to `main`. The runbook also covers local Bash with the `yelou` AWS profile and how to verify that shutdown removed the runtime resources.
+- **GitHub Actions** runs `AWS runtime` from `main` when dispatched. The runbook also covers local Bash with the `yelou` AWS profile and how to verify that shutdown removed the runtime resources.
 
 ## Workflow
 
