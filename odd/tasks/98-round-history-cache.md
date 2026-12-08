@@ -16,7 +16,7 @@ truth and a Valkey outage never fails a request.
   stores JSON with `SET … EX`, logs hit and miss at `debug`, and fails open with a `warn` when Valkey
   throws, times out or returns a value that no longer parses. `invalidate(key)` never throws. A
   pass-through `noCache` is the stub service.
-- [ ] T2. Crash history: `GET /games/crash/:game/rounds` reads one key per game holding the latest
+- [x] T2. Crash history: `GET /games/crash/:game/rounds` reads one key per game holding the latest
   `CRASH_HISTORY_MAX_LIMIT` rounds (TTL 30 s) and slices it to `limit`. The worker deletes that key
   after committing a transition that changes the history (`impact` adds a round, `settled` changes
   its status), before publishing the event.
