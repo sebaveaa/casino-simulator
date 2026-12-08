@@ -19,7 +19,7 @@ import {
   useRefreshBalance,
 } from "../../app/useBalance";
 import "./crash.css";
-import { RATE_LIMITED_MESSAGE } from "../betErrorMessage";
+import { keepsIdempotencyKey, RATE_LIMITED_MESSAGE } from "../betErrorMessage";
 import { BetPanel } from "./BetPanel";
 import { Countdown } from "./Countdown";
 import { CrashFairness } from "./CrashFairness";
@@ -275,7 +275,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
         },
       });
     } catch (caught) {
-      if (!(caught instanceof ApiError && caught.code === "network")) pendingKey.current = null;
+      if (!keepsIdempotencyKey(caught)) pendingKey.current = null;
       if (!alive.current) return;
       setError(betError(caught));
       if (caught instanceof ApiError && caught.code === "conflict") void sync();

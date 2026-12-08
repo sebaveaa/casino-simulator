@@ -11,7 +11,7 @@ import {
 import { ApiError, useApi } from "../api";
 import { newUuid } from "../api/uuid";
 import { BALANCE_LOADING, useApplyBalance, useBalance, useRefreshBalance } from "../app/useBalance";
-import { RATE_LIMITED_MESSAGE } from "./betErrorMessage";
+import { keepsIdempotencyKey, RATE_LIMITED_MESSAGE } from "./betErrorMessage";
 import { BackLink, PageHead } from "./PageHead";
 import { animalName } from "./races/animals";
 import { BetPanel } from "./races/BetPanel";
@@ -208,7 +208,7 @@ export function RacesPage() {
         bet: { animal: response.animal, stake: response.stake, payout: null },
       });
     } catch (caught) {
-      if (!(caught instanceof ApiError && caught.code === "network")) pendingKey.current = null;
+      if (!keepsIdempotencyKey(caught)) pendingKey.current = null;
       if (!alive.current) return;
       setError(errorMessage(caught));
       // The server already holds a bet of this player (another tab): show it.
