@@ -1,11 +1,13 @@
-/** "Ronda verificable": the hash before takeoff, and the seed once the round has crashed. */
-export function CrashFairness({
-  serverSeedHash,
-  serverSeed,
-}: {
-  serverSeedHash: string;
-  serverSeed?: string;
-}) {
+import type { CrashGame, CrashRound } from "@casino/shared";
+import { Link } from "react-router";
+import { crashVerifyHref } from "../verify/links";
+
+/**
+ * "Ronda verificable": the hash before takeoff, the seed once the round has crashed, and then the
+ * link that verifies the impact point in the browser (#15).
+ */
+export function CrashFairness({ game, round }: { game: CrashGame; round: CrashRound }) {
+  const href = crashVerifyHref(game, round);
   return (
     <details className="crash-fairness">
       <summary>Ronda verificable</summary>
@@ -16,19 +18,24 @@ export function CrashFairness({
       <dl>
         <dt>Hash de la semilla del servidor</dt>
         <dd className="amount">
-          <code>{serverSeedHash}</code>
+          <code>{round.serverSeedHash}</code>
         </dd>
-        {serverSeed && (
+        {round.serverSeed && (
           <>
             <dt>Semilla revelada</dt>
             <dd className="amount">
-              <code>{serverSeed}</code>
+              <code>{round.serverSeed}</code>
             </dd>
           </>
         )}
       </dl>
-      {/* The shared verifier (issue #15) is not built yet; this is a placeholder for its link. */}
-      <span className="crash-fairness-link">¿Cómo se verifica? (próximamente)</span>
+      {href ? (
+        <Link to={href} className="verify-link">
+          Verificar
+        </Link>
+      ) : (
+        <span className="crash-fairness-link">Podrá verificarla cuando la ronda termine.</span>
+      )}
     </details>
   );
 }

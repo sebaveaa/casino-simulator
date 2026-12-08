@@ -497,6 +497,26 @@ describe("RoulettePage errors and retries", () => {
     expect(place.mock.calls[2]?.[1]).not.toBe(place.mock.calls[0]?.[1]);
   });
 
+  it("should_keep_the_idempotency_key_when_a_retry_is_rate_limited", async () => {
+    // The first attempt may have reached the server before the network failed; a 429 records
+    // nothing, so the next retry must still carry the original key or it could bet twice.
+    const place = vi
+      .fn<Place>()
+      .mockRejectedValueOnce(new ApiError("network", "offline", 0))
+      .mockRejectedValueOnce(new ApiError("too_many_requests", "slow down", 429))
+      .mockImplementation(async (request) => settle(request, 17));
+    await renderRoulette(fakeClient(place));
+    fireEvent.click(cell("Rojo"));
+    fireEvent.click(spinButton());
+    await screen.findByText(/No hay conexión/);
+    fireEvent.click(spinButton());
+    await screen.findByText("Demasiados intentos. Espera unos segundos.");
+    fireEvent.click(spinButton());
+    await screen.findByTestId("spin-net");
+    expect(place.mock.calls[1]?.[1]).toBe(place.mock.calls[0]?.[1]);
+    expect(place.mock.calls[2]?.[1]).toBe(place.mock.calls[0]?.[1]);
+  });
+
   it("uses a new key when the bets change after a network failure", async () => {
     const place = vi
       .fn<Place>()

@@ -7,6 +7,7 @@ export const errorCodes = [
   "not_found",
   "conflict",
   "insufficient_funds",
+  "too_many_requests",
   "not_implemented",
   "internal",
 ] as const;

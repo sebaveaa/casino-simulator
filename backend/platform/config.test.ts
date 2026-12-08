@@ -26,6 +26,35 @@ describe("loadConfig", () => {
     expect(config.processRole).toBe("worker");
   });
 
+  it("should_apply_the_rate_limit_defaults_when_the_variables_are_unset", () => {
+    const config = loadConfig(validEnv);
+    expect(config.trustProxyHops).toBe(0);
+    expect(config.rateLimitAuthPerMinute).toBe(20);
+    expect(config.rateLimitBetsPerMinute).toBe(60);
+  });
+
+  it("should_read_the_rate_limit_variables_when_they_are_set", () => {
+    const config = loadConfig({
+      ...validEnv,
+      TRUST_PROXY_HOPS: "2",
+      RATE_LIMIT_AUTH_PER_MINUTE: "5",
+      RATE_LIMIT_BETS_PER_MINUTE: "1000",
+    });
+    expect(config.trustProxyHops).toBe(2);
+    expect(config.rateLimitAuthPerMinute).toBe(5);
+    expect(config.rateLimitBetsPerMinute).toBe(1000);
+  });
+
+  it("should_reject_the_rate_limit_variables_when_they_are_out_of_range", () => {
+    expect(() => loadConfig({ ...validEnv, TRUST_PROXY_HOPS: "-1" })).toThrow(/TRUST_PROXY_HOPS/);
+    expect(() => loadConfig({ ...validEnv, RATE_LIMIT_AUTH_PER_MINUTE: "0" })).toThrow(
+      /RATE_LIMIT_AUTH_PER_MINUTE/,
+    );
+    expect(() => loadConfig({ ...validEnv, RATE_LIMIT_BETS_PER_MINUTE: "1.5" })).toThrow(
+      /RATE_LIMIT_BETS_PER_MINUTE/,
+    );
+  });
+
   it("applies the race defaults", () => {
     const config = loadConfig(validEnv);
     expect(config.raceWindowMs).toBe(30_000);
