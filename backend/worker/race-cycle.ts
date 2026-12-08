@@ -17,6 +17,7 @@ import { raceSelectionSchema } from "../games/races/selection";
 import type { Config } from "../platform/config";
 import type { RaceEventBus } from "../realtime/race-events";
 import { scopedKey, type WalletService } from "../wallet/wallet-service";
+import type { SettlementBatch, SettlementDeps } from "./settlement";
 
 /** Bets settled per transaction, so one settlement never holds the house wallet for long. */
 export const SETTLEMENT_BATCH_SIZE = 100;
@@ -113,7 +114,9 @@ async function step(trx: Db, deps: RaceCycleDeps, readClock: Clock): Promise<Rac
         throw new Error(`Round ${active.id} is resolved but has no resolved_at`);
       }
       const settlesAt = active.resolved_at.getTime() + deps.config.raceDurationMs;
-      return now.getTime() >= settlesAt ? settleBatch(trx, deps, active.id, now) : [];
+      if (now.getTime() < settlesAt) return [];
+      const batch = await settleRaceBatch(trx, deps, active.id, now);
+      return batch.processed && batch.roundSettled ? [{ type: "settled", roundId: active.id }] : [];
     }
     default:
       // The query excludes `settled`; anything else means the schema and this code disagree.
@@ -229,18 +232,19 @@ async function resolveRound(trx: Db, roundId: string, now: Date): Promise<RaceEv
 }
 
 /**
- * Settles up to one batch of `pending` bets. Locks are taken round, bets, every winner's wallet
+ * Settles up to one batch of `pending` bets of a resolved race round; the worker loop and the
+ * backoffice retry (#88) both call it. Locks are taken round, bets, every winner's wallet
  * (ascending id), and only then the house wallet, inside the first `transfer`. Locking all the
  * winners up front matters: once a payout has locked the house, locking the next winner would be
  * house-then-player, the reverse of a roulette bet, and the two could deadlock. A payout is keyed by bet, and is looked up before it is written,
  * so a batch re-run after a crash never pays twice.
  */
-async function settleBatch(
+export async function settleRaceBatch(
   trx: Db,
-  deps: RaceCycleDeps,
+  deps: SettlementDeps,
   roundId: string,
   now: Date,
-): Promise<RaceEvent[]> {
+): Promise<SettlementBatch> {
   const round = await trx
     .selectFrom("game_rounds")
     .select(["id", "result"])
@@ -249,7 +253,7 @@ async function settleBatch(
     .forUpdate()
     .skipLocked()
     .executeTakeFirst();
-  if (!round) return [];
+  if (!round) return { processed: false };
   const result: RaceResult = raceResultSchema.parse(round.result);
 
   const bets = await trx
@@ -315,12 +319,12 @@ async function settleBatch(
     .where("status", "=", "pending")
     .limit(1)
     .executeTakeFirst();
-  if (pending) return [];
+  if (pending) return { processed: true, settledBets: settled.length, roundSettled: false };
 
   await trx
     .updateTable("game_rounds")
     .set({ status: "settled", settled_at: now })
     .where("id", "=", roundId)
     .execute();
-  return [{ type: "settled", roundId }];
+  return { processed: true, settledBets: settled.length, roundSettled: true };
 }

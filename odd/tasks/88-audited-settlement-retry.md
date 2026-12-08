@@ -8,7 +8,7 @@ Let an `operator` or `admin` recover a shared round (Carreras, Guacharasaurio, D
 
 ## Work units
 
-- [ ] T1. The worker exposes its batch settlement for one round (`settleRaceBatch`, `settleCrashBatch`) and reports whether it processed a batch, how many bets it settled and whether the round is now settled; the worker loop behaves as before.
+- [x] T1. The worker exposes its batch settlement for one round (`settleRaceBatch`, `settleCrashBatch`) and reports whether it processed a batch, how many bets it settled and whether the round is now settled; the worker loop behaves as before.
 - [ ] T2. Migration `0013_settlement_interventions`: an append-only table of manual interventions (actor, PostgreSQL time, round, game, reason, outcome, settled bets, pending bets).
 - [ ] T3. `POST /admin/operations/rounds/:id/settlement-retries` for staff with a mandatory reason: 409 without money movement for a round that is not resolved or still within its deadline (PostgreSQL clock); otherwise one batch and the real outcome (`batch_processed`, `settled`, `already_settled`, `locked`), recorded in the same transaction. The round detail lists its interventions.
 - [ ] T4. Backoffice screen: "Reintentar liquidación" with a reason on an eligible round, the attempt's outcome and the round's intervention history.

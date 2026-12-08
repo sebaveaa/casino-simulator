@@ -20,6 +20,7 @@ import { toCrashRound } from "../games/crash/rounds";
 import type { CrashBetResult } from "../games/crash/selection";
 import type { CrashEventBus } from "../realtime/crash-events";
 import { scopedKey, type WalletService } from "../wallet/wallet-service";
+import type { SettlementBatch, SettlementDeps } from "./settlement";
 
 /** Bets settled per transaction, so one settlement never holds the house wallet for long. */
 export const SETTLEMENT_BATCH_SIZE = 100;
@@ -103,8 +104,10 @@ async function step(
       const impactAt = active.closes_at.getTime() + impactAtMs(crash.crashHundredths);
       return now.getTime() >= impactAt ? resolveRound(trx, active.id, crash, now) : [];
     }
-    case "resolved":
-      return settleBatch(trx, deps, active.id, now);
+    case "resolved": {
+      const batch = await settleCrashBatch(trx, deps, active.id, now);
+      return batch.processed && batch.roundSettled ? [{ type: "settled", roundId: active.id }] : [];
+    }
     default:
       // The query excludes `settled`; anything else means the schema and this code disagree.
       throw new Error(`Round ${active.id} has an unexpected status: ${active.status}`);
@@ -218,18 +221,19 @@ async function resolveRound(
 }
 
 /**
- * Settles up to one batch of `pending` bets. Bets that cashed out through the API are already
+ * Settles up to one batch of `pending` bets of a resolved crash round; the worker loop and the
+ * backoffice retry (#88) both call it. Bets that cashed out through the API are already
  * `settled`, so only the ones still in the air are here: on an impact they all lose, and on a cap
  * they are all paid 20.00x (PLAN-CRASH §3.5). A payout is keyed by bet and looked up before it is
  * written, so a batch re-run after a crash never pays twice. The round becomes `settled` in the
  * batch that leaves no `pending` bet.
  */
-async function settleBatch(
+export async function settleCrashBatch(
   trx: Db,
-  deps: CrashCycleDeps,
+  deps: SettlementDeps,
   roundId: string,
   now: Date,
-): Promise<CrashEvent[]> {
+): Promise<SettlementBatch> {
   const round = await trx
     .selectFrom("game_rounds")
     .select(["id", "result"])
@@ -238,7 +242,7 @@ async function settleBatch(
     .forUpdate()
     .skipLocked()
     .executeTakeFirst();
-  if (!round) return [];
+  if (!round) return { processed: false };
   const result = crashResultSchema.parse(round.result);
   const isCap = result.outcome === "cap";
 
@@ -308,12 +312,12 @@ async function settleBatch(
     .where("status", "=", "pending")
     .limit(1)
     .executeTakeFirst();
-  if (pending) return [];
+  if (pending) return { processed: true, settledBets: settled.length, roundSettled: false };
 
   await trx
     .updateTable("game_rounds")
     .set({ status: "settled", settled_at: now })
     .where("id", "=", roundId)
     .execute();
-  return [{ type: "settled", roundId }];
+  return { processed: true, settledBets: settled.length, roundSettled: true };
 }
