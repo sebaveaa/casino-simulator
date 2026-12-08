@@ -1616,6 +1616,136 @@ main {
   overflow: visible;
 }
 
+/* The heading of each mini game (MiniGameHeading): its art on a round sun badge, then the title
+   and the game's own pills. */
+.mini-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+
+.mini-head h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.mini-head-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: var(--shadow-sm);
+  transform: rotate(-6deg);
+}
+
+.mini-head-art {
+  width: 44px;
+  height: 44px;
+  overflow: visible;
+  animation: mini-badge-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes mini-badge-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* "¿Cómo se juega?" (HowToPlay): folded by default, a chevron instead of the marker, the steps as a
+   short numbered list on a lilac card with a sun edge. */
+.mini-howto {
+  border: 2px solid var(--ink);
+  border-left-width: 8px;
+  border-left-color: var(--sun);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+}
+
+.mini-howto-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-weight: 800;
+  list-style: none;
+}
+
+.mini-howto-summary::-webkit-details-marker {
+  display: none;
+}
+
+.mini-howto-summary::after {
+  width: 8px;
+  height: 8px;
+  border-right: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 200ms var(--ease-spring);
+  content: "";
+}
+
+.mini-howto[open] .mini-howto-summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.mini-howto-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 14px 12px 34px;
+  font-size: 0.92rem;
+}
+
+.mini-howto-steps li::marker {
+  font-family: var(--font-amount);
+  font-weight: 700;
+}
+
+.mini-howto > p {
+  margin: 0;
+  padding: 0 14px 12px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 30rem) {
+  .mini-head-badge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .mini-head-art {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-head-art {
+    animation: none;
+  }
+
+  .mini-howto-summary::after {
+    transition: none;
+  }
+}
+
 /* Shared classes. */
 .button {
   display: inline-flex;
