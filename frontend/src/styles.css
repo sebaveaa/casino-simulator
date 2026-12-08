@@ -1850,6 +1850,45 @@ main {
   border: 0;
 }
 
+/* Seed pair panel (#15): long hashes and seeds break anywhere so 360 px never scrolls sideways. */
+.seed-pair-note {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.seed-pair-values {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+
+.seed-pair-values dt {
+  font-weight: 700;
+}
+
+.seed-pair-values dd {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.seed-pair-values code {
+  font-family: var(--font-amount);
+  font-size: 0.85rem;
+}
+
+.seed-pair-revealed {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+}
+
+.seed-pair-revealed h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
 .auth {
   display: flex;
   flex-direction: column;

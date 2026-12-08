@@ -39,7 +39,7 @@ Stacked pull requests, each around the 400-line review target:
   mock draws roulette, Cruza la Calle and Blackjack from one seed pair, refuses to rotate (409)
   while a Cruza la Calle game or a Blackjack hand is in progress, and a rotation ends the
   Blackjack shoe, as the backend does.
-- [ ] T2. Seed pair panel on `/wallet`: shows the active hash, client seed and next nonce; changes
+- [x] T2. Seed pair panel on `/wallet`: shows the active hash, client seed and next nonce; changes
   the client seed; rotates and shows the revealed server seed; shows the 409 in Spanish. The
   browser remembers revealed pairs so the verifier can fill the server seed in.
 - [ ] T3. Pure verification functions, one per game: hash check with `hashServerSeed`, result
