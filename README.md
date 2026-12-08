@@ -613,6 +613,7 @@ flowchart LR
 ├── shared/              # Tipos, esquemas Zod, apiPaths y lógica pura de juegos
 ├── backend/
 │   ├── auth/            # Registro, login, JWT y guardas de rol
+│   ├── backoffice/      # Panel /admin: resultados, movimientos y monitoreo
 │   ├── db/              # Esquema Kysely y migraciones explícitas
 │   ├── games/           # roulette, races, blackjack, chicken-road y crash
 │   ├── payments/        # Adaptador de pagos (simulado)
