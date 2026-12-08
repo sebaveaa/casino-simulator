@@ -79,5 +79,5 @@ Las migraciones viven registradas explícitamente en [`backend/db/migrations/ind
 Los siguientes elementos descritos en `README.md` corresponden a alcance futuro o aún no están implementados en el código:
 
 - **Módulo Admin y retiros:** no hay rutas ni UI de administración ni endpoints de retiro en `backend/payments/`.
-- **Rate limiting en API:** pendiente. Carreras y Crash tienen contadores SSE independientes. Cada uno limita a tres las conexiones simultáneas por usuario y proceso de la API.
+- **Rate limiting en API:** implementado para registro, inicio de sesión, apuestas e inicios de partida, con ventanas fijas en Redis ([`backend/platform/rate-limit.ts`](../backend/platform/rate-limit.ts), README §8). El resto de las rutas no tiene límite. Carreras y Crash tienen además contadores SSE independientes: cada uno limita a tres las conexiones simultáneas por usuario y proceso de la API.
 - **Infraestructura como código (`infra/`):** Terraform mantiene ECR, S3 y CloudFront y permite crear y retirar ECS Fargate, ALB y ElastiCache entre sesiones. PostgreSQL se administra en Supabase. La [guía de despliegue](../infra/README.md) describe la operación. Para desarrollo local se usa [`docker-compose.yml`](../docker-compose.yml).

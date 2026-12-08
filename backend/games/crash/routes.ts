@@ -21,32 +21,36 @@ const gameParamsSchema = z.object({ game: crashGameSchema });
 const cashoutParamsSchema = z.object({ game: crashGameSchema, betId: z.uuid() });
 
 /** The Crash REST routes (PLAN-CRASH §5.2). The SSE stream is a separate module (branch C). */
-export const crashRoutes: ModuleRoutes = async (app, { db, services, requireAuth }) => {
+export const crashRoutes: ModuleRoutes = async (app, { db, services, requireAuth, rateLimit }) => {
   const { wallet } = services;
   const limits = { min: CRASH_MIN_STAKE, max: CRASH_MAX_STAKE };
 
-  app.post(apiPaths.crashBets, { preHandler: requireAuth() }, async (request, reply) => {
-    const { game } = parseWith(gameParamsSchema, request.params);
-    const userId = getAuth(request).id;
-    const idempotencyKey = readIdempotencyKey(request);
-    const body = parseWith(crashBetRequestSchema, request.body);
+  app.post(
+    apiPaths.crashBets,
+    { preHandler: [requireAuth(), rateLimit.bets] },
+    async (request, reply) => {
+      const { game } = parseWith(gameParamsSchema, request.params);
+      const userId = getAuth(request).id;
+      const idempotencyKey = readIdempotencyKey(request);
+      const body = parseWith(crashBetRequestSchema, request.body);
 
-    const response = await db.transaction().execute((trx) =>
-      placeCrashBet(
-        trx,
-        { wallet },
-        {
-          userId,
-          idempotencyKey,
-          roundId: body.roundId,
-          game,
-          stake: parseAmount(body.stake),
-          limits,
-        },
-      ),
-    );
-    return reply.code(201).send(response);
-  });
+      const response = await db.transaction().execute((trx) =>
+        placeCrashBet(
+          trx,
+          { wallet },
+          {
+            userId,
+            idempotencyKey,
+            roundId: body.roundId,
+            game,
+            stake: parseAmount(body.stake),
+            limits,
+          },
+        ),
+      );
+      return reply.code(201).send(response);
+    },
+  );
 
   app.post(apiPaths.crashCashout, { preHandler: requireAuth() }, async (request) => {
     const { game, betId } = parseWith(cashoutParamsSchema, request.params);

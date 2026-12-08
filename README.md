@@ -418,7 +418,7 @@ El frontend incluye bloques de verificación integrados en cada juego que usan l
 
 | Si falla... | Qué ocurre |
 |---|---|
-| **Redis** | Ruleta sigue funcionando (solo usa PostgreSQL). Blackjack y Cruza la Calle siguen igual, porque sus partidas viven en PostgreSQL. Animalitos, Guacharasaurio y Despegue pausan la apertura de nuevas rondas porque no hay difusión en vivo; las apuestas ya hechas se liquidan igual. No se pierde dinero. |
+| **Redis** | El límite de tasa deja pasar las peticiones y registra un aviso. Ruleta sigue funcionando (solo usa PostgreSQL). Blackjack y Cruza la Calle siguen igual, porque sus partidas viven en PostgreSQL. Animalitos, Guacharasaurio y Despegue pausan la apertura de nuevas rondas porque no hay difusión en vivo; las apuestas ya hechas se liquidan igual. No se pierde dinero. |
 | **PostgreSQL** | El sistema **no acepta apuestas** (falla cerrado). Es preferible detener el juego que arriesgar la consistencia del dinero. |
 | **Una instancia del backend** | El balanceador envía las peticiones a otra instancia. Los clientes con SSE abierto en la instancia caída reconectan por sí mismos a otra y piden el estado actual por REST. |
 | **El worker a medias** | Al reiniciar retoma las rondas no liquidadas; la idempotencia evita pagos dobles. |
@@ -479,7 +479,10 @@ flowchart LR
 - Autenticación con tokens; la lógica de autorización vive en el backend.
 - El canal SSE exige autenticación igual que la API; un jugador solo recibe eventos públicos de la carrera, nunca datos de otros jugadores.
 - **Secretos fuera del repositorio:** solo variables de entorno; el repo incluye `.env.example` sin valores reales.
-- El límite de tasa (*rate limiting*) por usuario en Redis está planificado. Cada proceso de la API mantiene dos contadores SSE en memoria. Cada usuario puede abrir hasta tres conexiones de Carreras y hasta tres conexiones de Crash por proceso.
+- **Límite de tasa** con ventanas fijas de un minuto en Redis (Valkey), compartidas por todas las instancias de la API ([`backend/platform/rate-limit.ts`](backend/platform/rate-limit.ts)): registro e inicio de sesión cuentan por IP, cada uno por separado; las apuestas y los inicios de partida (ruleta, carreras, Guacharasaurio, Despegue, Cruza la Calle y Blackjack) cuentan por usuario, sumando todos los juegos. Por defecto, 20 registros y 20 inicios de sesión por IP y 60 apuestas por usuario cada minuto (§13). Al superarlo, la API responde `429` con el código `too_many_requests` y la cabecera `Retry-After` antes de tocar la base de datos, así que no se mueve dinero.
+- **Falla abierto:** si Redis falla o tarda más de 100 ms, la petición sigue y la API registra un aviso. El límite es estado efímero (§6): protege de abusos, pero no debe detener el casino; el dinero sigue protegido por PostgreSQL, la idempotencia y la validación.
+- **IP real detrás de los proxies.** En AWS, CloudFront agrega la IP del navegador a `X-Forwarded-For` y el ALB agrega la de CloudFront. Con `TRUST_PROXY_HOPS=2`, la API toma la dirección a dos saltos desde la derecha de esa cabecera: lo que el cliente escriba más a la izquierda no cambia el contador. En local vale `0` y se ignora la cabecera.
+- Cada proceso de la API mantiene dos contadores SSE en memoria. Cada usuario puede abrir hasta tres conexiones de Carreras y hasta tres conexiones de Crash por proceso.
 - Validación estricta de entradas en la API (esquemas Zod).
 - El cliente nunca decide resultados ni saldos.
 
@@ -572,6 +575,9 @@ Las credenciales reales **nunca** se suben al repositorio. Ver `.env.example`.
 | `RACE_INTERMISSION_SECONDS` | Segundos entre la liquidación de una ronda y la apertura de la siguiente; 0 abre la siguiente de inmediato (por defecto 8) |
 | `RACE_MIN_STAKE` | Apuesta mínima por ronda, en unidades menores (100 por crédito; por defecto 100 = 1 crédito) |
 | `RACE_MAX_STAKE` | Apuesta máxima por ronda, en unidades menores (por defecto 100000 = 1000 créditos); no puede ser menor que la mínima |
+| `TRUST_PROXY_HOPS` | Proxies de confianza delante de la API para leer la IP del cliente en `X-Forwarded-For` (por defecto 0; en AWS, 2: CloudFront y el ALB) |
+| `RATE_LIMIT_AUTH_PER_MINUTE` | Registros, y por separado inicios de sesión, que una IP puede hacer por minuto (por defecto 20) |
+| `RATE_LIMIT_BETS_PER_MINUTE` | Apuestas e inicios de partida que un usuario puede hacer por minuto, sumando todos los juegos (por defecto 60) |
 
 ---
 

@@ -1,5 +1,11 @@
 # Pruebas de carga con k6
 
+Las dos pruebas registran o inician sesión con todos sus jugadores desde una sola IP, y el límite de
+tasa de la API admite 20 registros y 20 inicios de sesión por IP cada minuto (README §8). Para una
+corrida local, sube ese límite al levantar la API: con Docker Compose,
+`RATE_LIMIT_AUTH_PER_MINUTE=1000 docker compose up -d --build --wait`; desde el código fuente, define
+la misma variable en `.env`.
+
 ## Carreras con SSE
 
 `races-load.js` conecta jugadores distintos a `/races/stream`. Cada jugador apuesta al recibir la

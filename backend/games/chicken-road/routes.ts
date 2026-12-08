@@ -16,7 +16,10 @@ import { settleExpiredGame } from "./expiry";
 import { cashOutChickenRoadGame, startChickenRoadGame, stepChickenRoadGame } from "./game";
 import { getCurrentChickenRoadGame, listChickenRoadHistory } from "./view";
 
-export const chickenRoadRoutes: ModuleRoutes = async (app, { db, services, requireAuth }) => {
+export const chickenRoadRoutes: ModuleRoutes = async (
+  app,
+  { db, services, requireAuth, rateLimit },
+) => {
   const { wallet, seedPairs } = services;
 
   /**
@@ -29,23 +32,27 @@ export const chickenRoadRoutes: ModuleRoutes = async (app, { db, services, requi
     return userId;
   }
 
-  app.post(apiPaths.chickenRoadGames, { preHandler: requireAuth() }, async (request, reply) => {
-    // Request checks come first, so a malformed request settles nothing.
-    const idempotencyKey = readIdempotencyKey(request);
-    const { stake } = parseWith(chickenRoadStartRequestSchema, request.body);
-    const userId = await authenticate(request);
-    // A retry of one key replays the game; the response is 201 either way, like roulette.
-    const response = await db
-      .transaction()
-      .execute((trx) =>
-        startChickenRoadGame(
-          trx,
-          { wallet, seedPairs },
-          { userId, idempotencyKey, stake: parseAmount(stake) },
-        ),
-      );
-    return reply.code(201).send(response);
-  });
+  app.post(
+    apiPaths.chickenRoadGames,
+    { preHandler: [requireAuth(), rateLimit.bets] },
+    async (request, reply) => {
+      // Request checks come first, so a malformed request settles nothing.
+      const idempotencyKey = readIdempotencyKey(request);
+      const { stake } = parseWith(chickenRoadStartRequestSchema, request.body);
+      const userId = await authenticate(request);
+      // A retry of one key replays the game; the response is 201 either way, like roulette.
+      const response = await db
+        .transaction()
+        .execute((trx) =>
+          startChickenRoadGame(
+            trx,
+            { wallet, seedPairs },
+            { userId, idempotencyKey, stake: parseAmount(stake) },
+          ),
+        );
+      return reply.code(201).send(response);
+    },
+  );
 
   app.get(
     apiPaths.chickenRoadGames,
