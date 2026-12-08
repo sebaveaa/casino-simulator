@@ -1,0 +1,103 @@
+/* Provably fair verifier (#15). Built from the wallet's cards and inputs; long seeds and hashes
+   break anywhere so the page never scrolls sideways at 360 px. */
+.verify {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.verify-intro {
+  margin: 0;
+  color: var(--muted);
+}
+
+.verify-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.verify-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.verify-field label {
+  font-weight: 700;
+}
+
+.verify-field .wallet-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.verify-field .wallet-row .wallet-input {
+  width: auto;
+}
+
+.verify-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.verify-await {
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.verify-form .wallet-error p {
+  margin: 0;
+}
+
+.verify-output h2 {
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+}
+
+.verify-verdict {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-weight: 800;
+}
+
+.verify-result-match .verify-verdict {
+  background: #c8f0d2;
+}
+
+.verify-result-mismatch .verify-verdict {
+  background: var(--tomato);
+  color: var(--chalk);
+}
+
+.verify-result-unchecked .verify-verdict {
+  background: var(--sun);
+}
+
+.verify-result dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.verify-row dt {
+  font-weight: 700;
+}
+
+.verify-row dd {
+  margin: 0;
+  font-family: var(--font-amount);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}

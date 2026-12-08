@@ -45,10 +45,10 @@ Stacked pull requests, each around the 400-line review target:
 - [x] T3. Pure verification functions, one per game: hash check with `hashServerSeed`, result
   recomputed with `roulette.resolve`, `chickenRoad.resolve`, `blackjack.resolve`, `resolveRace`
   and `resolveCrash`, compared with the recorded result. No API call.
-- [ ] T4. `/verify` screen: pick the game, paste the data, see the hash check, the recomputed result
+- [x] T4. `/verify` screen: pick the game, paste the data, see the hash check, the recomputed result
   and whether it matches. Races and Crash need only the round id: the screen asks the API for the
   resolved round. Link in the navigation.
-- [ ] T5. The screen reads its fields from the URL, so a link can open it already filled in.
+- [x] T5. The screen reads its fields from the URL, so a link can open it already filled in.
 - [ ] T6. A "Verificar" link in every fairness block (roulette, Cruza la Calle, Blackjack, races,
   Guacharasaurio, Despegue) that opens `/verify` with the data of that bet or round.
 - [ ] T7. README §5.3 and `docs/architecture.md` §5 describe the verifier and how to use it.
