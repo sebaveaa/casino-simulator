@@ -412,17 +412,33 @@ El frontend incluye bloques de verificación integrados en cada juego que usan l
 | Backend (API) | **No de negocio** | Todas las instancias son intercambiables. Solo mantiene conexiones SSE abiertas, que se pueden perder sin consecuencias porque el cliente reconecta y recupera el estado por REST. |
 | Worker | No | El estado de cada ronda está en la base de datos. |
 | PostgreSQL | **Sí** | Fuente de verdad del dinero y de todo el estado de juego. Es el principal cuello de botella al crecer. |
-| Redis | **Sí (efímero)** | Estado temporal: cuenta regresiva, caché, límites de tasa y pub/sub. Todo se puede reconstruir o perder sin perder dinero. |
+| Redis | **Sí (efímero)** | Pub/sub de los eventos en vivo, la caché de historiales de rondas (6.1) y los contadores del límite de tasa (§8). Todo se puede reconstruir o perder sin perder dinero. |
 
 ### Comportamiento ante fallos
 
 | Si falla... | Qué ocurre |
 |---|---|
-| **Redis** | El límite de tasa deja pasar las peticiones y registra un aviso. Ruleta sigue funcionando (solo usa PostgreSQL). Blackjack y Cruza la Calle siguen igual, porque sus partidas viven en PostgreSQL. Animalitos, Guacharasaurio y Despegue pausan la apertura de nuevas rondas porque no hay difusión en vivo; las apuestas ya hechas se liquidan igual. No se pierde dinero. |
+| **Redis** | El límite de tasa deja pasar las peticiones y registra un aviso. Ruleta sigue funcionando (solo usa PostgreSQL). Blackjack y Cruza la Calle siguen igual, porque sus partidas viven en PostgreSQL. Animalitos, Guacharasaurio y Despegue pausan la apertura de nuevas rondas porque no hay difusión en vivo; las apuestas ya hechas se liquidan igual. Los historiales se leen directamente de PostgreSQL (6.1). No se pierde dinero. |
 | **PostgreSQL** | El sistema **no acepta apuestas** (falla cerrado). Es preferible detener el juego que arriesgar la consistencia del dinero. |
 | **Una instancia del backend** | El balanceador envía las peticiones a otra instancia. Los clientes con SSE abierto en la instancia caída reconectan por sí mismos a otra y piden el estado actual por REST. |
 | **El worker a medias** | Al reiniciar retoma las rondas no liquidadas; la idempotencia evita pagos dobles. |
 | **La conexión del jugador** | El cliente SSE (basado en `fetch`) reconecta por sí mismo con espera creciente y vuelve a pedir el estado actual por REST; si aun así se pierde un evento, una consulta de respaldo a `GET /races/current` lo recupera. Si estaba en una mano de blackjack, la retoma desde el estado guardado. |
+
+### 6.1 Qué se cachea
+
+La caché usa el patrón *cache-aside* sobre el mismo Valkey (Redis) del pub/sub: la API busca la clave; si no está, lee PostgreSQL, guarda la respuesta como JSON con un TTL y la devuelve. El módulo está en [`backend/platform/cache.ts`](backend/platform/cache.ts).
+
+| Lectura | Clave | TTL | Invalidación |
+|---|---|---|---|
+| `GET /games/crash/:game/rounds` (historial de Guacharasaurio o Despegue) | `cache:crash:rounds:<juego>` | 30 s | El worker borra la clave al terminar cada transacción que resuelve o liquida una ronda de ese juego, antes de publicar el evento. |
+| `GET /races/rounds/:roundId` (una ronda de carreras) | `cache:races:round:<id>` | 1 h | No hace falta: solo se guarda la ronda ya liquidada (`settled`), que no vuelve a cambiar. |
+
+- **Una clave por juego.** El historial guarda las últimas 50 rondas (el máximo que acepta la API) y cada `limit` se sirve recortando esa lista. Así el worker borra una sola clave conocida y no tiene que buscar una clave por cada límite.
+- **Qué se guarda y qué no.** Solo datos públicos y compartidos por todos los jugadores: rondas terminadas, con su semilla ya revelada. Nunca se guardan saldos, apuestas en curso ni datos de un jugador: `GET /races/current` y `GET /games/crash/:game/current` llevan `myBet` y se leen siempre de PostgreSQL. Una ronda de carreras que aún no está liquidada, o que no existe, tampoco se guarda.
+- **Por qué estos datos.** El historial lo piden todos los jugadores de un juego al entrar y otra vez al terminar cada ronda, y la respuesta es la misma para todos. Una ronda liquidada se consulta al revisar o verificar un resultado y ya no cambia. Las dos son lecturas repetidas que no mueven dinero.
+- **Falla abierta.** Si Valkey da error o tarda más de 100 ms, la API lee de PostgreSQL, deja un aviso (`warn`) en el log y responde normalmente: la caché nunca hace fallar una petición. Si al leer la clave el valor ya no coincide con el esquema de la respuesta (por ejemplo, tras un despliegue que cambió su forma), se descarta y se vuelve a cargar. Los aciertos y fallos (`cache hit`, `cache miss`) se registran en nivel `debug` con la clave.
+- **Beneficios.** Quita de PostgreSQL, el principal cuello de botella (sección 10), las consultas que se repiten al mismo tiempo con muchos jugadores conectados: tras cada liquidación todos piden el mismo historial, y solo el primero lo lee de la base de datos.
+- **Límites.** La consistencia del historial es eventual: si el borrado del worker falla, el historial puede quedar atrasado hasta 30 s (el TTL). Un lector que cargó la lista justo antes de la liquidación puede volver a guardarla después del borrado; el TTL también acota ese caso. Valkey no persiste estos datos, así que tras levantar el entorno (`up`) la caché empieza vacía y las primeras lecturas van a PostgreSQL.
 
 ---
 
@@ -498,7 +514,7 @@ flowchart LR
 - **Backend:** sin estado de negocio, escala horizontalmente agregando instancias detrás del balanceador. Redis pub/sub permite que cualquier instancia entregue los eventos a sus clientes.
 - **Cuello de botella principal:** escrituras en PostgreSQL, sobre todo en el pico de apuestas antes del cierre y en la liquidación masiva de una carrera.
 - **Segundo punto de presión:** el número de conexiones SSE abiertas por instancia (memoria y descriptores de archivo). ECS escala la API según su utilización media de CPU. Las conexiones SSE son una señal adicional para evaluar cuándo ajustar esa política.
-- **Estrategias previstas:** índices adecuados, liquidación por lotes, réplicas de lectura para historiales, y caché en Redis para lecturas frecuentes.
+- **Estrategias:** índices adecuados, liquidación por lotes y caché en Redis de los historiales de rondas, que ya está implementada (sección 6.1). Las réplicas de lectura para historiales siguen previstas.
 - **Validación:** la [prueba de carga con k6](load/README.md#carreras-con-sse) conecta jugadores por SSE a una misma carrera y comprueba al final que sus apuestas se liquidaron y que el ledger cuadra exactamente.
 
 ---

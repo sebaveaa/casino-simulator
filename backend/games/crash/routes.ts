@@ -14,15 +14,16 @@ import { getAuth } from "../../auth/guard";
 import { parseWith, readIdempotencyKey } from "../../platform/http";
 import type { ModuleRoutes } from "../../platform/routes";
 import { cashOutCrashBet } from "./cashout";
+import { getCachedCrashHistory } from "./history-cache";
 import { placeCrashBet } from "./place-bet";
-import { getCrashHistory, getCurrentCrashRound, getDatabaseNow, getPlayerCrashBet } from "./rounds";
+import { getCurrentCrashRound, getDatabaseNow, getPlayerCrashBet } from "./rounds";
 
 const gameParamsSchema = z.object({ game: crashGameSchema });
 const cashoutParamsSchema = z.object({ game: crashGameSchema, betId: z.uuid() });
 
 /** The Crash REST routes (PLAN-CRASH §5.2). The SSE stream is a separate module (branch C). */
 export const crashRoutes: ModuleRoutes = async (app, { db, services, requireAuth, rateLimit }) => {
-  const { wallet } = services;
+  const { wallet, cache } = services;
   // Bets and game starts count against the per-user rate limit (README §8).
   const betGuards = [requireAuth(), rateLimit.bets];
   const limits = { min: CRASH_MIN_STAKE, max: CRASH_MAX_STAKE };
@@ -74,6 +75,7 @@ export const crashRoutes: ModuleRoutes = async (app, { db, services, requireAuth
   app.get(apiPaths.crashRounds, { preHandler: requireAuth() }, async (request) => {
     const { game } = parseWith(gameParamsSchema, request.params);
     const { limit } = parseWith(crashHistoryQuerySchema, request.query);
-    return { rounds: await getCrashHistory(db, game, limit) };
+    // Public and shared by every player, so it is cached; `current` is not (it carries `myBet`).
+    return { rounds: await getCachedCrashHistory(cache, db, game, limit) };
   });
 };
