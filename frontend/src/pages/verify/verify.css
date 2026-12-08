@@ -35,6 +35,12 @@
   min-width: 0;
 }
 
+/* `.wallet-input` grows along its row (`flex: 1 1 160px`); in this column that basis would be a
+   160 px height. Fields stacked under their label keep their natural height instead. */
+.verify-field > .wallet-input {
+  flex: none;
+}
+
 .verify-field .wallet-row .wallet-input {
   width: auto;
 }
