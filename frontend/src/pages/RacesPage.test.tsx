@@ -348,6 +348,7 @@ describe("RacesPage betting", () => {
     ["invalid_request", "La apuesta no es válida o la ronda ya cerró."],
     ["network", "No hay conexión con el servidor. Intente de nuevo."],
     ["unauthorized", "Inicie sesión para continuar."],
+    ["too_many_requests", "Demasiados intentos. Espera unos segundos."],
     ["internal", "Ocurrió un error inesperado. Intente de nuevo."],
   ] as const)("maps %s to its message", async (code, message) => {
     const api = raceApi(current(openRound()));

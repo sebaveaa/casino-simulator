@@ -19,6 +19,7 @@ import {
   useRefreshBalance,
 } from "../../app/useBalance";
 import "./crash.css";
+import { RATE_LIMITED_MESSAGE } from "../betErrorMessage";
 import { BetPanel } from "./BetPanel";
 import { Countdown } from "./Countdown";
 import { CrashFairness } from "./CrashFairness";
@@ -61,6 +62,7 @@ function betError(error: unknown): string {
     if (error.code === "invalid_request") return "La apuesta no es válida o la ronda ya cerró.";
     if (error.code === "network") return "No hay conexión con el servidor. Intenta de nuevo.";
     if (error.code === "unauthorized") return "Inicia sesión para continuar.";
+    if (error.code === "too_many_requests") return RATE_LIMITED_MESSAGE;
   }
   return "Ocurrió un error inesperado. Intenta de nuevo.";
 }

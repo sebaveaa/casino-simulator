@@ -11,6 +11,7 @@ import {
 import { ApiError, useApi } from "../api";
 import { newUuid } from "../api/uuid";
 import { BALANCE_LOADING, useApplyBalance, useBalance, useRefreshBalance } from "../app/useBalance";
+import { RATE_LIMITED_MESSAGE } from "./betErrorMessage";
 import { BackLink, PageHead } from "./PageHead";
 import { animalName } from "./races/animals";
 import { BetPanel } from "./races/BetPanel";
@@ -32,6 +33,7 @@ function errorMessage(error: unknown): string {
     if (error.code === "invalid_request") return "La apuesta no es válida o la ronda ya cerró.";
     if (error.code === "network") return "No hay conexión con el servidor. Intente de nuevo.";
     if (error.code === "unauthorized") return "Inicie sesión para continuar.";
+    if (error.code === "too_many_requests") return RATE_LIMITED_MESSAGE;
   }
   return "Ocurrió un error inesperado. Intente de nuevo.";
 }
