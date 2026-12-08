@@ -336,3 +336,23 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.backoffice-retry {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 40rem;
+}
+
+.backoffice-retry textarea {
+  font: inherit;
+  padding: 0.5rem;
+  resize: vertical;
+}
+
+.backoffice-retry .button {
+  justify-self: start;
+}
+
+.backoffice-retry-result:empty {
+  margin: 0;
+}
