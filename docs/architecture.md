@@ -87,8 +87,9 @@ Tablas principales definidas en [`backend/db/schema.ts`](../backend/db/schema.ts
 
 ## 5. Frontend y verificación *provably fair*
 
-- **Rutas ([`frontend/src/app/routes.tsx`](../frontend/src/app/routes.tsx)):** `/`, `/login`, `/register`, `/wallet`, `/games/roulette`, `/games/races`, `/games/mini`, `/games/mini/chicken-road`, `/games/mini/dino-crash`, `/games/mini/aviator`, `/games/blackjack`.
-- **Verificador en el navegador:** no existe una ruta global `/verify`; cada juego renderiza su bloque de verificación inline usando las funciones puras de `@casino/shared` (`FairnessDetails.tsx`, `RaceFairness.tsx`, `FairnessBlock.tsx`, `CrashFairness.tsx` y `BlackjackPage.tsx`).
+- **Rutas ([`frontend/src/app/routes.tsx`](../frontend/src/app/routes.tsx)):** `/`, `/login`, `/register`, `/wallet`, `/verify`, `/games/roulette`, `/games/races`, `/games/mini`, `/games/mini/chicken-road`, `/games/mini/dino-crash`, `/games/mini/aviator`, `/games/blackjack` y, para el personal, `/admin`.
+- **Par de semillas ([`frontend/src/pages/fairness/`](../frontend/src/pages/fairness/)):** `SeedPairPanel.tsx` vive en `/wallet` y en `/verify`. Muestra el hash activo, el `client_seed` y el próximo `nonce`; cambia el `client_seed` (`PUT /rng/seed-pair/client-seed`) y rota el par (`POST /rng/seed-pair/rotate`). Si hay una partida de Cruza la Calle o una mano de Blackjack en curso, el backend responde 409 y el panel lo explica en español. `revealedPairs.ts` guarda en `localStorage` los últimos 20 pares revelados. Son datos públicos y solo sirven para completar el `server_seed` en el verificador.
+- **Verificador en el navegador ([`frontend/src/pages/verify/`](../frontend/src/pages/verify/)):** la ruta `/verify` cubre ruleta, Cruza la Calle, Blackjack, carreras, Guacharasaurio y Despegue (README §5.3). `verification.ts` comprueba el hash con `hashServerSeed` y recalcula el resultado con las funciones puras de `@casino/shared`, sin llamar a la API. La API solo se usa para leer la ronda compartida ya resuelta: `GET /races/rounds/:roundId` para las carreras y el historial `GET /games/crash/:game/rounds?limit=50` para los Crash. `params.ts` lleva el formulario en la URL. `links.ts` arma el enlace «Verificar» de cada bloque de equidad (`FairnessDetails.tsx`, `FairnessBlock.tsx` en Cruza la Calle y Blackjack, `RaceFairness.tsx` y `CrashFairness.tsx`).
 
 ---
 

@@ -8,6 +8,7 @@ import { PlayingPanel } from "./chicken-road/PlayingPanel";
 import { ResultPanel } from "./chicken-road/ResultPanel";
 import { Road } from "./chicken-road/Road";
 import { useChickenRoad } from "./chicken-road/useChickenRoad";
+import { chickenRoadVerifyHref } from "./verify/links";
 
 /**
  * Cruza la Calle (Chicken Road). The server fixes the road when the game starts and decides every
@@ -97,7 +98,10 @@ export function ChickenRoadPage() {
               {message}
             </p>
           )}
-          <FairnessBlock fairness={fairness} />
+          <FairnessBlock
+            fairness={fairness}
+            verifyHref={view.kind === "over" ? chickenRoadVerifyHref(view.game) : null}
+          />
         </aside>
       </div>
     </div>

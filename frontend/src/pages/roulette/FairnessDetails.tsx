@@ -1,7 +1,10 @@
 import type { RouletteBetResponse } from "@casino/shared";
+import { Link } from "react-router";
+import { rouletteVerifyHref } from "../verify/links";
 
-/** The data needed to verify the spin afterwards (README §5). */
-export function FairnessDetails({ fairness }: { fairness: RouletteBetResponse["fairness"] }) {
+/** The data needed to verify the spin afterwards (README §5), and the link to verify it. */
+export function FairnessDetails({ spin }: { spin: RouletteBetResponse }) {
+  const { fairness } = spin;
   return (
     <details className="roulette-fairness">
       <summary>Datos de equidad</summary>
@@ -13,6 +16,9 @@ export function FairnessDetails({ fairness }: { fairness: RouletteBetResponse["f
         <dt>Nonce</dt>
         <dd className="amount">{fairness.nonce}</dd>
       </dl>
+      <Link to={rouletteVerifyHref(spin)} className="verify-link">
+        Verificar
+      </Link>
     </details>
   );
 }

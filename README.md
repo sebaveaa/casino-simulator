@@ -400,7 +400,47 @@ Guacharasaurio y Despegue (4.6) usan el mismo esquema: el `server_seed` de la ro
 
 ### 5.3 Verificador en el navegador
 
-El frontend incluye bloques de verificación integrados en cada juego que usan las mismas funciones puras (`resolve` o `resolveCrash`) del paquete compartido (`shared/`). El jugador consulta los datos de su apuesta o ronda, el navegador recalcula el resultado y lo compara con el registrado. En la ruleta se verifica la tirada completa: un único número decide todas sus selecciones.
+La pantalla **`/verify`** (enlace «Verificar» en la cabecera) comprueba un resultado sin pedirle al servidor que lo recalcule. El navegador hace dos cosas con las mismas funciones puras del paquete compartido (`shared/`) que usa el servidor:
+
+1. Calcula el SHA-256 de la semilla revelada con `hashServerSeed` y lo compara con el hash publicado antes de la apuesta.
+2. Recalcula el resultado (`roulette.resolve`, `chickenRoad.resolve`, `blackjack.resolve`, `resolveRace` o `resolveCrash`) y dice si coincide con el registrado.
+
+Sirve para los seis juegos:
+
+| Juego | Semilla | Qué pide la pantalla |
+|---|---|---|
+| Ruleta | Par del jugador (5.1) | `server_seed`, hash, `client_seed`, `nonce` y, si se quiere comparar, el número registrado. Desde el enlace también recalcula lo que pagó cada selección de la tirada. |
+| Cruza la Calle | Par del jugador | Lo anterior, el estado de la partida (perdida, retirada o en la meta) y los carriles cruzados. |
+| Blackjack | Par del jugador (el `nonce` es el del zapato) | Lo anterior, la posición de la mano en el zapato (`card_offset`) y las acciones en orden (pedir, plantarse, doblar, separar). Compara cada carta de las manos y de la banca. |
+| Carreras | Semilla de la ronda (5.2) | Solo el id de la ronda: la pantalla pide la ronda resuelta, que ya trae la semilla revelada, el hash y el orden de llegada. |
+| Guacharasaurio y Despegue | Semilla de la ronda | Solo el id de la ronda, que se busca entre las últimas 50 rondas del juego. Si es más antigua, se pegan la semilla y el hash. |
+
+**Cómo se usa.** Cada bloque de equidad de los juegos tiene un enlace **Verificar** que abre `/verify` con los datos ya puestos en la URL, así que no hay que copiar nada a mano. En los juegos del par, el `server_seed` se conoce solo al rotar el par:
+
+```text
+Billetera → Par de semillas
+  Hash de la semilla del servidor   3f2a…c91e
+  Semilla del cliente               mi-semilla
+  Próximo nonce                     12
+  [Cambiar semilla]  [Rotar semillas]
+
+Rotar semillas → Última semilla revelada
+  Semilla del servidor   9b41…07d2
+  Hash publicado         3f2a…c91e
+```
+
+El navegador guarda los pares revelados, de modo que al abrir el enlace «Verificar» de una apuesta de ese par la semilla se completa sola. Si el par sigue activo, la pantalla lo avisa y muestra el mismo panel para rotarlo ahí mismo. El resultado se ve así:
+
+```text
+Resultado de la verificación
+  Coincide: el resultado es exactamente el que dictan las semillas.
+  Hash de la semilla del servidor   Coincide: SHA-256 de la semilla revelada es el hash publicado.
+  Resultado                         Coincide con el registrado.
+  Número recalculado                8 (negro)
+  Número registrado                 8 (negro)
+```
+
+Con un solo carácter distinto en la semilla, el hash deja de coincidir y la pantalla responde «No coincide.». En la ruleta se verifica la tirada completa: un único número decide todas sus selecciones. En blackjack el historial guarda las cartas y no las decisiones; el enlace reconstruye las acciones a partir de las cartas (cada carta extra es un «pedir», o el «doblar» si la mano dobló) y la verificación confirma que esas cartas salen del zapato comprometido en esa posición.
 
 ---
 
@@ -688,7 +728,7 @@ Las credenciales reales **nunca** se suben al repositorio. Ver `.env.example`.
 | Etapa | Entregable | Estado en `main` |
 |---|---|---|
 | **1.er corte** (28–30 oct) | Autenticación, wallet/ledger (con cuentas de emisión y casa) y ruleta con *provably fair* funcionando de frontend a API a base de datos. Backend en Docker, primer despliegue público, alertas de presupuesto, diagrama inicial y README. | **Hecho.** Auth con JWT, ledger de doble entrada con emisión y casa, ruleta con varias selecciones por tirada y verificación, backend y portal en Docker Compose, despliegue en AWS con Terraform (§7) y presupuesto mensual con alerta al 50 %, que Terraform crea cuando se configura el correo de aviso. El issue #13, aún abierto, registra los criterios del despliegue público. |
-| **2.º corte** (9–11 dic) | Animalitos completo: worker, Redis, SSE con pub/sub y verificador en el navegador. CI/CD, secretos gestionados, logs y monitoreo, medidas de seguridad y análisis de escalabilidad. Minijuegos (*reemplazaron a tragamonedas*, §1). | **Hecho:** Animalitos con worker, Valkey, SSE con pub/sub y bloque de verificación en cada juego; CI en cada pull request y despliegue por GitHub Actions con OIDC; secretos en SSM; logs en CloudWatch, `/health` y monitoreo en el backoffice (§9); seguridad con límite de tasa (§8); caché de historiales en Valkey (§6.1); autoescalado de la API por CPU (§10); Cruza la Calle, Guacharasaurio y Despegue. **En curso:** pantalla del verificador (#15). **Pendiente:** métricas y alarmas (§9). |
+| **2.º corte** (9–11 dic) | Animalitos completo: worker, Redis, SSE con pub/sub y verificador en el navegador. CI/CD, secretos gestionados, logs y monitoreo, medidas de seguridad y análisis de escalabilidad. Minijuegos (*reemplazaron a tragamonedas*, §1). | **Hecho:** Animalitos con worker, Valkey, SSE con pub/sub y verificador en el navegador (`/verify`, §5.3) con su enlace desde cada juego; CI en cada pull request y despliegue por GitHub Actions con OIDC; secretos en SSM; logs en CloudWatch, `/health` y monitoreo en el backoffice (§9); seguridad con límite de tasa (§8); caché de historiales en Valkey (§6.1); autoescalado de la API por CPU (§10); Cruza la Calle, Guacharasaurio y Despegue. **Pendiente:** métricas y alarmas (§9). |
 | **Entrega final** (15–16 dic) | Informe técnico, prueba de carga sobre una carrera, demostración en vivo y defensa. Blackjack solo si el resto está terminado y probado. | **Hecho por adelantado:** Blackjack con zapato continuo y separación de pares, y la prueba de carga de una carrera con conciliación del ledger en local ([`load/`](load/README.md)). **Pendiente:** reintento auditado de la liquidación (#88), pulido visual de los minijuegos (#100), informe técnico, demostración y defensa. |
 
 ---
