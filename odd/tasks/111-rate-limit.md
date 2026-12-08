@@ -26,4 +26,5 @@ Limit registration and login per client IP and bet placement per user, with fixe
 - Route tests with `app.inject`: the request after the login limit answers 429; a rate-limited bet never reaches the bet flow.
 - Integration test with real Redis: two apps share one counter.
 - `npm run lint`, `npm run typecheck`, and Vitest per workspace.
-- Result: `npm run lint` and `npm run typecheck` passed; Vitest passed 286 shared, 250 backend (184 integration tests skipped without services) and 455 frontend tests. Docker was not available on the development machine, so `rate-limit.integration.test.ts` (two instances sharing a counter in real Redis) runs in CI, which provides PostgreSQL and Redis.
+- Result: `npm run lint` and `npm run typecheck` passed; Vitest passed 286 shared, 254 backend (184 integration tests skipped without services) and 461 frontend tests. Docker was not available on the development machine, so `rate-limit.integration.test.ts` (two instances sharing a counter in real Redis) runs in CI, which provides PostgreSQL and Redis.
+- A fresh-eyes review led to three fixes: `INCR` and `EXPIRE … NX` now go in one `MULTI` under one timeout, a rate-limited retry keeps its Idempotency-Key, and a test pins that cash-outs, steps and actions stay unlimited.
