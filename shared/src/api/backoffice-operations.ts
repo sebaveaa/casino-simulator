@@ -61,7 +61,13 @@ export const SETTLEMENT_REASON_MIN = 5;
 export const SETTLEMENT_REASON_MAX = 500;
 
 export const settlementRetryRequestSchema = z.object({
-  reason: z.string().trim().min(SETTLEMENT_REASON_MIN).max(SETTLEMENT_REASON_MAX),
+  reason: z
+    .string()
+    .trim()
+    .min(SETTLEMENT_REASON_MIN)
+    .max(SETTLEMENT_REASON_MAX)
+    // PostgreSQL text cannot hold NUL; refuse it here so it is a 400, never a failed insert.
+    .refine((reason) => !reason.includes("\u0000"), "The reason cannot contain NUL characters"),
 });
 export type SettlementRetryRequest = z.infer<typeof settlementRetryRequestSchema>;
 

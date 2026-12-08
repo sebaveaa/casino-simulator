@@ -1,12 +1,17 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import {
+  BACKOFFICE_PREFIX,
+  backofficePaths,
+  backofficeRoundDetailSchema,
   type CrashEvent,
   type CrashGame,
   crashPayout,
   MAX_MULTIPLIER_HUNDREDTHS,
   type RaceEvent,
   racePayout,
+  settlementRetryResponseSchema,
 } from "@casino/shared";
+import Fastify from "fastify";
 import { sql } from "kysely";
 import { Migrator } from "kysely/migration";
 import pg from "pg";
@@ -14,13 +19,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDatabase, type Db } from "../db/database";
 import { migrations } from "../db/migrations";
 import type { RoundStatus } from "../db/schema";
+import { registerErrorHandlers } from "../platform/errors";
 import { postgresTypes } from "../platform/postgres";
 import { createMemoryCrashEventBus } from "../realtime/crash-events";
 import { createMemoryRaceEventBus } from "../realtime/race-events";
 import { postgresWalletService } from "../wallet/postgres-wallet-service";
 import { scopedKey } from "../wallet/wallet-service";
 import { advanceRaces } from "../worker/race-cycle";
-import { retrySettlement, type SettlementRetryDeps } from "./settlement-retry";
+import { operationsRoutes } from "./operations";
+import {
+  retrySettlement,
+  type SettlementRetryDeps,
+  settlementRetryRoutes,
+} from "./settlement-retry";
 
 const RACE_DURATION_MS = 20_000;
 const WINNER = 2;
@@ -244,8 +255,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("retrySettlement", () => {
   }
 
   it.each([
-    ["not yet resolved", "closed" as const, 120_000],
-    ["still within its settlement time", "resolved" as const, 1000],
+    ["not_yet_resolved", "closed" as const, 120_000],
+    ["still_within_its_settlement_time", "resolved" as const, 1000],
   ])("should_reject_with_409_and_move_no_money_when_the_round_is_%s", async (_, status, ago) => {
     const roundId = await round("races", status, ago);
     await raceBet(roundId, WINNER);
@@ -390,7 +401,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("retrySettlement", () => {
     await expectLedgerConsistent();
   });
 
-  it("should_settle_a_crash_round_with_the_crash_rules_and_publish_on_its_game", async () => {
+  it("should_pay_by_the_crash_rules_and_publish_on_its_game_when_a_crash_round_is_retried", async () => {
     const roundId = await round("aviator", "resolved", 120_000);
     const flying = await bet(roundId, "aviator", {}, 100n);
 
@@ -416,5 +427,48 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("retrySettlement", () => {
       /append-only/,
     );
     expect(await interventions(roundId)).toHaveLength(1);
+  });
+
+  it("should_answer_201_and_list_the_interventions_newest_first_when_staff_retry_over_http", async () => {
+    // The staff guard (tested in routes.integration.test.ts) sets `request.auth`; here a hook
+    // stands in for it, so the route, its validation and the detail run as in production.
+    const app = Fastify();
+    registerErrorHandlers(app);
+    app.addHook("onRequest", async (request) => {
+      request.auth = { id: operatorId, role: "operator" };
+    });
+    await app.register(settlementRetryRoutes, { prefix: BACKOFFICE_PREFIX, ...deps });
+    await app.register(operationsRoutes, {
+      prefix: BACKOFFICE_PREFIX,
+      db,
+      raceDurationMs: RACE_DURATION_MS,
+    });
+    try {
+      const roundId = await round("races", "resolved", 120_000);
+      for (const animal of [WINNER, LOSER, WINNER]) await raceBet(roundId, animal);
+      const url = BACKOFFICE_PREFIX + backofficePaths.settlementRetries.replace(":id", roundId);
+      const post = (payload: { reason: string }) => app.inject({ method: "POST", url, payload });
+
+      const first = await post({ reason: `  ${reason}  ` });
+      const second = await post({ reason: "Second batch after the first one" });
+
+      expect(first.statusCode).toBe(201);
+      expect(settlementRetryResponseSchema.parse(first.json())).toMatchObject({
+        intervention: { reason, outcome: "batch_processed", settledBets: 2, pendingBets: 1 },
+        round: { id: roundId, status: "resolved" },
+      });
+      expect(settlementRetryResponseSchema.parse(second.json()).round.status).toBe("settled");
+      expect((await post({ reason: "Worker\u0000stopped" })).statusCode).toBe(400);
+      const detail = await app.inject(
+        BACKOFFICE_PREFIX + backofficePaths.round.replace(":id", roundId),
+      );
+      expect(backofficeRoundDetailSchema.parse(detail.json()).interventions).toMatchObject([
+        { outcome: "settled", actorEmail: "operator@test.local", settledBets: 1, pendingBets: 0 },
+        { outcome: "batch_processed", reason, actorId: operatorId },
+      ]);
+      await expectLedgerConsistent();
+    } finally {
+      await app.close();
+    }
   });
 });
