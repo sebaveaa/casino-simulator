@@ -501,9 +501,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
             </p>
           )}
 
-          {round && (
-            <CrashFairness serverSeedHash={round.serverSeedHash} serverSeed={round.serverSeed} />
-          )}
+          {round && <CrashFairness game={game} round={round} />}
         </aside>
       </div>
     </div>

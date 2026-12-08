@@ -1,14 +1,17 @@
+import { Link } from "react-router";
 import { ShieldArt } from "./art";
 
 /**
  * "Partida verificable": the server seed hash of this game, or of the active pair before a game
  * starts (it is the one the next game will use). "¿Cómo se verifica?" opens the client seed and
- * the nonce for now; the verifier (#15) will replace it with a link.
+ * the nonce. Once the game is over, `verifyHref` links it to the verifier (#15).
  */
 export function FairnessBlock({
   fairness,
+  verifyHref,
 }: {
   fairness: { serverSeedHash: string; clientSeed: string; nonce: number } | null;
+  verifyHref?: string | null;
 }) {
   return (
     <section className="cr-fair" aria-label="Partida verificable">
@@ -31,6 +34,11 @@ export function FairnessBlock({
           </dd>
         </dl>
       </details>
+      {verifyHref && (
+        <Link to={verifyHref} className="verify-link">
+          Verificar
+        </Link>
+      )}
     </section>
   );
 }

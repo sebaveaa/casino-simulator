@@ -10,37 +10,14 @@ import {
   fieldsFromParams,
   GAME_LABELS,
   isPairGame,
-  type ParsedVerification,
   parseFields,
   VERIFY_GAMES,
   type VerifyFields,
   type VerifyGame,
 } from "./params";
-import { type VerifyOutcome, VerifyResult } from "./VerifyResult";
-import {
-  verifyBlackjack,
-  verifyChickenRoad,
-  verifyCrash,
-  verifyRace,
-  verifyRoulette,
-} from "./verification";
+import { runVerification, type VerifyOutcome } from "./run";
+import { VerifyResult } from "./VerifyResult";
 import "./verify.css";
-
-/** Runs the verification in the browser: no API call, only the pure rules from `shared/`. */
-async function runVerification(parsed: ParsedVerification): Promise<VerifyOutcome> {
-  switch (parsed.game) {
-    case "roulette":
-      return { ...parsed, report: await verifyRoulette(parsed.input) };
-    case "chicken-road":
-      return { ...parsed, report: await verifyChickenRoad(parsed.input) };
-    case "blackjack":
-      return { ...parsed, report: await verifyBlackjack(parsed.input) };
-    case "races":
-      return { ...parsed, report: await verifyRace(parsed.input) };
-    default:
-      return { ...parsed, report: await verifyCrash(parsed.input) };
-  }
-}
 
 /** A seed pair the browser saw revealed fills in the server seed of a bet drawn from it. */
 function withRevealedSeed(fields: VerifyFields): VerifyFields {

@@ -360,9 +360,7 @@ export function RacesPage() {
             />
           )}
           {nextRoundNotice && <p className="races-next">Podrá apostar en la siguiente ronda.</p>}
-          {round && (
-            <RaceFairness serverSeedHash={round.serverSeedHash} serverSeed={round.serverSeed} />
-          )}
+          {round && <RaceFairness round={round} />}
         </section>
       </div>
     </div>

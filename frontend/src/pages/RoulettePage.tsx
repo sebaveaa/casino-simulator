@@ -201,7 +201,7 @@ export function RoulettePage() {
             insufficient={overBalance}
           />
 
-          {revealed && <FairnessDetails fairness={round.response.fairness} />}
+          {revealed && <FairnessDetails spin={round.response} />}
         </section>
 
         <section

@@ -14,45 +14,8 @@ import { OUTCOME_TITLES, SUIT_SYMBOLS } from "../blackjack/format";
 import { formatMultiplier } from "../crash/format";
 import { animalName } from "../races/animals";
 import { COLOR_NAMES, selectionLabel } from "../roulette/selections";
-import type { ParsedVerification } from "./params";
-import {
-  type Report,
-  type Verdict,
-  verdictOf,
-  type verifyBlackjack,
-  type verifyChickenRoad,
-  type verifyCrash,
-  type verifyRace,
-  type verifyRoulette,
-} from "./verification";
-
-/** A finished verification: what was checked and what the browser recomputed. */
-export type VerifyOutcome =
-  | {
-      game: "roulette";
-      input: Extract<ParsedVerification, { game: "roulette" }>["input"];
-      report: Awaited<ReturnType<typeof verifyRoulette>>;
-    }
-  | {
-      game: "chicken-road";
-      input: Extract<ParsedVerification, { game: "chicken-road" }>["input"];
-      report: Awaited<ReturnType<typeof verifyChickenRoad>>;
-    }
-  | {
-      game: "blackjack";
-      input: Extract<ParsedVerification, { game: "blackjack" }>["input"];
-      report: Awaited<ReturnType<typeof verifyBlackjack>>;
-    }
-  | {
-      game: "races";
-      input: Extract<ParsedVerification, { game: "races" }>["input"];
-      report: Awaited<ReturnType<typeof verifyRace>>;
-    }
-  | {
-      game: "dino-crash" | "aviator";
-      input: Extract<ParsedVerification, { game: "dino-crash" | "aviator" }>["input"];
-      report: Awaited<ReturnType<typeof verifyCrash>>;
-    };
+import type { VerifyOutcome } from "./run";
+import { type Report, type Verdict, verdictOf } from "./verification";
 
 const VERDICT_TEXT: Record<Verdict, string> = {
   match: "Coincide: el resultado es exactamente el que dictan las semillas.",
