@@ -22,6 +22,7 @@ import { BetPanel } from "./BetPanel";
 import { Countdown } from "./Countdown";
 import { CrashFairness } from "./CrashFairness";
 import { CrashHistory } from "./CrashHistory";
+import { CRASH_COPY } from "./copy";
 import { crashReducer, initialCrashState } from "./crashState";
 import {
   creditsFromAmount,
@@ -50,13 +51,6 @@ export interface CrashGameConfig {
 }
 
 const DEFAULT_STAKE = "10";
-
-/** The shared-round flow, folded under "¿Cómo se juega?" in the side panel. */
-const HOW_TO_STEPS = [
-  "Elige el monto y pulsa Apostar antes del despegue.",
-  "Cuando despegue, pulsa Retirar (o Enter / Espacio) para cobrar tu apuesta por el multiplicador.",
-  "Si llega el impacto antes de que retires, pierdes la apuesta.",
-] as const;
 
 function betError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -97,6 +91,7 @@ function TakeoffBar({
 
 export function CrashPage({ config }: { config: CrashGameConfig }) {
   const { game, title, art, stageLabel, Stage, impactText, capText } = config;
+  const copy = CRASH_COPY[game];
   const api = useApi();
   const refreshBalance = useRefreshBalance();
   const applyBalance = useApplyBalance();
@@ -345,7 +340,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
   if (!state.loaded) phaseMessage = loadFailed ? "No se pudo cargar el juego." : "Cargando…";
   else if (!round) phaseMessage = "Esperando la siguiente ronda…";
   else if (phase === "waiting") phaseMessage = "Apuestas abiertas.";
-  else if (phase === "flying") phaseMessage = "¡En vuelo!";
+  else if (phase === "flying") phaseMessage = copy.running;
 
   const outcomeMessage =
     phase === "impact" && result
@@ -391,7 +386,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
         <p className="crash-bet-summary">
           Apuesta lista: {creditsFromAmount(myBet.stake)} créditos ·{" "}
           <span className="crash-nowrap">
-            despega en{" "}
+            {copy.startsIn}{" "}
             <Countdown key={round.id} deadlineMs={Date.parse(round.closesAt)} now={serverNow} /> s
           </span>
         </p>
@@ -409,7 +404,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
         <p className="crash-panel-msg">
           Apuestas abiertas ·{" "}
           <span className="crash-nowrap">
-            despega en{" "}
+            {copy.startsIn}{" "}
             <Countdown key={round.id} deadlineMs={Date.parse(round.closesAt)} now={serverNow} /> s
           </span>
         </p>
@@ -422,11 +417,11 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
       </div>
     );
   } else if (airborne && !myBet) {
-    slot = <p className="crash-wait-box">Esta ronda ya despegó. Espera la próxima para apostar.</p>;
+    slot = <p className="crash-wait-box">{copy.alreadyStarted}</p>;
   } else if (myBet) {
     slot = <p className="crash-wait-box">Calculando el resultado…</p>;
   } else if (status === "open") {
-    slot = <p className="crash-wait-box">Apuestas cerradas: despega en un instante.</p>;
+    slot = <p className="crash-wait-box">{copy.startingSoon}</p>;
   } else {
     slot = <p className="crash-wait-box">Esperando la siguiente ronda…</p>;
   }
@@ -437,7 +432,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
   if (!state.loaded) submitLabel = "Cargando…";
   else if (submitting && !myBet) submitLabel = "Apostando…";
   else if (bettingOpen && !myBet) submitLabel = `Apostar · ${amountText || "0"} créditos`;
-  else if (myBet && status === "open") submitLabel = "Esperando el despegue";
+  else if (myBet && status === "open") submitLabel = copy.waitingForStart;
   const action =
     canCashOut && livePayout ? (
       <button
@@ -531,7 +526,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
             onSubmit={placeBet}
           />
 
-          <HowToPlay steps={HOW_TO_STEPS} />
+          <HowToPlay steps={copy.howToSteps} />
 
           {round && <CrashFairness game={game} round={round} />}
         </aside>

@@ -8,6 +8,7 @@ import { PlayingPanel } from "./chicken-road/PlayingPanel";
 import { ResultPanel } from "./chicken-road/ResultPanel";
 import { Road } from "./chicken-road/Road";
 import { useChickenRoad } from "./chicken-road/useChickenRoad";
+import { MiniGameHeading } from "./mini-games/MiniGameHeading";
 import { chickenRoadVerifyHref } from "./verify/links";
 
 /**
@@ -62,19 +63,14 @@ export function ChickenRoadPage() {
         Minijuegos
       </Link>
 
-      <header className="cr-title-row">
-        <span className="cr-title-badge" aria-hidden="true">
-          <ChickenArt className="cr-title-badge-art" />
-        </span>
-        <h1>Cruza la Calle</h1>
+      <MiniGameHeading title="Cruza la Calle" art={<ChickenArt className="mini-head-art" />}>
         <span className="cr-pill">Por pasos</span>
         <span className="cr-top-sticker amount">Hasta 3,66x</span>
-      </header>
+      </MiniGameHeading>
 
       <div className="cr-content">
         <section className="cr-road-area" aria-label="Carretera">
           <Road view={roadView} />
-          <GameHistory games={history} />
         </section>
 
         <aside
@@ -103,6 +99,9 @@ export function ChickenRoadPage() {
             verifyHref={view.kind === "over" ? chickenRoadVerifyHref(view.game) : null}
           />
         </aside>
+
+        {/* Under the road on a desktop, under the panel on a phone (see `.cr-content`). */}
+        <GameHistory games={history} />
       </div>
     </div>
   );
