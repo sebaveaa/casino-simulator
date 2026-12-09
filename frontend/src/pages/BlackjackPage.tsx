@@ -15,6 +15,7 @@ import { Table } from "./blackjack/Table";
 import { useBlackjack } from "./blackjack/useBlackjack";
 import { FairnessBlock } from "./chicken-road/FairnessBlock";
 import { BackLink, PageHead } from "./PageHead";
+import { blackjackVerifyHref } from "./verify/links";
 
 /**
  * Blackjack. The server shuffles the shoe from the seed when the hand starts and plays every
@@ -188,7 +189,10 @@ export function BlackjackPage() {
               {message}
             </p>
           )}
-          <FairnessBlock fairness={fairness} />
+          <FairnessBlock
+            fairness={fairness}
+            verifyHref={view.kind === "over" ? blackjackVerifyHref(view.hand) : null}
+          />
         </aside>
       </div>
     </div>

@@ -1,13 +1,16 @@
 import type { CSSProperties } from "react";
+import { PlaneFigure } from "./PlaneFigure";
 import { flightProgress } from "./stageMotion";
 import type { CrashStageProps } from "./stageTypes";
 
-// The flight curve, in the 320×180 scene: from the runway at (24, 160), `SPAN_X` to the right and
-// up to `SPAN_Y`, bending upward like a growth chart. `q` runs from 0 (1.00x) to 1 (the cap).
-const ORIGIN_X = 24;
-const ORIGIN_Y = 160;
-const SPAN_X = 250;
-const SPAN_Y = 120;
+// The flight curve, in the 320×180 scene: from the runway at (48, 148), `SPAN_X` to the right and
+// up to `SPAN_Y`, bending upward like a growth chart. `q` runs from 0 (1.00x) to 1 (the cap). The
+// origin keeps the whole plane (x −29 to 25 and y −16 to 13 around its position) on the runway and
+// clear of the scene's rounded corner before takeoff.
+const ORIGIN_X = 48;
+const ORIGIN_Y = 148;
+const SPAN_X = 236;
+const SPAN_Y = 116;
 const BEND = 1.8;
 const curveX = (q: number) => ORIGIN_X + q * SPAN_X;
 const curveY = (q: number) => ORIGIN_Y - q ** BEND * SPAN_Y;
@@ -68,22 +71,36 @@ const STARS: [number, number, number][] = [
 /** Clouds drifting by in the back, repeated every 420 units as they slide. */
 const SKY_CLOUDS = [40, 230, 460, 650];
 /** Runway lights, from the start of the strip. */
-const RUNWAY_LIGHTS = [12, 40, 68, 96, 124];
+const RUNWAY_LIGHTS = [16, 44, 72, 100, 128];
+/**
+ * On an impact the plane flies on from where it left and stays in the frame, clear of the burst:
+ * up and to the right while there is room (tips up to x 208, which are all below y 90), otherwise
+ * back down and to the left, turned around.
+ */
+const AWAY_ROOM_X = 208;
+const AWAY_AHEAD = { dx: 60, dy: -50, turn: "rotate(-24deg) scale(0.7)" };
+const AWAY_BACK = { dx: -70, dy: 40, turn: "rotate(-12deg) scale(-0.7, 0.7)" };
 /** Plane positions are written once per multiplier value; the CSS transition fills the gaps. */
 const px = (value: number) => `${value.toFixed(1)}px`;
 
 /**
  * Despegue scene: an original side-view passenger jet climbs the flight curve, which grows up to
- * the live multiplier over a night sky. It sits on the runway before takeoff, flies off out of the
- * frame on the impact, and climbs into a cloud on the cap. Decorative, so the whole SVG is
- * `aria-hidden`; the status text and the multiplier carry the meaning for assistive tech.
+ * the live multiplier over a night sky. It sits on the runway before takeoff, flies away from a
+ * sun burst on the impact (still in the frame), and climbs into a cloud on the cap. Decorative, so
+ * the whole SVG is `aria-hidden`; the status text and the multiplier carry the meaning for
+ * assistive tech.
  */
 export function PlaneStage({ phase, hundredths }: CrashStageProps) {
   const q = flightProgress(hundredths);
   const tipX = curveX(q);
   const tipY = curveY(q);
+  const impact = phase === "impact";
+  // In flight the plane rides the tip; on an impact it flies away, smaller, and stays in sight.
+  const away = tipX <= AWAY_ROOM_X ? AWAY_AHEAD : AWAY_BACK;
   const planeStyle: CSSProperties = {
-    transform: `translate(${px(tipX)}, ${px(tipY)}) rotate(${heading(q).toFixed(1)}deg)`,
+    transform: impact
+      ? `translate(${px(tipX + away.dx)}, ${px(tipY + away.dy)}) ${away.turn}`
+      : `translate(${px(tipX)}, ${px(tipY)}) rotate(${heading(q).toFixed(1)}deg)`,
   };
   const curveStyle: CSSProperties = { strokeDashoffset: (1 - drawnShare(q)).toFixed(4) };
 
@@ -124,10 +141,10 @@ export function PlaneStage({ phase, hundredths }: CrashStageProps) {
         </g>
 
         {/* The runway the plane waits on */}
-        <path className="crash-runway" d="M0 168H140" strokeWidth="3" />
+        <path className="crash-runway" d="M0 164H150" strokeWidth="3" />
         <g className="crash-runway-lights">
           {RUNWAY_LIGHTS.map((x) => (
-            <circle key={x} className="crash-light" cx={x} cy="174" r="2" />
+            <circle key={x} className="crash-light" cx={x} cy="171" r="2" />
           ))}
         </g>
 
@@ -142,27 +159,26 @@ export function PlaneStage({ phase, hundredths }: CrashStageProps) {
           style={curveStyle}
         />
 
+        {/* Where the plane left on an impact: a sun burst, at any multiplier. */}
+        {impact && (
+          <g className="crash-burst" transform={`translate(${tipX.toFixed(1)} ${tipY.toFixed(1)})`}>
+            <path
+              className="crash-burst-star"
+              d="M0 -18L5 -6L18 -6L8 2L12 15L0 7L-12 15L-8 2L-18 -6L-5 -6Z"
+              strokeWidth="2"
+            />
+            <circle className="crash-burst-core" r="4" />
+          </g>
+        )}
+
         {/* Passenger jet, drawn nose-right around its middle; the outer group flies it. */}
         <g className="crash-plane-pos" style={planeStyle}>
-          {phase === "impact" && (
+          {impact && (
             <path className="crash-whoosh" d="M-34 -8h-22M-30 2h-30M-34 12h-18" strokeWidth="3" />
           )}
           <g className="crash-plane-bob">
-            <g className="crash-plane" transform="translate(-26 -16)">
-              {/* Tail fin and stabiliser */}
-              <path className="crash-plane-tail" d="M5 13 L0 2 L15 11 Z" />
-              <path className="crash-plane-tail" d="M3 16 L-3 22 L10 17 Z" />
-              {/* Fuselage, nose to the right */}
-              <path d="M4 14 Q4 9 13 9 L39 9 Q49 10 51 14 Q49 18 39 19 L13 19 Q4 19 4 14 Z" />
-              {/* Swept wing */}
-              <path className="crash-plane-wing" d="M24 18 L12 29 L32 19 Z" />
-              {/* Windows */}
-              <circle className="crash-plane-window" cx="18" cy="13" r="1.4" />
-              <circle className="crash-plane-window" cx="24" cy="13" r="1.4" />
-              <circle className="crash-plane-window" cx="30" cy="13" r="1.4" />
-              <circle className="crash-plane-window" cx="36" cy="13" r="1.4" />
-              {/* Cockpit */}
-              <path className="crash-plane-window" d="M44 11 Q48 11 49 14 L44 14 Z" />
+            <g transform="translate(-26 -16)">
+              <PlaneFigure />
             </g>
           </g>
         </g>

@@ -275,6 +275,28 @@ describe("mock API client races", () => {
     expect(next?.id).not.toBe(round.id);
   });
 
+  it("reads a past round by id, with its seed once resolved", async () => {
+    const { api, unwatch } = setup();
+    const round = await openRound(api);
+    expect(await api.getRaceRound(round.id)).toEqual(round);
+    await step(api, WINDOW);
+    await step(api, DURATION);
+    await step(api, INTERMISSION);
+    const past = await api.getRaceRound(round.id);
+    expect(past).toMatchObject({
+      id: round.id,
+      status: "settled",
+      serverSeedHash: round.serverSeedHash,
+    });
+    expect(raceResultSchema.safeParse(past.result).success).toBe(true);
+    expect(past.serverSeed).toBeTruthy();
+    await expect(api.getRaceRound(crypto.randomUUID())).rejects.toMatchObject({
+      code: "not_found",
+      status: 404,
+    });
+    unwatch();
+  });
+
   it("does not start any timer until it is used", () => {
     createMockApiClient();
     expect(vi.getTimerCount()).toBe(0);

@@ -13,6 +13,7 @@ import { NotFoundPage } from "../pages/NotFoundPage";
 import { RacesPage } from "../pages/RacesPage";
 import { RegisterPage } from "../pages/RegisterPage";
 import { RoulettePage } from "../pages/RoulettePage";
+import { VerifyPage } from "../pages/verify/VerifyPage";
 import { WalletPage } from "../pages/WalletPage";
 import { RequireSession } from "./RequireSession";
 import { RequireStaff } from "./RequireStaff";
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: "wallet", element: <WalletPage /> },
+          { path: "verify", element: <VerifyPage /> },
           { path: "games/roulette", element: <RoulettePage /> },
           { path: "games/races", element: <RacesPage /> },
           { path: "games/mini", element: <MiniGamesPage /> },
