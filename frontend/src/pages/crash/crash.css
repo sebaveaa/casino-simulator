@@ -10,21 +10,8 @@
   gap: 24px;
 }
 
-/* Header: title, the live pill, the top-multiplier sticker and the balance chip. */
-.crash-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 14px;
-}
-
-.crash-head h1 {
-  margin: 0;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
+/* Heading pills: the live pill and the top-multiplier sticker (the heading itself is
+   `.mini-head`, shared with Cruza la Calle). */
 .crash-pill-live {
   display: inline-flex;
   align-items: center;
@@ -79,20 +66,6 @@
   }
 }
 
-.crash-balance {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 0 auto;
-  padding: 6px 14px;
-  border: var(--outline);
-  border-radius: var(--radius-pill);
-  background: var(--chalk);
-  box-shadow: var(--shadow-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 /* Only shows while the live stream reconnects. */
 .crash-connection {
   margin: 0;
@@ -108,10 +81,16 @@
   background: var(--lilac);
 }
 
-/* The stage first, the bet beside it from 56rem. */
+/* One column up to 56rem: the stage, the bet panel, then the last rounds, so a long history never
+   pushes the main button down on a phone. From 56rem the panel sits beside the stage and the
+   history goes under the stage. */
 .crash-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "stage"
+    "side"
+    "history";
   align-items: start;
   gap: 24px;
 }
@@ -119,12 +98,17 @@
 @media (min-width: 56rem) {
   .crash-main {
     grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "stage side"
+      "history side";
   }
 }
 
-/* Stage card: the status, the scene with the multiplier on it, and the last rounds. It shakes on
-   an impact. */
+/* Stage card: the status and the multiplier over the scene, then the last rounds. It shakes on an
+   impact. */
 .crash-stage {
+  grid-area: stage;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -157,6 +141,16 @@
   80% {
     transform: translate(3px, 0);
   }
+}
+
+/* The phase and the outcome on the left, the multiplier plate on the right: beside the scene, so
+   it never covers the clouds, the curve or the plane. */
+.crash-stage-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
 }
 
 .crash-status {
@@ -232,18 +226,10 @@
   }
 }
 
-.crash-screen {
-  position: relative;
-}
-
-/* The multiplier plate over the scene: chalk while it climbs, tomato on an impact, sun on the
-   cap, muted before takeoff. */
+/* The multiplier plate: chalk while it climbs, tomato on an impact, sun on the cap, muted before
+   takeoff. */
 .crash-multiplier {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  z-index: 1;
-  margin: 0;
+  margin: 0 0 0 auto;
   padding: 2px 18px;
   border: var(--outline);
   border-radius: var(--radius-md);
@@ -251,11 +237,11 @@
   box-shadow: var(--shadow-sm);
   color: var(--ink);
   font-family: var(--font-amount);
-  font-size: clamp(1.6rem, 7vw, 3.5rem);
+  font-size: clamp(1.6rem, 6vw, 2.6rem);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1.15;
   white-space: nowrap;
-  transform: translateX(-50%);
 }
 
 .crash-multiplier[data-tone="idle"] {
@@ -275,26 +261,36 @@
 @keyframes crash-plate-hit {
   0%,
   100% {
-    transform: translateX(-50%);
+    transform: none;
   }
   25% {
-    transform: translateX(calc(-50% - 8px)) rotate(-3deg);
+    transform: translateX(-8px) rotate(-3deg);
   }
   75% {
-    transform: translateX(calc(-50% + 8px)) rotate(3deg);
+    transform: translateX(8px) rotate(3deg);
   }
 }
 
 @keyframes crash-plate-cap {
   from {
-    transform: translateX(-50%) scale(0.7);
+    transform: scale(0.7);
   }
   to {
-    transform: translateX(-50%) scale(1);
+    transform: none;
   }
 }
 
-/* History */
+/* History: a card of its own, under the stage or under the panel. */
+.crash-history {
+  grid-area: history;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--chalk);
+  box-shadow: var(--shadow-sm);
+}
+
 .crash-history-title {
   margin: 0 0 8px;
   font-size: 0.95rem;
@@ -333,6 +329,7 @@
    ink after an impact). */
 .crash-side {
   --crash-band: var(--sun);
+  grid-area: side;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -354,27 +351,41 @@
   --crash-band: var(--ink);
 }
 
-.crash-howto {
-  margin: 0;
-  padding: 10px 12px;
-  border: 2px solid var(--ink);
-  border-left-width: 8px;
-  border-left-color: var(--sun);
-  border-radius: var(--radius-sm);
-  background: var(--lilac);
-  font-size: 0.88rem;
-}
-
-/* Bets open: the countdown in a sun pill, over a bar that drains until takeoff. */
-.crash-window-box {
+/* The round's state for this player, under the main button, in a slot that keeps its height in
+   every phase: the countdown and the takeoff bar, the bet in play, the wait, or the result. Its
+   first card stretches to fill the slot, so each phase reads as the same card. */
+.crash-slot {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-height: 7.5rem;
+}
+
+.crash-slot > :first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Bets open or a bet waiting for takeoff: the countdown in a sun pill, over a bar that drains until
+   takeoff. */
+.crash-slot-box {
+  gap: 10px;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
 }
 
 .crash-panel-msg {
   margin: 0;
   font-weight: 700;
+}
+
+/* "despega en 8 s" stays together. */
+.crash-nowrap {
+  white-space: nowrap;
 }
 
 .crash-countdown {
@@ -415,7 +426,8 @@
   }
 }
 
-/* Bet form: the stake and its unit as one control, quick amounts, then Apostar. */
+/* Bet form: the main button (Apostar, or Retirar in flight) first, then the stake and its unit as
+   one control, and the quick amounts. */
 .crash-bet {
   display: flex;
   flex-direction: column;
@@ -484,11 +496,17 @@
   font-family: var(--font-amount);
 }
 
+/* Apostar and Retirar take the same box, so swapping them does not move the form. */
+.crash-action {
+  display: flex;
+}
+
 .crash .crash-bet-submit {
   justify-content: center;
   width: 100%;
-  min-height: 56px;
+  min-height: 64px;
   font-size: 1.15rem;
+  text-align: center;
 }
 
 .crash .button:disabled {
@@ -497,18 +515,20 @@
   transform: none;
 }
 
-/* Retirar: large, sun, with the live amount, and a tomato ring pulsing while it can be pressed. */
-.crash-cashout-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+/* Outside the betting window the main button only tells the wait: lilac and muted, not a faded
+   tomato that reads as broken. */
+.crash .crash-bet-submit:disabled {
+  background: var(--lilac);
+  color: var(--muted);
+  opacity: 1;
 }
 
+/* Retirar: sun, with the live amount, and a tomato ring pulsing while it can be pressed. */
 .crash .crash-cashout {
   position: relative;
   justify-content: center;
   width: 100%;
-  min-height: 72px;
+  min-height: 64px;
   background: var(--sun);
   box-shadow: var(--shadow-md);
   font-size: clamp(1.15rem, 3vw, 1.35rem);
@@ -544,7 +564,14 @@
   margin: 0;
   color: var(--muted);
   font-size: 0.85rem;
-  text-align: center;
+}
+
+/* A bet in flight: what is at stake, and the keyboard shortcut. */
+.crash-live-bet {
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--tomato) 14%, var(--chalk));
 }
 
 .crash-field-error,
@@ -568,19 +595,21 @@
   text-align: center;
 }
 
-/* Bet placed: a ticket waiting for takeoff. */
+/* Bet placed: the ticket waiting for takeoff. */
 .crash-bet-summary {
   margin: 0;
-  padding: 12px 14px;
-  border: 2px dashed var(--ink);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--sun) 30%, var(--chalk));
   font-weight: 700;
+}
+
+.crash-slot-box:has(.crash-bet-summary) {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--sun) 30%, var(--chalk));
 }
 
 /* Results: a sticker on a sun card for a cash-out, on a tomato card when the round caught you. */
 .crash-result {
-  padding: 16px;
+  align-items: flex-start;
+  padding: 12px 14px;
   border: var(--outline);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
@@ -588,7 +617,7 @@
 }
 
 .crash-result p {
-  margin: 12px 0 0;
+  margin: 8px 0 0;
   font-weight: 600;
 }
 
@@ -608,7 +637,7 @@
   border-radius: var(--radius-pill);
   background: var(--chalk);
   box-shadow: 2px 2px 0 var(--ink);
-  font-size: 1.3rem;
+  font-size: 1.15rem;
   font-weight: 800;
   transform: rotate(-3deg);
 }
@@ -697,6 +726,48 @@
 @media (max-width: 30rem) {
   .crash-stage {
     padding: 12px;
+  }
+
+  .crash-slot {
+    min-height: 8.25rem;
+  }
+
+  .crash-multiplier {
+    padding: 0 10px;
+    font-size: 1.4rem;
+  }
+
+  /* The phase pill or the outcome sticker and the plate share one row in every phase, so the stage
+     card keeps its height. */
+  .crash-stage-top {
+    flex-wrap: nowrap;
+  }
+
+  .crash-status {
+    min-width: 0;
+  }
+
+  .crash-phase {
+    padding: 2px 10px;
+    font-size: 0.9rem;
+  }
+
+  .crash-outcome {
+    padding: 3px 10px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+}
+
+/* Below 360px the longest outcome ("¡Se fue volando! 19,99x") no longer fits beside the plate:
+   there the row wraps again rather than scroll the page. */
+@media (max-width: 22rem) {
+  .crash-stage-top {
+    flex-wrap: wrap;
+  }
+
+  .crash-outcome {
+    white-space: normal;
   }
 
   .crash-side {
