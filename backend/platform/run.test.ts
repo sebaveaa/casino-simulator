@@ -15,6 +15,9 @@ const baseConfig: Config = {
   raceIntermissionMs: 8000,
   raceMinStake: 1n,
   raceMaxStake: 1000n,
+  trustProxyHops: 0,
+  rateLimitAuthPerMinute: 20,
+  rateLimitBetsPerMinute: 60,
 };
 
 function starters() {

@@ -11,6 +11,7 @@ import { ApiError, useApi } from "../api";
 import { newUuid } from "../api/uuid";
 import { BALANCE_LOADING, useBalance, useRefreshBalance } from "../app/useBalance";
 import { creditsToAmount } from "./creditsInput";
+import { SeedPairPanel } from "./fairness/SeedPairPanel";
 import { PageHead } from "./PageHead";
 
 const TYPE_LABELS: Record<TransactionType, string> = {
@@ -50,7 +51,7 @@ type HistoryState = {
   loadingMore: boolean;
 };
 
-/** Wallet: balance, simulated deposit and transaction history. */
+/** Wallet: balance, simulated deposit, transaction history and the player's seed pair. */
 export function WalletPage() {
   const api = useApi();
   const balance = useBalance();
@@ -253,6 +254,8 @@ export function WalletPage() {
           </button>
         )}
       </section>
+
+      <SeedPairPanel />
     </div>
   );
 }
