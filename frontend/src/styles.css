@@ -1980,6 +1980,45 @@ main {
   border: 0;
 }
 
+/* Seed pair panel (#15): long hashes and seeds break anywhere so 360 px never scrolls sideways. */
+.seed-pair-note {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.seed-pair-values {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+
+.seed-pair-values dt {
+  font-weight: 700;
+}
+
+.seed-pair-values dd {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.seed-pair-values code {
+  font-family: var(--font-amount);
+  font-size: 0.85rem;
+}
+
+.seed-pair-revealed {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--lilac);
+}
+
+.seed-pair-revealed h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
 .auth {
   display: flex;
   flex-direction: column;
@@ -2506,6 +2545,27 @@ main {
 
 .roulette-fairness dd {
   margin: 0 0 6px;
+}
+
+/* "Verificar": every fairness block links its bet or round to the verifier (#15). */
+.verify-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.verify-link:hover {
+  color: var(--ink);
+  background: var(--chalk);
 }
 
 /* Felt: the classic green table. */

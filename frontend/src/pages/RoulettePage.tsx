@@ -15,7 +15,7 @@ import {
   useBalanceAmount,
   useRefreshBalance,
 } from "../app/useBalance";
-import { betErrorMessage } from "./betErrorMessage";
+import { betErrorMessage, keepsIdempotencyKey } from "./betErrorMessage";
 import { BackLink, PageHead } from "./PageHead";
 import {
   betsFromResponse,
@@ -123,7 +123,7 @@ export function RoulettePage() {
       setPhase("spinning");
       setSpinId((id) => id + 1);
     } catch (caught) {
-      if (!(caught instanceof ApiError && caught.code === "network")) pendingKey.current = null;
+      if (!keepsIdempotencyKey(caught)) pendingKey.current = null;
       setError(betErrorMessage(caught));
       setPhase("idle");
     }
@@ -201,7 +201,7 @@ export function RoulettePage() {
             insufficient={overBalance}
           />
 
-          {revealed && <FairnessDetails fairness={round.response.fairness} />}
+          {revealed && <FairnessDetails spin={round.response} />}
         </section>
 
         <section

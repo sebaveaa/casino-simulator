@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { createMemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
-import { type ApiClient, createMockApiClient } from "../../api";
+import { type ApiClient, ApiError, createMockApiClient } from "../../api";
 import { routes } from "../../app/routes";
 import { seedSession } from "../../test/session";
 
@@ -218,6 +218,19 @@ describe("CrashPage (Guacharasaurio)", () => {
     await waitFor(() => expect(api.placeCrashBet).toHaveBeenCalled());
     expect(api.placeCrashBet.mock.calls[0]?.[1]).toEqual({ roundId: ROUND, stake: "1000" });
     await waitFor(() => expect(screen.getByText(/Apuesta lista: 10\.00 créditos/)).toBeTruthy());
+  });
+
+  it("should_ask_to_wait_when_the_bet_is_refused_for_too_many_requests", async () => {
+    const api = crashApi(current(openRound()));
+    api.placeCrashBet.mockRejectedValueOnce(new ApiError("too_many_requests", "slow down", 429));
+    await renderCrash(api.client);
+    await waitFor(() => expect(screen.getByText("Apuestas abiertas.")).toBeTruthy());
+    fireEvent.submit(
+      screen.getByLabelText("Monto de tu apuesta").closest("form") as HTMLFormElement,
+    );
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Demasiados intentos. Espera unos segundos.",
+    );
   });
 
   it("renders as Guacharasaurio and never shows the word Dino", async () => {
