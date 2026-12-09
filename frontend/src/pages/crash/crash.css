@@ -1318,15 +1318,30 @@
   }
 }
 
-/* Impact: the plane flies off along its heading and out of the frame, leaving streaks behind. */
-.crash-scene-plane[data-phase="impact"] .crash-plane-bob {
-  animation: crash-fly-away 900ms ease-in forwards;
+/* Impact: a sun burst marks where the plane left, and the plane flies on, smaller, up and to the
+   right, leaving streaks behind. It stays in the frame, so the impact reads at any multiplier. */
+.crash-scene-plane[data-phase="impact"] .crash-plane-pos {
+  transition: transform 900ms ease-out;
 }
 
-@keyframes crash-fly-away {
+.crash-burst-star {
+  fill: var(--sun);
+  stroke: var(--ink);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crash-burst-pop 420ms var(--ease-spring) both;
+}
+
+.crash-burst-core {
+  fill: var(--tomato);
+}
+
+@keyframes crash-burst-pop {
+  from {
+    transform: scale(0) rotate(-60deg);
+  }
   to {
-    opacity: 0;
-    transform: translate(160px, -30px) scale(0.6);
+    transform: none;
   }
 }
 
@@ -1425,17 +1440,14 @@
   .crash-light,
   .crash-scene-plane[data-phase] .crash-plane-bob,
   .crash-whoosh,
-  .crash-cloud {
+  .crash-cloud,
+  .crash-burst-star {
     animation: none;
   }
 
   .crash-curve,
-  .crash-plane-pos {
+  .crash-plane-pos,
+  .crash-scene-plane[data-phase="impact"] .crash-plane-pos {
     transition: none;
-  }
-
-  /* Without the fly-away, a faded plane tells that it is gone. */
-  .crash-scene-plane[data-phase="impact"] .crash-plane-bob {
-    opacity: 0.3;
   }
 }

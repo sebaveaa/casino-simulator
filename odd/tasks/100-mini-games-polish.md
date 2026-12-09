@@ -28,9 +28,9 @@ the base `cr-*` rules, only tokens and the two road greys, reduced motion stops 
   closed "¿Cómo se juega?" disclosure with numbered steps). Review points 1 and 4.
 - [x] T2 Crash heading and panel: the badge with the existing Guacharasaurio and plane art; no
   balance chip (the shell shows it); the multiplier out of the scene; a side panel that keeps the
-  form in every phase with the round state in a fixed slot above it; the primary button first,
-  then the amount, then the folded instructions. Review points 1–4, 9 and 10.
-- [ ] T3 Despegue scene: the plane whole on the runway before takeoff; on an impact a burst marks
+  form in every phase: the primary button first, the round state in a fixed slot under it, then
+  the amount, then the folded instructions. Review points 1–4, 9 and 10.
+- [x] T3 Despegue scene: the plane whole on the runway before takeoff; on an impact a burst marks
   where it left and the plane stays in the frame, at any multiplier. Review point 8.
 - [ ] T4 Cruza la Calle panel: the shared heading and instructions, Empezar on one line, a compact
   pay table that shows whole beside the road on a desktop. Review points 5 and 6.
@@ -73,5 +73,11 @@ with and without reduced motion.
     the betting window), then "¿Cómo se juega?" folded, then the fairness block.
   - Measured with the mock API: the panel stays 553 px at 1280 and 555 px at 375 through waiting,
     flight and impact; Apostar ends at 769 px on a 375×800 screen (it was at 1,160 px).
-  - Tests: crash 41/41 with five new cases (folded steps, badge and no balance, multiplier off the
-    scene, the panel parts in flight without a bet, with a bet, and after the impact).
+  - Tests: crash and mini-games 47/47; six new or rewritten cases (folded steps, badge and no
+    balance, multiplier off the scene, the panel parts in flight without a bet, with a bet, and
+    after the impact).
+- T3 done. The curve starts at (48, 148), so the plane sits whole on the runway, clear of the
+  rounded corner. On an impact a sun burst marks the tip and the plane flies away at 70 %: up and
+  to the right while there is room, otherwise back down and to the left, turned around; it ends
+  inside the frame and clear of the burst at any multiplier (also at 1,01x). With reduced motion
+  it is drawn there at once. Tests: `PlaneStage` 7/7 (four new, one checking 1,01x to 19,99x).
