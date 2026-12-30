@@ -70,10 +70,12 @@ function Leg({
 }
 
 export function GuacharasaurioFigure({
+  face = "swift",
   time = 0,
   running = true,
   hit = -1,
 }: {
+  face?: "swift" | "sun";
   time?: number;
   running?: boolean;
   hit?: number;
@@ -96,6 +98,7 @@ export function GuacharasaurioFigure({
       <Leg back cycle={cycle} bob={bob} running={moving} fold={fold} />
       <g transform={`translate(0 ${bob})`}>
         <Torso
+          face={face}
           hit={hit}
           fold={fold}
           flutter={moving ? Math.sin(tau * cycle * 2) : Math.sin(time * 3)}
@@ -106,7 +109,17 @@ export function GuacharasaurioFigure({
   );
 }
 
-function Torso({ hit, fold, flutter }: { hit: number; fold: number; flutter: number }) {
+function Torso({
+  hit,
+  fold,
+  flutter,
+  face,
+}: {
+  face: "swift" | "sun";
+  hit: number;
+  fold: number;
+  flutter: number;
+}) {
   const stunned = hit >= 0;
   const tail = smooth((hit - 0.07) / 0.27);
   const scarf = smooth((hit - 0.04) / 0.32);
@@ -168,11 +181,11 @@ function Torso({ hit, fold, flutter }: { hit: number; fold: number; flutter: num
         transform={`translate(${10 * head} ${94 * head - 7 * wobble}) rotate(${15 * head + 6 * wobble} 240 70)`}
       >
         <path
-          d="M195 98Q178 70 190 49Q218 10 270 36Q299 28 308 52L309 78Q299 106 243 108L224 119Z"
+          d="M195 98Q178 70 190 49Q221 10 263 37Q288 54 279 81Q272 102 243 108L224 119Z"
           fill="#3dcc9d"
         />
         <path
-          d="M202 72Q227 95 264 71L296 87Q282 108 244 106L227 113Z"
+          d="M203 74Q225 91 253 73L274 85Q268 99 242 106L226 112Z"
           fill="#ffefb9"
           stroke="none"
         />
@@ -182,30 +195,55 @@ function Torso({ hit, fold, flutter }: { hit: number; fold: number; flutter: num
         />
         <path d="M193 95Q203 109 239 107L230 124Q198 123 181 103Z" fill="#ff493d" />
         <path d="M211 109L207 116" stroke="#ffdc42" strokeWidth="8" />
-        {stunned ? (
-          <path d="M252 78Q271 87 298 78" strokeWidth="5" fill="none" />
+        {face === "swift" ? (
+          <>
+            <path
+              fill="#ef8532"
+              d={stunned ? "M259 70Q265 98 310 72Z" : "M257 70Q266 107 306 78Z"}
+            />
+            {!stunned && (
+              <path fill="#562039" strokeWidth="3" d="M260 69L305 72L279 84Q267 84 260 69Z" />
+            )}
+            <path
+              fill="#ffcb36"
+              d="M261 69Q267 48 285 52Q311 55 321 76Q295 69 273 73Q264 74 261 69Z"
+            />
+            <path d="M277 59Q285 57 293 61" stroke="#fff2a0" strokeWidth="4" fill="none" />
+            <path d="M281 65l4 -1" strokeWidth="3" />
+          </>
         ) : (
           <>
-            <path d="M250 77Q270 84 300 73Q288 101 261 95Z" fill="#471c3d" />
-            <path d="M272 90Q277 86 283 87" stroke="#ff7061" strokeWidth="5" />
-            <path d="M264 78L270 88L277 79" fill="white" strokeWidth="2.5" />
+            <path fill="#f48c32" d="M255 70Q267 105 302 77L307 66Z" />
+            {!stunned && <path fill="#572039" d="M256 69Q274 101 303 73Z" strokeWidth="3" />}
+            <path
+              fill="#ffbd28"
+              d="M255 67C262 42 304 37 313 61Q317 70 310 79Q292 70 271 74Q257 76 255 67Z"
+            />
+            <path d="M273 56Q282 51 292 54" stroke="#fff1a2" strokeWidth="5" fill="none" />
+            <ellipse cx="283" cy="63" rx="4" ry="3" stroke="none" fill="#19152c" />
           </>
         )}
-        <path
-          d="M260 69Q282 43 304 50Q323 57 315 80Q304 71 295 76L275 80Q257 81 260 69Z"
-          fill="#ffc733"
-        />
-        <path d="M298 58l4 2" strokeWidth="4" />
-        <path d="M215 50Q226 29 254 47L264 58Q259 82 233 77Q210 73 215 50Z" fill="white" />
+        {face === "sun" ? (
+          <circle cx="235" cy="56" r="23" fill="white" />
+        ) : (
+          <path d="M215 50Q226 29 254 47L264 58Q259 82 233 77Q210 73 215 50Z" fill="white" />
+        )}
         {stunned ? (
           <path strokeWidth="6" d="M231 53l16 16m0-16-16 16" />
         ) : (
           <>
-            <ellipse cx="249" cy="60" rx="11" ry="14" fill="#19152c" stroke="none" />
-            <circle cx="245" cy="55" r="4.5" fill="white" stroke="none" />
+            <ellipse
+              cx={face === "sun" ? 242 : 249}
+              cy="60"
+              rx="11"
+              ry="14"
+              fill="#19152c"
+              stroke="none"
+            />
+            <circle cx={face === "sun" ? 239 : 245} cy="55" r="4.5" fill="white" stroke="none" />
           </>
         )}
-        <path d="M213 38Q239 34 263 55" strokeWidth="8" fill="none" />
+        {face === "swift" && <path d="M213 38Q239 34 263 55" strokeWidth="8" fill="none" />}
         <path d="M209 63l-5 4m13 4-5 5" stroke="#02695d" />
       </g>
       <path

@@ -9,3 +9,5 @@ Acceptance: the two live games share their illustrated actors with the hub. The 
 Checks: workspace lint and types, frontend tests and build, Chromium at desktop and phone widths, Docker web health and live round events.
 
 Verified the local portal on port 8080 with the HTTP API and SSE. Both games reached the impact phase in Chromium. Checked 360, 768 and 1280 px, ticket links, full round transitions, static reduced-motion scenes and both landing paths (the water landing live, the parachute in tests). All 466 frontend tests, workspace lint, typecheck and frontend build passed. Vite reported its existing chunk size warning.
+
+- [x] T2 Compare two beak profiles in motion and after impact. Check SVG renders and stage tests.
