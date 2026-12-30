@@ -390,21 +390,21 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
 
       <div className="crash-main">
         <section className="crash-stage" aria-label={stageLabel} data-phase={phase}>
-          <div className="crash-status" role="status" aria-live="polite">
-            {phaseMessage && <p className="crash-phase">{phaseMessage}</p>}
-            {outcomeMessage && <p className="crash-outcome">{outcomeMessage}</p>}
-          </div>
-          {/* The multiplier sits on the scene as a plate, the way the round is watched. */}
           <div className="crash-screen">
-            <Multiplier hundredths={hundredths} tone={tone} />
-            <Stage phase={phase} hundredths={hundredths} />
+            <Stage phase={phase} hundredths={hundredths} roundId={roundId} />
+            <div className="crash-score">
+              <div className="crash-status" role="status" aria-live="polite">
+                {phaseMessage && <p className="crash-phase">{phaseMessage}</p>}
+                {outcomeMessage && <p className="crash-outcome">{outcomeMessage}</p>}
+              </div>
+              <Multiplier hundredths={hundredths} tone={tone} />
+            </div>
           </div>
           {!state.loaded && loadFailed && (
             <button type="button" className="button button-secondary" onClick={() => void sync()}>
               Reintentar
             </button>
           )}
-          <CrashHistory rounds={history} />
         </section>
 
         <aside className="crash-side" aria-label="Tu apuesta" data-phase={phase}>
@@ -505,6 +505,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
             <CrashFairness serverSeedHash={round.serverSeedHash} serverSeed={round.serverSeed} />
           )}
         </aside>
+        <CrashHistory rounds={history} />
       </div>
     </div>
   );

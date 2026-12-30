@@ -7,7 +7,7 @@ const aviatorConfig: CrashGameConfig = {
   title: "Despegue",
   stageLabel: "Cielo",
   Stage: PlaneStage,
-  impactText: (multiplier) => `¡Se fue volando! ${multiplier}`,
+  impactText: (multiplier) => `Fin del vuelo · ${multiplier}`,
   capText: "¡Llegó al cielo! 20,00x",
 };
 

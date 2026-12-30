@@ -1374,206 +1374,77 @@ main {
   }
 }
 
-/* Crash panels: a drawn scene over the tone. Wide shapes reach past the view box and the SVG does
-   not clip them, so the scene fills cards of any width. */
-.mini-scene {
+/* Ticket perforations follow the seam, including the wide tablet card. */
+.ticket-art {
+  --paper: var(--sun);
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background:
+    repeating-conic-gradient(from -20deg at 50% 56%, transparent 0 9deg, #fffffe7a 9deg 13deg),
+    radial-gradient(var(--ink) 1px, transparent 1px) 0 0 / 8px 8px,
+    var(--paper);
+}
+.ticket-art::before {
+  content: "";
   position: absolute;
-  inset: 0;
+  width: 188px;
+  aspect-ratio: 1;
+  background: var(--chalk);
+  border: var(--outline);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 6px var(--paper),
+    0 0 0 9px var(--ink);
+}
+.ticket-figure {
+  position: absolute;
+  width: 80%;
+  height: 84%;
+  overflow: visible;
+  filter: drop-shadow(-4px 5px 0 #19152c);
 }
 
-.mini-scene-mult {
-  paint-order: stroke;
+.ticket-art[data-game="aviator"] {
+  --paper: #74e5ec;
 }
-
-/* Guacharasaurio: hills and ground scroll past the runner; the meteor burns above. */
-.mini-dino-hills {
-  fill: color-mix(in srgb, var(--ink) 20%, var(--tomato));
+.mini-panel:has(.ticket-art) {
+  border-bottom-style: dashed;
 }
-
-.mini-dino-ground {
-  fill: var(--sun);
+.mini-card:has(.ticket-art)::before,
+.mini-card:has(.ticket-art)::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  left: -14px;
+  top: 196px;
+  width: 22px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: var(--outline);
+  background: var(--lilac);
 }
-
-.mini-dino-dashes {
-  animation: mini-scroll 0.6s linear infinite;
+.mini-card:has(.ticket-art)::after {
+  left: auto;
+  right: -14px;
 }
-
-@keyframes mini-scroll {
-  to {
-    transform: translateX(-40px);
+@media (min-width: 40rem) and (max-width: 59.99rem) {
+  .mini-list > li:last-child:nth-child(odd) .mini-panel:has(.ticket-art) {
+    border-right-style: dashed;
+  }
+  .mini-list > li:last-child:nth-child(odd) .mini-card:has(.ticket-art)::before,
+  .mini-list > li:last-child:nth-child(odd) .mini-card:has(.ticket-art)::after {
+    left: calc(50% - 12px);
+    top: -14px;
+  }
+  .mini-list > li:last-child:nth-child(odd) .mini-card:has(.ticket-art)::after {
+    top: auto;
+    bottom: -14px;
   }
 }
-
-/* The Guacharasaurio (GuacharasaurioFigure) brings its own colors; the card only moves it. */
-.mini-guacha .guacha-run {
-  animation: mini-bob 0.3s ease-in-out infinite;
-}
-
-@keyframes mini-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
-/* The legs swing out of phase from the hip. */
-.mini-guacha .guacha-leg {
-  transform-box: fill-box;
-  transform-origin: top center;
-  animation: mini-stride 0.3s ease-in-out infinite;
-}
-
-.mini-guacha .guacha-leg.is-front {
-  animation-delay: -0.15s;
-}
-
-@keyframes mini-stride {
-  0%,
-  100% {
-    transform: rotate(-16deg);
-  }
-  50% {
-    transform: rotate(16deg);
-  }
-}
-
-/* The tail fan flicks up from its base. */
-.mini-guacha .guacha-tail {
-  transform-box: fill-box;
-  transform-origin: 100% 50%;
-  animation: mini-tail 0.6s ease-in-out infinite;
-}
-
-@keyframes mini-tail {
-  0%,
-  100% {
-    transform: none;
-  }
-  50% {
-    transform: rotate(6deg);
-  }
-}
-
-.mini-dino-speed {
-  animation: mini-speed 0.6s linear infinite;
-}
-
-@keyframes mini-speed {
-  from {
-    opacity: 1;
-    transform: translateX(8px);
-  }
-  to {
-    opacity: 0;
-    transform: translateX(-18px);
-  }
-}
-
-.mini-meteor {
-  animation: mini-meteor 2.4s ease-in-out infinite;
-}
-
-@keyframes mini-meteor {
-  0%,
-  100% {
-    transform: none;
-  }
-  50% {
-    transform: translate(-6px, 6px);
-  }
-}
-
-.mini-meteor-flame {
-  animation: mini-flicker 0.3s steps(2) infinite;
-}
-
-@keyframes mini-flicker {
-  50% {
-    opacity: 0.55;
-  }
-}
-
-.mini-card.is-playable:is(:hover, :focus-within) .mini-dino-dashes {
-  animation-duration: 0.3s;
-}
-
-/* Despegue: stars twinkle over the night grid, clouds drift past, the plane bobs at the tip. */
-.mini-plane-grid {
-  stroke: color-mix(in srgb, var(--chalk) 10%, transparent);
-}
-
-.mini-plane-stars {
-  fill: var(--chalk);
-}
-
-.mini-plane-stars circle {
-  animation: mini-twinkle 2.4s ease-in-out infinite;
-}
-
-@keyframes mini-twinkle {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.25;
-  }
-}
-
-.mini-plane-area {
-  fill: color-mix(in srgb, var(--tomato) 18%, transparent);
-}
-
-.mini-plane-glow {
-  stroke: color-mix(in srgb, var(--tomato) 30%, transparent);
-}
-
-.mini-plane {
-  animation: mini-plane-bob 1.6s ease-in-out infinite;
-}
-
-@keyframes mini-plane-bob {
-  0%,
-  100% {
-    transform: none;
-  }
-  50% {
-    transform: translate(2px, -4px);
-  }
-}
-
-.mini-card.is-playable:is(:hover, :focus-within) .mini-plane {
-  animation-duration: 0.6s;
-}
-
-.mini-cloud {
-  fill: var(--chalk);
-  stroke: none;
-  animation: mini-drift 14s linear infinite;
-}
-
-.mini-cloud.is-near {
-  opacity: 0.85;
-  animation-delay: -6s;
-}
-
-.mini-cloud.is-far {
-  opacity: 0.3;
-  animation-duration: 22s;
-}
-
-@keyframes mini-drift {
-  from {
-    transform: translateX(520px);
-  }
-  to {
-    transform: translateX(-260px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .mini-list > li,
   .mini-kind-dot,
@@ -1581,17 +1452,7 @@ main {
   .mini-road-flag-cloth,
   .mini-road-car,
   .mini-road-chicken,
-  .mini-road-hop,
-  .mini-guacha .guacha-run,
-  .mini-guacha .guacha-leg,
-  .mini-guacha .guacha-tail,
-  .mini-dino-dashes,
-  .mini-dino-speed,
-  .mini-meteor,
-  .mini-meteor-flame,
-  .mini-plane-stars circle,
-  .mini-plane,
-  .mini-cloud {
+  .mini-road-hop {
     animation: none;
   }
 
@@ -1606,14 +1467,6 @@ main {
   .mini-card:is(:hover, :focus-within) .mini-play-arrow {
     transform: none;
   }
-}
-
-.mini-scene-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
 }
 
 /* Shared classes. */

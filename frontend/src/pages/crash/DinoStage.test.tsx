@@ -1,62 +1,51 @@
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DinoStage } from "./DinoStage";
+import { GuacharasaurioFigure } from "./GuacharasaurioFigure";
 
-afterEach(cleanup);
-
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 describe("DinoStage", () => {
-  it("renders the Guacharasaurio scene for each phase", () => {
-    for (const phase of ["waiting", "flying", "impact", "cap"] as const) {
-      const { container, unmount } = render(<DinoStage phase={phase} hundredths={150} />);
+  it.each(["waiting", "flying", "impact", "cap"] as const)(
+    "shows the correct artwork during %s",
+    (phase) => {
+      const { container } = render(
+        <DinoStage
+          roundId="11111111-1111-4111-8111-111111111110"
+          phase={phase}
+          hundredths={phase === "cap" ? 2000 : 150}
+        />,
+      );
       const scene = container.querySelector(".crash-scene-dino");
       expect(scene?.getAttribute("data-phase")).toBe(phase);
-      expect(container.querySelector(".guacha")).toBeTruthy();
-      // The whole scene is decorative.
-      expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-      unmount();
+      expect(scene?.getAttribute("aria-hidden")).toBe("true");
+      expect(scene?.querySelector(".guacha")).toBeTruthy();
+      expect(scene?.getAttribute("data-ending")).toBe(phase === "impact" ? "shower" : null);
+      expect(Boolean(scene?.querySelector(".crash-cap-burst"))).toBe(phase === "cap");
+    },
+  );
+  it("advances the actor and the scenery with the live multiplier", () => {
+    const { container, rerender } = render(
+      <DinoStage roundId="a" phase="flying" hundredths={100} />,
+    );
+    const travel = () =>
+      Number(
+        container.querySelector<HTMLElement>(".crash-actor")?.style.getPropertyValue("--travel"),
+      );
+    expect(travel()).toBe(0);
+    rerender(<DinoStage roundId="a" phase="flying" hundredths={500} />);
+    expect(travel()).toBeGreaterThan(0);
+    expect(container.querySelector(".crash-scene")?.getAttribute("data-pace")).toBe("3");
+  });
+  it("keeps the runner articulated from first contact through the resting pose", () => {
+    for (const hit of [0, 0.08, 0.19, 0.35, 1.5]) {
+      const body = renderToStaticMarkup(
+        <GuacharasaurioFigure time={3.91 + hit} hit={hit} running={false} />,
+      );
+      expect(body).not.toMatch(/scale\(|NaN|Infinity/);
     }
-  });
-
-  it("shows the meteor only on impact", () => {
-    const flying = render(<DinoStage phase="flying" hundredths={150} />);
-    expect(flying.container.querySelector(".crash-meteor")).toBeNull();
-    cleanup();
-    const impact = render(<DinoStage phase="impact" hundredths={150} />);
-    expect(impact.container.querySelector(".crash-meteor")).toBeTruthy();
-  });
-
-  it("moves the Guacharasaurio ahead as the multiplier climbs, and speeds up the scenery", () => {
-    const at = (hundredths: number) => {
-      const { container, unmount } = render(<DinoStage phase="flying" hundredths={hundredths} />);
-      const style = container.querySelector(".crash-dino-runner")?.getAttribute("style") ?? "";
-      const pace = container.querySelector(".crash-scene-dino")?.getAttribute("data-pace");
-      // The character stays its own group inside the runner.
-      expect(container.querySelector(".crash-dino-runner .guacha")).toBeTruthy();
-      unmount();
-      return { x: Number(/translate\(([\d.]+)px/.exec(style)?.[1]), pace };
-    };
-    const start = at(100);
-    const later = at(500);
-    expect(start.x).toBe(16);
-    expect(later.x).toBeGreaterThan(at(150).x);
-    expect(start.pace).toBe("1");
-    expect(later.pace).toBe("3");
-  });
-
-  it("draws the guacharaca features on the running raptor", () => {
-    const { container } = render(<DinoStage phase="flying" hundredths={150} />);
-    const figure = container.querySelector(".crash-dino-runner .guacha") as Element;
-    for (const part of ["crest", "wattle", "wing", "tail-tips", "teeth", "beak"]) {
-      expect(figure.querySelector(`.guacha-${part}`), part).toBeTruthy();
-    }
-    expect(figure.querySelectorAll(".guacha-leg")).toHaveLength(2);
-  });
-
-  it("raises the flag only on a cap", () => {
-    const flying = render(<DinoStage phase="flying" hundredths={150} />);
-    expect(flying.container.querySelector(".crash-finish")).toBeNull();
-    cleanup();
-    const cap = render(<DinoStage phase="cap" hundredths={2000} />);
-    expect(cap.container.querySelector(".crash-finish")).toBeTruthy();
   });
 });
