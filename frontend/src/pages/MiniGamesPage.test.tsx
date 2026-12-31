@@ -90,14 +90,13 @@ describe("MiniGamesPage", () => {
     }
   });
 
-  it("draws the Guacharasaurio of the game's stage on its card", () => {
+  it("shares ticket artwork with the live stages and keeps the road illustration", () => {
     const list = renderHub();
-    const items = within(list).getAllByRole("listitem");
-    const card = items[miniGames.findIndex((game) => game.id === "dino-crash")] as HTMLElement;
-    const figure = card.querySelector(".mini-panel .mini-guacha .guacha");
-    expect(figure).toBeTruthy();
-    expect(figure?.querySelectorAll(".guacha-leg")).toHaveLength(2);
-    expect(figure?.querySelector(".guacha-wattle")).toBeTruthy();
+    expect(list.querySelectorAll(".ticket-art")).toHaveLength(2);
+    expect(list.querySelector(".ticket-art .guacha .lead-leg")).toBeTruthy();
+    expect(list.querySelector(".ticket-art .guacha .rear-leg")).toBeTruthy();
+    expect(list.querySelector(".ticket-art .crash-plane")).toBeTruthy();
+    expect(list.querySelector(".mini-road")).toBeTruthy();
   });
 
   it("sends visitors without a session to the login screen", () => {

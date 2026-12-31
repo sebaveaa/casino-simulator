@@ -37,7 +37,7 @@ export const miniGames: MiniGameEntry[] = [
     title: "Guacharasaurio",
     kind: "Crash · en vivo",
     description:
-      "El multiplicador sube mientras el Guacharasaurio corre. Retírate antes de que caiga el meteorito.",
+      "El multiplicador sube mientras el Guacharasaurio corre. Retírate antes de la lluvia de meteoritos.",
     max: "Hasta 20,00x",
     tone: "tomato",
     live: true,
@@ -47,7 +47,7 @@ export const miniGames: MiniGameEntry[] = [
     id: "aviator",
     title: "Despegue",
     kind: "Crash · en vivo",
-    description: "El avión sube y tu premio también. Cobra antes de que se pierda entre las nubes.",
+    description: "El avión sube y tu premio también. Retírate antes de que termine el vuelo.",
     max: "Hasta 20,00x",
     tone: "ink",
     live: true,

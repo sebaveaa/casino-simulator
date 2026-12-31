@@ -72,6 +72,9 @@ describe("AviatorPage (Despegue)", () => {
       result: { crashHundredths: 245, outcome: "impact" },
       serverSeed: "seed",
     });
-    await waitFor(() => expect(screen.getByText("¡Se fue volando! 2,45x")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Fin del vuelo · 2,45x")).toBeTruthy());
+    expect(document.querySelector(".crash-scene-plane")?.getAttribute("data-ending")).toBe(
+      "parachute",
+    );
   });
 });

@@ -486,14 +486,16 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
       <div className="crash-main">
         <section className="crash-stage" aria-label={stageLabel} data-phase={phase}>
           {/* The phase and the outcome on the left, the multiplier on the right, above the scene. */}
-          <div className="crash-stage-top">
-            <div className="crash-status" role="status" aria-live="polite">
-              {phaseMessage && <p className="crash-phase">{phaseMessage}</p>}
-              {outcomeMessage && <p className="crash-outcome">{outcomeMessage}</p>}
+          <div className="crash-screen">
+            <Stage phase={phase} hundredths={hundredths} roundId={roundId} />
+            <div className="crash-score">
+              <div className="crash-status" role="status" aria-live="polite">
+                {phaseMessage && <p className="crash-phase">{phaseMessage}</p>}
+                {outcomeMessage && <p className="crash-outcome">{outcomeMessage}</p>}
+              </div>
+              <Multiplier hundredths={hundredths} tone={tone} />
             </div>
-            <Multiplier hundredths={hundredths} tone={tone} />
           </div>
-          <Stage phase={phase} hundredths={hundredths} />
           {!state.loaded && loadFailed && (
             <button type="button" className="button button-secondary" onClick={() => void sync()}>
               Reintentar
@@ -531,7 +533,6 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
           {round && <CrashFairness game={game} round={round} />}
         </aside>
 
-        {/* Under the stage on a desktop, under the panel on a phone (see `.crash-main`). */}
         <CrashHistory rounds={history} />
       </div>
     </div>

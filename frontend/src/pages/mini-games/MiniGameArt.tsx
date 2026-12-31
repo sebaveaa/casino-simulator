@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import { GuacharasaurioFigure } from "../crash/GuacharasaurioFigure";
+import { PlaneFigure } from "../crash/PlaneFigure";
 
 /** Ids of the mini games, as the hub lists them. */
 export type MiniGameId = "chicken-road" | "dino-crash" | "aviator";
@@ -129,183 +129,21 @@ function RoadPanel() {
   );
 }
 
-/** Ground dashes, wider than any card so the scroll never shows an edge; one every 40 units. */
-const GROUND_DASHES = Array.from({ length: 40 }, (_, index) => `M${index * 40 - 600} 188h14`).join(
-  "",
-);
-
-/**
- * Guacharasaurio (internal id `dino-crash`): the Guacharasaurio of the game's stage runs over the
- * scrolling sun ground, past the hills, while the ink meteor burns above. Bottom-aligned, so the feet
- * stay on the ground at any card width.
- */
-function DinoPanel() {
-  return (
-    <div className="mini-scene" aria-hidden="true">
-      <svg
-        className="mini-scene-art"
-        aria-hidden="true"
-        viewBox="0 0 320 210"
-        preserveAspectRatio="xMidYMax meet"
-        fill="none"
-        stroke="#141414"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <g className="mini-dino-hills" stroke="none">
-          <ellipse cx="-150" cy="178" rx="120" ry="40" />
-          <ellipse cx="30" cy="176" rx="100" ry="38" />
-          <ellipse cx="190" cy="182" rx="130" ry="42" />
-          <ellipse cx="340" cy="174" rx="90" ry="34" />
-          <ellipse cx="500" cy="180" rx="120" ry="40" />
-        </g>
-        <rect
-          className="mini-dino-ground"
-          x="-600"
-          y="168"
-          width="1520"
-          height="60"
-          stroke="none"
-        />
-        <path d="M-600 168H920" />
-        <path className="mini-dino-dashes" d={GROUND_DASHES} strokeWidth="4" />
-
-        <g className="mini-dino-speed" stroke="#fff" strokeWidth="4">
-          <path d="M24 118h26M10 134h34M30 150h18" />
-        </g>
-
-        <g className="mini-meteor">
-          <g className="mini-meteor-flame" stroke="#ffc933" strokeWidth="5">
-            <path d="M262 18l-26 26M278 30l-24 24M250 10l-20 20" />
-          </g>
-          <circle cx="222" cy="62" r="18" fill="#141414" />
-          <path d="M212 56l6 4M224 70l6-2" stroke="#ff5a36" strokeWidth="2.5" />
-        </g>
-
-        {/* The figure's 200×120 box, scaled so its feet (y = 100) land on the ground line */}
-        <g transform="translate(59 75) scale(0.95)">
-          <g className="mini-guacha">
-            <GuacharasaurioFigure />
-          </g>
-        </g>
-
-        <text
-          className="mini-scene-mult"
-          x="20"
-          y="52"
-          fill="#fff"
-          stroke="#141414"
-          strokeWidth="5"
-          fontFamily="Space Mono, monospace"
-          fontWeight="700"
-          fontSize="30"
-        >
-          2,45x
-        </text>
-      </svg>
-    </div>
-  );
-}
-
-/** Stars of the night sky: x, y and radius. Some lie outside the view box, for wide cards. */
-const STARS: [number, number, number][] = [
-  [-90, 60, 2],
-  [-40, 140, 1.6],
-  [24, 24, 1.6],
-  [86, 16, 2.2],
-  [140, 44, 1.4],
-  [176, 14, 2],
-  [214, 100, 1.4],
-  [292, 36, 2.2],
-  [304, 128, 1.6],
-  [150, 120, 1.4],
-  [370, 70, 2],
-  [420, 150, 1.6],
-];
-
-/** Despegue: the flight curve rises over the night grid, the sun plane at its tip, clouds drift. */
-function PlanePanel() {
-  return (
-    <div className="mini-scene" aria-hidden="true">
-      <svg
-        className="mini-scene-art"
-        aria-hidden="true"
-        viewBox="0 0 320 210"
-        fill="none"
-        stroke="#141414"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path
-          className="mini-plane-grid"
-          d="M-400 50H720M-400 100H720M-400 150H720M40 -20V230M120 -20V230M200 -20V230M280 -20V230M-40 -20V230M360 -20V230"
-          strokeWidth="1.5"
-        />
-        <g className="mini-plane-stars" stroke="none">
-          {STARS.map(([x, y, r], index) => (
-            <circle
-              key={`${x}-${y}`}
-              cx={x}
-              cy={y}
-              r={r}
-              style={{ animationDelay: `${index * -0.37}s` }}
-            />
-          ))}
-        </g>
-
-        <g className="mini-cloud is-far">
-          <circle cx="0" cy="150" r="12" />
-          <circle cx="16" cy="144" r="15" />
-          <circle cx="32" cy="152" r="10" />
-        </g>
-        <g className="mini-cloud is-near">
-          <circle cx="0" cy="116" r="14" />
-          <circle cx="18" cy="108" r="18" />
-          <circle cx="38" cy="116" r="12" />
-        </g>
-
-        <path
-          className="mini-plane-area"
-          d="M40 186C130 182 196 146 236 84V196H40z"
-          stroke="none"
-        />
-        <path className="mini-plane-glow" d="M40 186C130 182 196 146 236 84" strokeWidth="14" />
-        <path d="M40 186C130 182 196 146 236 84" stroke="#ff5a36" strokeWidth="6" />
-
-        <g transform="translate(248 70) rotate(-34)">
-          <g className="mini-plane">
-            <path d="M-20-6l-8-12h9l10 12z" fill="#ffc933" />
-            <path d="M-24-6h30c9 0 14 3 14 6s-5 6-14 6h-30z" fill="#ffc933" />
-            <path d="M-4 2l-12 18h9l16-18z" fill="#fff" />
-            <circle cx="10" cy="-1" r="2.2" fill="#141414" stroke="none" />
-          </g>
-        </g>
-
-        <text
-          x="40"
-          y="70"
-          fill="#fff"
-          stroke="none"
-          fontFamily="Space Mono, monospace"
-          fontWeight="700"
-          fontSize="34"
-        >
-          3,42x
-        </text>
-      </svg>
-    </div>
-  );
-}
-
-const panels: Record<MiniGameId, ReactNode> = {
-  "chicken-road": <RoadPanel />,
-  "dino-crash": <DinoPanel />,
-  aviator: <PlanePanel />,
-};
-
-/** Illustration of a mini game card's panel; decorative. */
+/** The ticket and its live scene use the same actor in a fixed pose. */
 export function MiniGameArt({ id }: { id: MiniGameId }) {
-  return panels[id];
+  if (id === "chicken-road") return <RoadPanel />;
+  return (
+    <div aria-hidden="true" className="ticket-art" data-game={id}>
+      <svg className="ticket-figure" viewBox="0 0 332 222" aria-hidden="true">
+        {id === "aviator" ? (
+          <>
+            <path d="M50 134Q-20 170-130 187" stroke="white" strokeWidth="8" fill="none" />
+            <PlaneFigure />
+          </>
+        ) : (
+          <GuacharasaurioFigure time={0.187} />
+        )}
+      </svg>
+    </div>
+  );
 }

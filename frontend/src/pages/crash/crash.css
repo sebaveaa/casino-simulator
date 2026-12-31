@@ -81,9 +81,6 @@
   background: var(--lilac);
 }
 
-/* One column up to 56rem: the stage, the bet panel, then the last rounds, so a long history never
-   pushes the main button down on a phone. From 56rem the panel sits beside the stage and the
-   history goes under the stage. */
 .crash-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -100,186 +97,83 @@
     grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
     grid-template-rows: auto 1fr;
     grid-template-areas:
-      "stage side"
-      "history side";
+      "stage stage"
+      "side history";
   }
 }
 
-/* Stage card: the status and the multiplier over the scene, then the last rounds. It shakes on an
-   impact. */
 .crash-stage {
   grid-area: stage;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-  padding: 16px;
+  overflow: hidden;
   border: var(--outline);
   border-radius: var(--radius-lg);
-  background: var(--chalk);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
 }
-
-.crash-stage[data-phase="impact"] {
-  animation: crash-shake 420ms ease-in-out 120ms;
+.crash-screen {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 3.15;
+  container-type: inline-size;
 }
-
-@keyframes crash-shake {
-  0%,
-  100% {
-    transform: none;
-  }
-  20% {
-    transform: translate(-6px, 2px) rotate(-0.5deg);
-  }
-  40% {
-    transform: translate(5px, -2px) rotate(0.4deg);
-  }
-  60% {
-    transform: translate(-4px, 1px);
-  }
-  80% {
-    transform: translate(3px, 0);
-  }
-}
-
-/* The phase and the outcome on the left, the multiplier plate on the right: beside the scene, so
-   it never covers the clouds, the curve or the plane. */
-.crash-stage-top {
+.crash-score {
+  position: absolute;
+  inset: 0 54% 10% 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px 12px;
+  justify-content: center;
+  gap: 6px;
+  transform: rotate(-4deg);
 }
-
 .crash-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  min-height: 2.6rem;
+  text-align: center;
 }
-
-/* The phase as a pill with a light: sun while bets are open, tomato in flight. */
-.crash-phase {
+.crash-phase,
+.crash-outcome {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 3px 12px;
+  padding: 5px 12px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
-  background: var(--lilac);
-  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+  background: var(--chalk);
+  font-weight: 800;
+  font-size: clamp(0.86rem, 1.6cqw, 1.18rem);
 }
-
 .crash-phase::before {
-  flex: none;
+  content: "";
   width: 10px;
   height: 10px;
-  border: 2px solid var(--ink);
+  flex: none;
+  border: 2px solid;
   border-radius: 50%;
-  background: var(--chalk);
-  content: "";
-}
-
-.crash-stage[data-phase="waiting"] .crash-phase::before {
   background: var(--sun);
 }
-
 .crash-stage[data-phase="flying"] .crash-phase::before {
-  background: var(--tomato);
+  background: #52ec9b;
   animation: crash-live 0.8s ease-in-out infinite;
 }
-
-/* The outcome as a sticker: tomato on an impact, sun on the cap. */
-.crash-outcome {
-  margin: 0;
-  padding: 4px 14px;
-  border: var(--outline);
-  border-radius: var(--radius-pill);
-  background: var(--chalk);
-  box-shadow: var(--shadow-sm);
-  font-size: clamp(1.1rem, 3vw, 1.3rem);
-  font-weight: 800;
-  transform: rotate(-2deg);
-  animation: crash-pop 420ms var(--ease-spring) both;
-}
-
-.crash-stage[data-phase="impact"] .crash-outcome {
-  background: var(--tomato);
-}
-
-.crash-stage[data-phase="cap"] .crash-outcome {
-  background: var(--sun);
-}
-
-@keyframes crash-pop {
-  from {
-    opacity: 0;
-    transform: rotate(-10deg) scale(0.5);
-  }
-  to {
-    opacity: 1;
-    transform: rotate(-2deg) scale(1);
-  }
-}
-
-/* The multiplier plate: chalk while it climbs, tomato on an impact, sun on the cap, muted before
-   takeoff. */
 .crash-multiplier {
-  margin: 0 0 0 auto;
-  padding: 2px 18px;
-  border: var(--outline);
-  border-radius: var(--radius-md);
-  background: var(--chalk);
-  box-shadow: var(--shadow-sm);
-  color: var(--ink);
-  font-family: var(--font-amount);
-  font-size: clamp(1.6rem, 6vw, 2.6rem);
-  font-weight: 700;
+  margin: 0;
+  font-size: 12cqw;
+  line-height: 1.08;
+  font-weight: 850;
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  letter-spacing: -0.045em;
   white-space: nowrap;
+  color: var(--chalk);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.75cqw var(--ink);
+  text-shadow: 0.035em 0.06em 0 var(--ink);
 }
-
-.crash-multiplier[data-tone="idle"] {
-  color: var(--muted);
-}
-
 .crash-multiplier[data-tone="impact"] {
-  background: var(--tomato);
-  animation: crash-plate-hit 420ms ease-in-out;
+  color: var(--tomato);
 }
-
 .crash-multiplier[data-tone="cap"] {
-  background: var(--sun);
-  animation: crash-plate-cap 520ms var(--ease-spring);
+  color: var(--sun);
 }
-
-@keyframes crash-plate-hit {
-  0%,
-  100% {
-    transform: none;
-  }
-  25% {
-    transform: translateX(-8px) rotate(-3deg);
-  }
-  75% {
-    transform: translateX(8px) rotate(3deg);
-  }
-}
-
-@keyframes crash-plate-cap {
-  from {
-    transform: scale(0.7);
-  }
-  to {
-    transform: none;
-  }
-}
-
 /* History: a card of its own, under the stage or under the panel. */
 .crash-history {
   grid-area: history;
@@ -723,731 +617,177 @@
   font-size: 0.85rem;
 }
 
-@media (max-width: 30rem) {
-  .crash-stage {
-    padding: 12px;
-  }
-
-  .crash-slot {
-    min-height: 8.25rem;
-  }
-
-  .crash-multiplier {
-    padding: 0 10px;
-    font-size: 1.4rem;
-  }
-
-  /* The phase pill or the outcome sticker and the plate share one row in every phase, so the stage
-     card keeps its height. */
-  .crash-stage-top {
-    flex-wrap: nowrap;
-  }
-
-  .crash-status {
-    min-width: 0;
-  }
-
-  .crash-phase {
-    padding: 2px 10px;
-    font-size: 0.9rem;
-  }
-
-  .crash-outcome {
-    padding: 3px 10px;
-    font-size: 0.85rem;
-    white-space: nowrap;
-  }
+.crash-scene {
+  --zenith: #ff9663;
+  --horizon: #ffe98f;
+  --cloud: #ffecb9;
+  --light: #fff7ca;
+  --far: #f9a342;
+  --mid: #ed693b;
+  --near: #bd3b35;
+  --front: #642344;
+  --road: #ffac48;
+  --halo: #fff5a6;
+  isolation: isolate;
 }
-
-/* Below 360px the longest outcome ("¡Se fue volando! 19,99x") no longer fits beside the plate:
-   there the row wraps again rather than scroll the page. */
-@media (max-width: 22rem) {
-  .crash-stage-top {
-    flex-wrap: wrap;
-  }
-
-  .crash-outcome {
-    white-space: normal;
-  }
-
-  .crash-side {
-    padding: 28px 16px 16px;
-  }
+.crash-scene-plane {
+  --zenith: #38b5fa;
+  --horizon: #c3f7ff;
+  --cloud: white;
+  --light: #fff;
+  --far: #7fcfda;
+  --mid: #2d91ac;
+  --near: #287482;
+  --front: #193b58;
+  --water: #38cddb;
+  --halo: #ffe782;
 }
-
-/* Scene frame, shared by both games. */
+.crash-scene,
+.crash-scenery {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .crash-scene {
   overflow: hidden;
-  border: var(--outline);
-  border-radius: var(--radius-md);
-  background: var(--tomato);
 }
-
-.crash-scene-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-/* Guacharasaurio: a tomato sky warming toward the horizon; the safe finish turns it sun. */
-.crash-scene-dino {
-  background: linear-gradient(
-    180deg,
-    var(--tomato) 30%,
-    color-mix(in srgb, var(--tomato) 60%, var(--sun))
-  );
-}
-
-.crash-scene-dino[data-phase="cap"] {
-  background: linear-gradient(
-    180deg,
-    var(--sun) 30%,
-    color-mix(in srgb, var(--sun) 60%, var(--chalk))
-  );
-}
-
 .crash-sun {
-  fill: var(--sun);
-  stroke: var(--ink);
+  position: absolute;
+  top: 9%;
+  right: 15%;
+  width: min(19%, 185px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--halo);
+  box-shadow:
+    0 0 0 11px #fff5b830,
+    0 0 0 24px #fff5b827;
+  mix-blend-mode: screen;
+}
+.crash-actor {
+  --lift: 0%;
+  --run: 23%;
+  transform: translate(calc(var(--run) * var(--travel) - 12%), var(--lift));
+  position: absolute;
+  right: 12%;
+  bottom: 10%;
+  width: 38%;
+  height: 75%;
+  transition: transform 0.3s linear;
+}
+.crash-actor > svg {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.crash-actor > svg:not(:has(> rect)) {
+  filter: drop-shadow(1px 4px 0 #35142a22);
+}
+.crash-scene-plane .crash-actor {
+  --lift: calc(19% - 26% * var(--travel));
+  bottom: 22%;
+}
+.crash-scene .gravel {
+  transform: translateX(calc(-1px * mod(var(--distance, 0) * var(--road-scale, 1), 92)));
+}
+.crash-scene[data-phase="flying"] .cloudline {
+  animation: crash-drift var(--drift, 5s) linear infinite alternate;
 }
 
-.crash-scene-dino[data-phase="cap"] .crash-sun {
-  fill: var(--chalk);
-}
-
-/* The hills, the cacti and the ground dashes slide while the round flies and hold where they are
-   otherwise. The dashes repeat every 40 units, so a faster pace never shows a jump. */
-.crash-hills {
-  fill: color-mix(in srgb, var(--ink) 22%, var(--tomato));
-  animation: crash-slide-far 18s linear infinite paused;
-}
-
-.crash-scene-dino[data-phase="cap"] .crash-hills {
-  fill: color-mix(in srgb, var(--ink) 15%, var(--sun));
-}
-
-.crash-cacti {
-  animation: crash-slide-far 7s linear infinite paused;
-}
-
-.crash-cactus-edge {
-  stroke: var(--ink);
-}
-
-.crash-cactus {
-  stroke: var(--chalk);
-}
-
-.crash-ground {
-  fill: var(--sun);
-}
-
-.crash-scene-dino[data-phase="cap"] .crash-ground {
-  fill: var(--chalk);
-}
-
-.crash-ground-edge {
-  stroke: var(--ink);
-}
-
-.crash-ground-dashes {
-  stroke: var(--ink);
-  animation: crash-slide-dash 0.5s linear infinite paused;
-}
-
-.crash-scene-dino[data-phase="flying"] :is(.crash-hills, .crash-cacti, .crash-ground-dashes) {
-  animation-play-state: running;
-}
-
-.crash-scene-dino[data-pace="2"] .crash-ground-dashes {
-  animation-duration: 0.32s;
-}
-
-.crash-scene-dino[data-pace="3"] .crash-ground-dashes {
-  animation-duration: 0.2s;
-}
-
-@keyframes crash-slide-far {
-  to {
-    transform: translateX(-320px);
-  }
-}
-
-@keyframes crash-slide-dash {
-  to {
-    transform: translateX(-40px);
-  }
-}
-
-/* The runner moves ahead as the multiplier climbs (DinoStage sets its x); the transition smooths
-   the steps between two values of the multiplier. */
-.crash-dino-runner {
-  transition: transform 300ms linear;
-}
-
-/* The Guacharasaurio (GuacharasaurioFigure) brings its own colors; the stage only moves it. While
-   the round is flying its two legs lift out of phase, the body bobs and the tail fan flicks. */
-.crash-scene-dino .guacha-leg {
-  transform-box: fill-box;
-  transform-origin: top;
-}
-
-.crash-scene-dino[data-phase="flying"] .guacha-leg.is-back {
-  animation: crash-step 0.28s steps(2) infinite;
-}
-
-.crash-scene-dino[data-phase="flying"] .guacha-leg.is-front {
-  animation: crash-step 0.28s steps(2) infinite reverse;
-}
-
-.crash-scene-dino[data-phase="flying"] .guacha-run {
-  animation: crash-bob 0.56s ease-in-out infinite;
-}
-
-.crash-scene-dino .guacha-tail {
-  transform-box: fill-box;
-  transform-origin: 100% 50%;
-}
-
-.crash-scene-dino[data-phase="flying"] .guacha-tail {
-  animation: crash-tail 0.56s ease-in-out infinite;
-}
-
-@keyframes crash-tail {
-  0%,
-  100% {
-    transform: none;
-  }
-  50% {
-    transform: rotate(6deg);
-  }
-}
-
-@keyframes crash-step {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-5px);
-  }
-}
-
-@keyframes crash-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-2px);
-  }
-}
-
-/* The whole figure breathes before takeoff, is knocked back by the meteor and cheers on the cap. */
-.crash-scene-dino .guacha {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
-
-.crash-scene-dino[data-phase="waiting"] .guacha {
-  animation: crash-breathe 1.6s ease-in-out infinite;
-}
-
-.crash-scene-dino[data-phase="impact"] .guacha {
-  animation: crash-knock 520ms ease-out 420ms both;
-}
-
-.crash-scene-dino[data-phase="cap"] .guacha {
-  animation: crash-cheer 700ms ease-in-out 3;
-}
-
-@keyframes crash-breathe {
-  0%,
-  100% {
-    transform: none;
-  }
-  50% {
-    transform: scale(1.02, 0.97);
-  }
-}
-
-@keyframes crash-knock {
-  from {
-    transform: none;
-  }
-  to {
-    transform: translateY(4px) rotate(-22deg);
-  }
-}
-
-@keyframes crash-cheer {
-  0%,
-  100% {
-    transform: none;
-  }
-  40% {
-    transform: translateY(-22px) rotate(-6deg);
-  }
-  70% {
-    transform: translateY(-8px) rotate(4deg);
-  }
-}
-
-/* Speed lines show from 2.00x; dust kicks up behind the feet while running. */
-.crash-speed {
-  stroke: var(--chalk);
-  opacity: 0;
-}
-
-.crash-scene-dino[data-phase="flying"]:not([data-pace="1"]) .crash-speed {
-  opacity: 1;
-  animation: crash-speed 0.4s linear infinite;
-}
-
-@keyframes crash-speed {
-  from {
-    transform: translateX(6px);
-  }
-  to {
-    transform: translateX(-10px);
-  }
-}
-
-.crash-dust {
-  fill: var(--chalk);
-  stroke: var(--ink);
-  stroke-width: 2;
-}
-
-.crash-dust-puff {
-  opacity: 0;
+.crash-cap-burst {
   transform-box: fill-box;
   transform-origin: center;
+  animation: crash-burst 0.32s var(--ease-spring) both;
 }
 
-.crash-scene-dino[data-phase="flying"] .crash-dust-puff {
-  animation: crash-dust 0.6s ease-out infinite;
+@keyframes crash-drift {
+  to {
+    transform: translateX(-92px);
+  }
 }
 
-.crash-scene-dino[data-phase="flying"] .crash-dust-puff:nth-child(2) {
-  animation-delay: -0.2s;
-}
-
-.crash-scene-dino[data-phase="flying"] .crash-dust-puff:nth-child(3) {
-  animation-delay: -0.4s;
-}
-
-@keyframes crash-dust {
+@keyframes crash-burst {
   from {
-    opacity: 1;
-    transform: scale(0.6);
-  }
-  to {
-    opacity: 0;
-    transform: translate(-26px, -6px) scale(1.3);
+    transform: scale(0.01);
   }
 }
 
-/* Impact: the meteor falls on the Guacharasaurio, a sun star bursts and a chalk ring spreads. */
-.crash-meteor {
-  animation: crash-meteor-fall 440ms ease-in both;
+.crash-scene[data-pace="2"] {
+  --drift: 3.8s;
 }
-
-.crash-meteor-trail {
-  stroke: var(--sun);
+.crash-scene[data-pace="3"] {
+  --drift: 2.8s;
 }
-
-.crash-meteor-rock {
-  fill: var(--ink);
-  stroke: var(--ink);
-}
-
-.crash-meteor-crack {
-  stroke: var(--tomato);
-}
-
-@keyframes crash-meteor-fall {
-  from {
-    transform: translate(120px, -150px);
+@media (max-width: 900px) {
+  .crash-screen {
+    aspect-ratio: 2.6;
   }
-  to {
-    transform: none;
+  .crash-actor {
+    height: 65%;
+  }
+  .crash .crash-bet-submit {
+    font-size: 1rem;
+    padding: 0 8px;
   }
 }
-
-.crash-blast {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: crash-blast 520ms var(--ease-spring) 400ms both;
-}
-
-.crash-blast-star {
-  fill: var(--sun);
-  stroke: var(--ink);
-}
-
-.crash-blast-core {
-  fill: var(--tomato);
-}
-
-.crash-blast-ring {
-  fill: none;
-  stroke: var(--chalk);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: crash-ring-out 700ms ease-out 420ms both;
-}
-
-@keyframes crash-blast {
-  from {
-    transform: scale(0) rotate(-40deg);
+@media (max-width: 730px) {
+  .crash-screen {
+    aspect-ratio: 1.65;
   }
-  to {
-    transform: none;
+  .crash-score {
+    inset: 0 48% 32% 0;
   }
-}
-
-@keyframes crash-ring-out {
-  from {
-    opacity: 1;
-    transform: scale(0.6);
+  .crash-phase,
+  .crash-outcome {
+    font-size: clamp(0.68rem, 2.6vw, 0.87rem);
+    padding: 3px 7px;
+    gap: 4px;
   }
-  to {
-    opacity: 0;
-    transform: scale(2.6);
+  .crash-multiplier {
+    font-size: 14cqw;
+    -webkit-text-stroke: 1.15cqw var(--ink);
+  }
+  .crash-actor {
+    --run: 12%;
+    --pan: -24%;
+    --sea-pan: -30%;
+    --sea-lift: 8%;
+    --air-end: -6%;
+    width: 51%;
+    right: 1%;
+    height: 59%;
+  }
+  .crash-scene-plane .crash-actor {
+    bottom: 17%;
+  }
+  .crash .crash-side {
+    padding: 14px;
+  }
+  .crash .crash-quick-button {
+    min-height: 44px;
   }
 }
-
-/* Cap: the checkered flag rises at the end of the run and confetti falls. */
-.crash-finish {
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: crash-rise 420ms var(--ease-spring) both;
-}
-
-.crash-finish-pole {
-  stroke: var(--ink);
-}
-
-.crash-finish-cloth {
-  fill: var(--chalk);
-  stroke: var(--ink);
-}
-
-.crash-finish-checks {
-  fill: var(--ink);
-}
-
-@keyframes crash-rise {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: none;
-  }
-}
-
-.crash-confetti-piece {
-  stroke: var(--ink);
-  stroke-width: 1.5;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: crash-confetti 1.6s linear infinite both;
-}
-
-.crash-confetti-piece.is-tomato {
-  fill: var(--tomato);
-}
-
-.crash-confetti-piece.is-ink {
-  fill: var(--ink);
-}
-
-.crash-confetti-piece.is-chalk {
-  fill: var(--chalk);
-}
-
-@keyframes crash-confetti {
-  from {
-    transform: translateY(0) rotate(0);
-  }
-  to {
-    transform: translateY(200px) rotate(540deg);
-  }
-}
-
-/* Despegue: a night sky with a faint grid, twinkling stars and clouds that drift while it flies;
-   the cap lights a sun glow in the corner the plane reaches. */
-.crash-scene-plane {
-  background: linear-gradient(
-    180deg,
-    var(--ink) 55%,
-    color-mix(in srgb, var(--ink) 78%, var(--tomato))
-  );
-}
-
-.crash-scene-plane[data-phase="cap"] {
-  background:
-    radial-gradient(
-      circle at 86% 22%,
-      color-mix(in srgb, var(--sun) 45%, transparent),
-      transparent 40%
-    ),
-    linear-gradient(180deg, var(--ink) 55%, color-mix(in srgb, var(--ink) 78%, var(--tomato)));
-}
-
-.crash-grid {
-  fill: none;
-  stroke: color-mix(in srgb, var(--chalk) 9%, transparent);
-}
-
-.crash-stars {
-  fill: var(--chalk);
-}
-
-.crash-star {
-  animation: crash-twinkle 2.4s ease-in-out infinite;
-}
-
-@keyframes crash-twinkle {
-  50% {
-    opacity: 0.25;
-  }
-}
-
-.crash-sky-clouds {
-  fill: color-mix(in srgb, var(--chalk) 14%, transparent);
-  animation: crash-slide-clouds 16s linear infinite paused;
-}
-
-.crash-scene-plane[data-phase="flying"] .crash-sky-clouds {
-  animation-play-state: running;
-}
-
-@keyframes crash-slide-clouds {
-  to {
-    transform: translateX(-420px);
-  }
-}
-
-.crash-runway {
-  fill: none;
-  stroke: color-mix(in srgb, var(--chalk) 55%, transparent);
-  stroke-dasharray: 10 10;
-}
-
-.crash-runway-lights {
-  fill: var(--sun);
-}
-
-.crash-light {
-  animation: crash-blink 1s steps(2) infinite;
-}
-
-.crash-light:nth-child(even) {
-  animation-delay: -0.5s;
-}
-
-@keyframes crash-blink {
-  50% {
-    opacity: 0.2;
-  }
-}
-
-/* The curve is drawn whole and revealed up to the live multiplier (PlaneStage sets the offset);
-   the plane follows its tip. Both move with the same short transition, so the steps between two
-   values of the multiplier read as a smooth climb. */
-.crash-area {
-  fill: color-mix(in srgb, var(--tomato) 20%, transparent);
-}
-
-.crash-curve {
-  stroke: var(--tomato);
-  stroke-dasharray: 1 1;
-  transition: stroke-dashoffset 200ms linear;
-}
-
-.crash-plane-pos {
-  transition: transform 200ms linear;
-}
-
-.crash-plane-bob {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.crash-plane {
-  fill: var(--sun);
-  stroke: var(--ink);
-  stroke-width: 1.2;
-}
-
-.crash-plane-tail {
-  fill: var(--sun);
-}
-
-.crash-plane-wing {
-  fill: var(--chalk);
-}
-
-.crash-plane-window {
-  fill: var(--ink);
-}
-
-/* Before takeoff the engines rumble; in flight the plane rides the air. */
-.crash-scene-plane[data-phase="waiting"] .crash-plane-bob {
-  animation: crash-rumble 0.24s linear infinite;
-}
-
-.crash-scene-plane[data-phase="flying"] .crash-plane-bob {
-  animation: crash-hover 0.8s ease-in-out infinite;
-}
-
-@keyframes crash-rumble {
-  50% {
-    transform: translateY(0.6px);
-  }
-}
-
-@keyframes crash-hover {
-  0%,
-  100% {
-    transform: none;
-  }
-  50% {
-    transform: translateY(-2px);
-  }
-}
-
-/* Impact: a sun burst marks where the plane left, and the plane flies on, smaller, up and to the
-   right, leaving streaks behind. It stays in the frame, so the impact reads at any multiplier. */
-.crash-scene-plane[data-phase="impact"] .crash-plane-pos {
-  transition: transform 900ms ease-out;
-}
-
-.crash-burst-star {
-  fill: var(--sun);
-  stroke: var(--ink);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: crash-burst-pop 420ms var(--ease-spring) both;
-}
-
-.crash-burst-core {
-  fill: var(--tomato);
-}
-
-@keyframes crash-burst-pop {
-  from {
-    transform: scale(0) rotate(-60deg);
-  }
-  to {
-    transform: none;
-  }
-}
-
-.crash-whoosh {
-  fill: none;
-  stroke: var(--chalk);
-  animation: crash-whoosh 1.2s ease-out forwards;
-}
-
-@keyframes crash-whoosh {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-}
-
-/* Cap: a cloud swells at the tip with a sun glow, and the plane climbs into it. */
-.crash-cloud-glow {
-  fill: color-mix(in srgb, var(--sun) 35%, transparent);
-}
-
-.crash-cloud {
-  fill: var(--chalk);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: crash-cloud-in 520ms var(--ease-spring) both;
-}
-
-@keyframes crash-cloud-in {
-  from {
-    transform: scale(0.3);
-  }
-  to {
-    transform: none;
-  }
-}
-
-.crash-scene-plane[data-phase="cap"] .crash-plane-bob {
-  animation: crash-into-cloud 700ms ease-in 200ms forwards;
-}
-
-@keyframes crash-into-cloud {
-  to {
-    opacity: 0;
-    transform: translateX(12px) scale(0.5);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .crash-live-dot,
   .crash-sticker,
-  .crash-stage[data-phase="impact"],
   .crash-stage[data-phase="flying"] .crash-phase::before,
-  .crash-outcome,
-  .crash-multiplier[data-tone="impact"],
-  .crash-multiplier[data-tone="cap"],
   .crash .crash-cashout::after,
-  .crash-result {
+  .crash-result,
+  .crash-scene[data-phase="flying"] .cloudline,
+  .crash-cap-burst {
     animation: none;
   }
-
   .crash-window {
     display: none;
   }
-
-  .crash-fairness summary::after {
+  .crash-fairness summary::after,
+  .crash-actor {
     transition: none;
   }
-
-  .crash-hills,
-  .crash-cacti,
-  .crash-ground-dashes,
-  .crash-scene-dino[data-phase="flying"] .guacha-run,
-  .crash-scene-dino[data-phase="flying"] .guacha-leg.is-back,
-  .crash-scene-dino[data-phase="flying"] .guacha-leg.is-front,
-  .crash-scene-dino[data-phase="flying"] .guacha-tail,
-  .crash-scene-dino[data-phase] .guacha,
-  .crash-scene-dino[data-phase="flying"]:not([data-pace="1"]) .crash-speed,
-  .crash-scene-dino[data-phase="flying"] .crash-dust-puff,
-  .crash-meteor,
-  .crash-blast,
-  .crash-blast-ring,
-  .crash-finish,
-  .crash-confetti-piece {
-    animation: none;
-  }
-
-  .crash-dino-runner {
-    transition: none;
-  }
-  .crash-star,
-  .crash-sky-clouds,
-  .crash-light,
-  .crash-scene-plane[data-phase] .crash-plane-bob,
-  .crash-whoosh,
-  .crash-cloud,
-  .crash-burst-star {
-    animation: none;
-  }
-
-  .crash-curve,
-  .crash-plane-pos,
-  .crash-scene-plane[data-phase="impact"] .crash-plane-pos {
-    transition: none;
+  .crash-scene[data-phase="flying"] .crash-actor {
+    transform: translateX(-6%);
   }
 }
