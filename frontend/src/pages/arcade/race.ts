@@ -236,7 +236,7 @@ export function race(
   }
   if (!order) {
     const i = Math.floor(t / 0.6);
-    group(width * 0.5, 87, 1, -0.035, () => {
+    group(v === 1 ? 236 : width * 0.5, 87, 1, -0.035, () => {
       box(-205, -69, 410, 138, K, 13);
       portrait(i, t, -201, -65, 179, 130);
       type(`0${i + 1} / 05`, 0, -31, 22, teams[i], null, 0, "left", true);

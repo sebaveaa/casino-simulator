@@ -1,14 +1,12 @@
 import type { GameId } from "@casino/shared";
 import type { ReactNode } from "react";
+import { Portrait } from "./arcade/Portrait";
 
 /**
  * What the lobby draws: the top-level games, replacing the individual mini games with the
  * `"mini-games"` hub card (a menu, not a game that records bets).
  */
 export type GameArtId = Exclude<GameId, "chicken-road" | "dino-crash" | "aviator"> | "mini-games";
-
-/** Wind around the races flag: above its top edge, beside its flying edge, and a curl below. */
-const windStreaks = ["M22 4.5h18", "M50.5 21h8", "M24 38h16a4 4 0 1 1 -4 4"];
 
 /**
  * Artwork of each game for the lobby; decorative, hidden from assistive tech.
@@ -36,35 +34,9 @@ const art: Record<GameArtId, ReactNode> = {
     </svg>
   ),
   races: (
-    <svg
-      width="96"
-      height="96"
-      viewBox="0 0 64 64"
-      fill="none"
-      stroke="#141414"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <g className="art-flag">
-        <rect x="14" y="10" width="34" height="22" fill="#fff" />
-        <rect x="14" y="10" width="8.5" height="11" fill="#141414" stroke="none" />
-        <rect x="31" y="10" width="8.5" height="11" fill="#141414" stroke="none" />
-        <rect x="22.5" y="21" width="8.5" height="11" fill="#141414" stroke="none" />
-        <rect x="39.5" y="21" width="8.5" height="11" fill="#141414" stroke="none" />
-        <rect x="14" y="10" width="34" height="22" />
-      </g>
-      <path d="M14 58V8" />
-      <g className="art-wind">
-        {windStreaks.map((d) => (
-          <g key={d} className="art-wind-streak">
-            <path d={d} strokeWidth="4.5" />
-            <path className="art-wind-core" d={d} strokeWidth="2" />
-          </g>
-        ))}
-      </g>
-    </svg>
+    <span aria-hidden="true">
+      <Portrait subject="sprint" className="race-ticket" />
+    </span>
   ),
   "mini-games": (
     <svg

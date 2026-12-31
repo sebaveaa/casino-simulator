@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { Portrait } from "./arcade/Portrait";
 import { Road } from "./arcade/Road";
-import { ChickenArt } from "./chicken-road/art";
 import { BetPanel } from "./chicken-road/BetPanel";
 import { FairnessBlock } from "./chicken-road/FairnessBlock";
 import { GameHistory } from "./chicken-road/GameHistory";
@@ -63,7 +63,7 @@ export function ChickenRoadPage() {
 
       <header className="cr-title-row">
         <span className="cr-title-badge" aria-hidden="true">
-          <ChickenArt className="cr-title-badge-art" />
+          <Portrait subject="hen" className="cr-title-badge-art" />
         </span>
         <h1>Cruza la Calle</h1>
         <span className="cr-pill">Por pasos</span>

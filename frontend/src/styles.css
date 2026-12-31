@@ -378,30 +378,28 @@ main {
   animation: spin 1s linear infinite paused;
 }
 
-.game-art .art-flag {
-  transform-box: fill-box;
-  transform-origin: left center;
-  animation: flag-wave 2.6s ease-in-out infinite;
+.game-circle:has(.race-ticket) {
+  background:
+    repeating-conic-gradient(from -20deg, transparent 0 9deg, #ffffff65 9deg 13deg), #85caff;
 }
-
-/* Chalk wind streaks, outlined in ink, drift past the flag on its beat, one after another. */
-.art-wind-core {
-  stroke: var(--chalk);
+.game-art:has(.race-ticket) {
+  width: 100%;
 }
-
-.game-art .art-wind-streak {
-  transform-box: fill-box;
-  animation: wind-drift 2.6s ease-in-out infinite;
+.race-ticket,
+.races-outcome-emoji canvas,
+.races-animal-emoji canvas {
+  width: 100%;
+  height: auto;
 }
-
-.game-art .art-wind-streak:nth-child(2) {
-  animation-delay: -0.9s;
+.ticket-hen {
+  position: absolute;
+  height: 92%;
+  width: auto;
+  filter: drop-shadow(-3px 4px 0 #19152c);
 }
-
-.game-art .art-wind-streak:nth-child(3) {
-  animation-delay: -1.7s;
+.ticket-art[data-game="chicken-road"] {
+  --paper: #ff918e;
 }
-
 .game-art .art-bolt {
   animation: bolt-blink 2.4s linear infinite;
 }
@@ -418,10 +416,6 @@ main {
   animation-play-state: running;
 }
 
-:is(.game-item:hover, .game-link:focus-visible) :is(.art-flag, .art-wind-streak) {
-  animation-duration: 0.7s;
-}
-
 :is(.game-item:hover, .game-link:focus-visible) .art-bolt {
   animation: bolt-shake 0.5s ease-in-out infinite;
 }
@@ -432,34 +426,6 @@ main {
 
 :is(.game-item:hover, .game-link:focus-visible) .art-card-back {
   animation: card-back-once 0.8s linear;
-}
-
-@keyframes flag-wave {
-  0%,
-  100% {
-    transform: none;
-  }
-  25% {
-    transform: skewY(-6deg) scaleX(0.95);
-  }
-  75% {
-    transform: skewY(4deg) scaleX(0.98);
-  }
-}
-
-@keyframes wind-drift {
-  0% {
-    opacity: 0;
-    transform: translateX(-5px);
-  }
-  30%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(6px);
-  }
 }
 
 /* The bolt flickers once near the end of each beat. */
@@ -1072,308 +1038,6 @@ main {
   font-weight: 700;
 }
 
-/*
- * Cruza la Calle panel: sidewalk, three lanes with their multipliers, the crosswalk and the goal.
- * The chicken crosses on a 7.2 s loop and each car drives on a 3.6 s one; the delays send every car
- * past the crosswalk while the chicken is out of its lane. Lane n is centered at
- * 78px + (n - 0.5) × --lanes / 3, and percentages inside --lanes are of the road's width.
- */
-.mini-road {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 78px repeat(3, 1fr) 54px;
-  --lanes: calc(100% - 132px);
-}
-
-.mini-road-curb {
-  position: relative;
-  background:
-    repeating-linear-gradient(
-      180deg,
-      transparent 0 30px,
-      color-mix(in srgb, var(--ink) 14%, transparent) 30px 32px
-    ),
-    var(--lilac);
-}
-
-/* The curb's edge, painted in chalk and tomato stripes. */
-.mini-road-curb::after {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 10px;
-  border-left: 3px solid var(--ink);
-  background: repeating-linear-gradient(180deg, var(--chalk) 0 12px, var(--tomato) 12px 24px);
-  content: "";
-}
-
-.mini-road-lane {
-  display: flex;
-  justify-content: center;
-  padding-top: 10px;
-  background: #3a3a3a;
-}
-
-.mini-road-lane + .mini-road-lane {
-  border-left: 3px dashed var(--sun);
-}
-
-/* Each lane's pill lights up in sun when the chicken lands in it, until the loop starts over. */
-.mini-road-mult {
-  align-self: flex-start;
-  padding: 0 5px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-pill);
-  background: var(--chalk);
-  font-family: var(--font-amount);
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
-.mini-road-lane:nth-child(2) .mini-road-mult {
-  animation: mini-lit-1 7.2s linear infinite;
-}
-
-.mini-road-lane:nth-child(3) .mini-road-mult {
-  animation: mini-lit-2 7.2s linear infinite;
-}
-
-.mini-road-lane:nth-child(4) .mini-road-mult {
-  animation: mini-lit-3 7.2s linear infinite;
-}
-
-@keyframes mini-lit-1 {
-  0%,
-  21.5%,
-  91.7%,
-  100% {
-    background: var(--chalk);
-  }
-  21.6%,
-  91.6% {
-    background: var(--sun);
-  }
-}
-
-@keyframes mini-lit-2 {
-  0%,
-  38.1%,
-  91.7%,
-  100% {
-    background: var(--chalk);
-  }
-  38.2%,
-  91.6% {
-    background: var(--sun);
-  }
-}
-
-@keyframes mini-lit-3 {
-  0%,
-  54.8%,
-  91.7%,
-  100% {
-    background: var(--chalk);
-  }
-  54.9%,
-  91.6% {
-    background: var(--sun);
-  }
-}
-
-.mini-road-goal {
-  position: relative;
-  border-left: 3px solid var(--ink);
-  background: repeating-conic-gradient(var(--ink) 0 25%, var(--chalk) 0 50%) 0 0 / 18px 18px;
-}
-
-/* The flag sits on a chalk badge, so it reads over the checkers. */
-.mini-road-flag {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  width: 40px;
-  height: 40px;
-  margin-left: -20px;
-  padding: 5px;
-  overflow: visible;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--chalk);
-}
-
-.mini-road-flag-cloth {
-  transform-box: fill-box;
-  transform-origin: left center;
-  animation: mini-flag-wave 2.6s ease-in-out infinite;
-}
-
-@keyframes mini-flag-wave {
-  0%,
-  100% {
-    transform: none;
-  }
-  25% {
-    transform: skewY(-8deg) scaleX(0.92);
-  }
-  75% {
-    transform: skewY(5deg) scaleX(0.97);
-  }
-}
-
-.mini-road-zebra {
-  position: absolute;
-  top: 82px;
-  right: 54px;
-  left: 78px;
-  height: 52px;
-  background: repeating-linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--chalk) 45%, transparent) 0 8px,
-    transparent 8px 16px
-  );
-}
-
-/* Without motion the cars stay parked below the crosswalk (their base transform). */
-.mini-road-car {
-  position: absolute;
-  top: 0;
-  width: 28px;
-  height: 46px;
-  animation: mini-car-drive 3.6s linear infinite;
-}
-
-.mini-road-art {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.mini-road-car.is-lane-1 {
-  left: calc(78px + var(--lanes) / 6 - 14px);
-  transform: translateY(146px);
-  animation-delay: -1.579s;
-}
-
-.mini-road-car.is-lane-2 {
-  left: calc(78px + var(--lanes) / 2 - 14px);
-  transform: translateY(140px);
-  animation-delay: -0.379s;
-}
-
-.mini-road-car.is-lane-3 {
-  left: calc(78px + var(--lanes) * 5 / 6 - 14px);
-  transform: translateY(152px);
-  animation-delay: -3.538s;
-  animation-direction: reverse;
-}
-
-.mini-road-car.is-up .mini-road-art {
-  transform: rotate(180deg);
-}
-
-@keyframes mini-car-drive {
-  from {
-    transform: translateY(-60px);
-  }
-  to {
-    transform: translateY(300px);
-  }
-}
-
-/* The chicken rides a full-width mover (so translateX percentages are of the road), hops into
-   each lane, does two happy hops on the goal, fades out and starts over at the curb. */
-.mini-road-chicken {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  transform: translateX(39px);
-  animation: mini-chicken-cross 7.2s linear infinite;
-}
-
-.mini-road-hop {
-  position: absolute;
-  top: 79px;
-  left: 0;
-  width: 52px;
-  height: 52px;
-  margin-left: -26px;
-  animation:
-    mini-chicken-hop 7.2s linear infinite,
-    mini-chicken-fade 7.2s linear infinite;
-}
-
-@keyframes mini-chicken-cross {
-  0%,
-  16.67% {
-    transform: translateX(39px);
-  }
-  21.53%,
-  33.33% {
-    transform: translateX(calc(78px + var(--lanes) / 6));
-  }
-  38.19%,
-  50% {
-    transform: translateX(calc(78px + var(--lanes) / 2));
-  }
-  54.86%,
-  66.67% {
-    transform: translateX(calc(78px + var(--lanes) * 5 / 6));
-  }
-  71.53%,
-  100% {
-    transform: translateX(calc(100% - 27px));
-  }
-}
-
-@keyframes mini-chicken-hop {
-  0%,
-  16.67%,
-  33.33%,
-  50%,
-  66.67% {
-    transform: translateY(0);
-    animation-timing-function: ease-out;
-  }
-  19.1%,
-  35.76%,
-  52.43%,
-  69.1% {
-    transform: translateY(-16px);
-    animation-timing-function: ease-in;
-  }
-  21.53%,
-  38.19%,
-  54.86%,
-  71.53%,
-  76%,
-  81%,
-  86%,
-  100% {
-    transform: translateY(0);
-  }
-  78.5%,
-  83.5% {
-    transform: translateY(-10px);
-  }
-}
-
-@keyframes mini-chicken-fade {
-  0%,
-  97%,
-  100% {
-    opacity: 0;
-  }
-  3%,
-  91.67% {
-    opacity: 1;
-  }
-}
-
 /* Ticket perforations follow the seam, including the wide tablet card. */
 .ticket-art {
   --paper: var(--sun);
@@ -1447,12 +1111,7 @@ main {
 }
 @media (prefers-reduced-motion: reduce) {
   .mini-list > li,
-  .mini-kind-dot,
-  .mini-road-mult,
-  .mini-road-flag-cloth,
-  .mini-road-car,
-  .mini-road-chicken,
-  .mini-road-hop {
+  .mini-kind-dot {
     animation: none;
   }
 
@@ -1536,11 +1195,6 @@ main {
     transition: none;
   }
 
-  .mini-road-chicken,
-  .mini-road-car {
-    animation: none;
-  }
-
   .mini-card.is-playable:is(:hover, :focus-within) {
     transform: none;
   }
@@ -1555,7 +1209,7 @@ main {
     animation: none;
   }
 
-  .game-item .game-art :is(.art-wheel, .art-wheel-boost, .art-flag, .art-wind-streak),
+  .game-item .game-art :is(.art-wheel, .art-wheel-boost),
   .game-item .game-art :is(.art-bolt, .art-card, .art-card-back) {
     animation: none;
   }

@@ -12,12 +12,11 @@ describe("GameArt", () => {
     expect(svg?.querySelector(".art-bolt")).not.toBeNull();
   });
 
-  it("draws the races flag with three wind streaks, visible at rest", () => {
+  it("uses the racing fox as the decorative lobby medallion", () => {
     const { container } = render(<GameArt id="races" />);
-    expect(container.querySelector(".art-flag")).not.toBeNull();
-    const streaks = [...container.querySelectorAll(".art-wind-streak")];
-    expect(streaks).toHaveLength(3);
-    for (const streak of streaks) expect(streak.hasAttribute("opacity")).toBe(false);
+    expect(
+      container.querySelector("canvas.race-ticket")?.closest('[aria-hidden="true"]'),
+    ).toBeTruthy();
   });
 
   it("shows the ace with the card back hidden at rest", () => {

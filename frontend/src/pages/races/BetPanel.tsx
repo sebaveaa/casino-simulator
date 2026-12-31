@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import { Portrait } from "../arcade/Portrait";
 import { animals } from "./animals";
 import { limitsInCredits, type StakeLimits } from "./stake";
 
@@ -50,7 +51,7 @@ export function BetPanel({
               onChange={() => onSelect(animal.id)}
             />
             <span className="races-animal-emoji" aria-hidden="true">
-              {animal.emoji}
+              <Portrait subject={animal.id} />
             </span>
             <span className="races-animal-name">{animal.name}</span>
             <span className="races-animal-lane">Carril {animal.id + 1}</span>
