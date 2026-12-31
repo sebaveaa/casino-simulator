@@ -321,6 +321,9 @@ export function RacesPage() {
             />
           )}
           <RaceTrack
+            roundId={roundId}
+            settlesAt={round?.settlesAt}
+            settled={status === "settled"}
             order={round?.result?.order ?? null}
             startedAtMs={race.startedAtMs}
             durationMs={race.raceDurationMs ?? 0}

@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { prefersReducedMotion } from "../roulette/motion";
+import { sceneIndex } from "../arcade/pace";
+import { Scenery, useReducedMotion } from "../arcade/Scenery";
 import { animalName } from "./animals";
-import { positionsAt, trackProgress } from "./trackMotion";
+import { trackProgress } from "./trackMotion";
 import { createTrackScene, type TrackScene } from "./trackScene";
 
 export interface RaceTrackProps {
   /** Arrival order the server already decided (animal ids, `order[0]` wins); null before it is known. */
   order: number[] | null;
+  roundId?: string | null;
+  settlesAt?: string | undefined;
+  settled?: boolean;
   /** Server clock time at which the race started; null while there is no race. */
   startedAtMs: number | null;
   durationMs: number;
@@ -16,16 +20,18 @@ export interface RaceTrackProps {
   onFinish?: () => void;
 }
 
-const IDLE = positionsAt([0, 1, 2, 3, 4], 0);
-
-/** Five-lane race track drawn with PixiJS. It only animates `order`; it never decides a result. */
 export function RaceTrack({
   order,
+  roundId,
+  settlesAt,
+  settled,
   startedAtMs,
   durationMs,
   now = Date.now,
   onFinish,
 }: RaceTrackProps) {
+  const [variant, change] = useState(0);
+  const reduced = useReducedMotion();
   const host = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<TrackScene | null>(null);
   const [failed, setFailed] = useState(false);
@@ -51,7 +57,7 @@ export function RaceTrack({
         setScene(s);
       },
       () => {
-        // No WebGL: the arrival order still shows as a list.
+        // No Canvas: the arrival order still shows as a list.
         if (!cancelled) setFailed(true);
       },
     );
@@ -62,17 +68,22 @@ export function RaceTrack({
     };
   }, []);
 
-  const key = order ? `${order.join(",")}|${startedAtMs}` : null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for order and startedAtMs.
+  const key = order ? (roundId ?? `${order.join(",")}|${startedAtMs}`) : null;
+  const [photo, setPhoto] = useState<string | null>(null);
+  const start = settlesAt ? Date.parse(settlesAt) - durationMs : startedAtMs;
+  const round = sceneIndex(roundId ?? "");
   useEffect(() => {
+    const paint = (progress: number) => scene?.render({ order, progress, round, variant, reduced });
     if (key === null || !order) {
       finishedFor.current = null;
-      scene?.setPositions(IDLE);
+      setPhoto(null);
+      paint(0);
       return;
     }
     const finish = () => {
       if (finishedFor.current === key) return;
       finishedFor.current = key;
+      setPhoto(key);
       finishRef.current?.();
     };
     if (failed) {
@@ -81,31 +92,38 @@ export function RaceTrack({
     }
     if (!scene) return;
     const progressNow = () =>
-      startedAtMs === null ? 1 : trackProgress(nowRef.current(), startedAtMs, durationMs);
-    if (prefersReducedMotion() || progressNow() >= 1) {
-      scene.setPositions(positionsAt(order, 1));
+      settled || reduced || start === null || finishedFor.current === key
+        ? 1
+        : trackProgress(nowRef.current(), start, durationMs);
+    const initial = progressNow();
+    paint(initial);
+    if (initial >= 1) {
       finish();
       return;
     }
     const stop = scene.onFrame(() => {
       const progress = progressNow();
-      scene.setPositions(positionsAt(order, progress));
+      paint(progress);
       if (progress >= 1) {
         stop();
         finish();
       }
     });
     return stop;
-  }, [key, scene, failed, durationMs]);
+  }, [key, order, round, variant, start, settled, reduced, scene, failed, durationMs]);
 
   return (
-    <section
-      ref={host}
-      className="race-track"
-      aria-label="Pista de carreras de animales con cinco carriles, del 1 al 5"
-    >
-      {failed && order ? (
-        <ol className="race-track-fallback" aria-label="Orden de llegada">
+    <section aria-label="Pista de carreras de animales con cinco carriles, del 1 al 5">
+      {!failed && (
+        <Scenery
+          names={["Gran Premio Salvaje", "Salto Ángel"]}
+          selected={variant}
+          onChange={change}
+        />
+      )}
+      <div ref={host} className="race-track arcade-film" hidden={failed} />
+      {(failed || photo === key) && order ? (
+        <ol className={failed ? "race-track-fallback" : "arcade-sr"} aria-label="Orden de llegada">
           {order.map((animal) => (
             <li key={animal}>{animalName(animal)}</li>
           ))}

@@ -1,0 +1,107 @@
+.arcade-scenes {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: var(--outline);
+  border-radius: 16px;
+  background: var(--chalk);
+  box-shadow: 3px 3px 0 var(--ink);
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 12px;
+}
+.arcade-scenes button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 4px clamp(8px, 1.5vw, 20px);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 900;
+  font-size: clamp(13px, 1.4vw, 16px);
+  line-height: 1.1;
+  border: 2px solid transparent;
+  border-radius: 11px;
+  cursor: pointer;
+}
+.arcade-scenes button:hover {
+  background: #ffeaa6;
+}
+.arcade-scenes button[aria-pressed="true"] {
+  background: #ffcc32;
+  border-color: var(--ink);
+}
+.arcade-film,
+.race-track.arcade-film {
+  position: relative;
+  width: 100%;
+  aspect-ratio: auto;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  background: var(--chalk);
+}
+.arcade-film canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.arcade-lane {
+  position: absolute;
+  top: 33%;
+  bottom: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.arcade-lane:enabled:is(:focus-visible, :hover) {
+  background: #ffcc3222;
+  outline: 4px dashed #ffcc32;
+  outline-offset: -5px;
+}
+.arcade-lane:disabled {
+  cursor: wait;
+}
+.arcade-note {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.86rem;
+  margin: 14px 0 0;
+}
+.arcade-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .chicken-road .cr-content:has(.arcade-film) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .cr-road-area:has(.arcade-film) {
+    display: contents;
+  }
+  .cr-road-area .arcade-scenes {
+    margin-bottom: 0;
+  }
+  .cr-road-area .arcade-note {
+    margin-top: 2px;
+  }
+  .cr-road-area:has(.arcade-film) .cr-history {
+    order: 2;
+    margin-top: 4px;
+  }
+  .cr-content:has(.arcade-film) .cr-panel {
+    padding: 16px;
+    gap: 10px;
+  }
+  .cr-content:has(.arcade-film) .cr-panel-body {
+    gap: 10px;
+  }
+}

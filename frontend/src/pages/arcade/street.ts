@@ -197,7 +197,8 @@ export function street(
   const pos = Math.max(0, step - 1 + smooth(jump)) + finish;
   const [x, y] = [laneX(pos), 385];
   c.save();
-  if (mobile) c.translate(-clamp((x - 304) / 592) * 592, 0);
+  const offset = mobile ? clamp((x - 304) / 592) * 592 : 0;
+  c.translate(-offset, 0);
   if (age > 0 && age < 0.28) c.translate(sin(age * 71) * 6 * (1 - age / 0.28), 0);
   field(v, world);
   c.save();
@@ -209,7 +210,9 @@ export function street(
   const impact = impactVehicle(v, take);
   const speedAtImpact = v === 2 ? 375 : at([341, 410, 360, 455, 349, 435, 355], impact.id);
   const drawImpact = () =>
-    group(x, 378 + age * speedAtImpact, 1.05, 0, () => vehicle(impact.id, v, world, impact.color));
+    group(laneX(hit), 378 + age * speedAtImpact, 1.05, 0, () =>
+      vehicle(impact.id, v, world, impact.color),
+    );
   for (let i = 1; i <= 6; i++) {
     const speed = at([0, 212, 264, 193, 309, 205, 301], i);
     // A decision reserves one lane. Other traffic keeps its own clock, including
@@ -227,7 +230,7 @@ export function street(
     for (let j = -1; j <= 1; j++) {
       const base = 174 + phase + spacing * j;
       if (active && (base < 188 || (i === hit && base < 294))) continue;
-      const exit = active ? Math.max(speed, (565 - base) / 0.56) : 0;
+      const exit = active ? Math.max(speed, (565 - base) / 0.36) : 0;
       const yy = base + exit * (active ? world - entered : 0);
       if (cleared && j > cycle) continue;
       if (yy < 186 || yy > 842) continue;
@@ -275,6 +278,7 @@ export function street(
   if (age >= 0 && age < 1.3) drawImpact();
   if (win) confetti(f, 1200, 580);
   c.restore();
+  return offset;
 }
 function nightColor(v: number) {
   return v === 2 ? P : W;

@@ -13,7 +13,7 @@ const ORDER = [2, 0, 4, 1, 3];
 function fakeScene() {
   const frames = new Set<() => void>();
   const scene = {
-    setPositions: vi.fn(),
+    render: vi.fn(),
     onFrame: vi.fn((frame: () => void) => {
       frames.add(frame);
       return () => frames.delete(frame);
@@ -47,7 +47,7 @@ describe("RaceTrack with a working scene", () => {
     const onFinish = vi.fn();
     render(<RaceTrack order={null} startedAtMs={null} durationMs={8000} onFinish={onFinish} />);
     await flush();
-    expect(fake.scene.setPositions).toHaveBeenLastCalledWith([0, 0, 0, 0, 0]);
+    expect(fake.scene.render).toHaveBeenLastCalledWith(expect.objectContaining({ progress: 0 }));
     expect(fake.frames.size).toBe(0);
     expect(onFinish).not.toHaveBeenCalled();
     expect(screen.getByRole("region").getAttribute("aria-label")).toMatch(/carreras/i);
@@ -71,12 +71,13 @@ describe("RaceTrack with a working scene", () => {
     expect(fake.frames.size).toBe(1);
     t = 5000;
     act(() => fake.tick());
-    const mid = fake.scene.setPositions.mock.calls.at(-1)?.[0] as number[];
-    expect(mid.every((p) => p > 0 && p < 1)).toBe(true);
+    expect(fake.scene.render).toHaveBeenLastCalledWith(
+      expect.objectContaining({ order: ORDER, progress: 0.5 }),
+    );
     expect(onFinish).not.toHaveBeenCalled();
     t = 20_000;
     act(() => fake.tick());
-    expect(fake.scene.setPositions).toHaveBeenLastCalledWith([1, 1, 1, 1, 1]);
+    expect(fake.scene.render).toHaveBeenLastCalledWith(expect.objectContaining({ progress: 1 }));
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(fake.frames.size).toBe(0);
   });
@@ -94,18 +95,18 @@ describe("RaceTrack with a working scene", () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(fake.frames.size).toBe(0);
 
-    // The next round: a new order and start time. The cars go back to the line and run again.
+    // The next round: a new order and start time. The runners go back to the line and run again.
     const nextOrder = [0, 1, 2, 3, 4];
     t = 30_000;
     rerender(<RaceTrack order={nextOrder} startedAtMs={30_000} {...props} />);
     expect(fake.frames.size).toBe(1);
     act(() => fake.tick());
-    expect(fake.scene.setPositions).toHaveBeenLastCalledWith([0, 0, 0, 0, 0]);
+    expect(fake.scene.render).toHaveBeenLastCalledWith(expect.objectContaining({ progress: 0 }));
     expect(onFinish).toHaveBeenCalledTimes(1);
 
     t = 50_000;
     act(() => fake.tick());
-    expect(fake.scene.setPositions).toHaveBeenLastCalledWith([1, 1, 1, 1, 1]);
+    expect(fake.scene.render).toHaveBeenLastCalledWith(expect.objectContaining({ progress: 1 }));
     expect(onFinish).toHaveBeenCalledTimes(2);
     expect(fake.frames.size).toBe(0);
   });
@@ -130,6 +131,26 @@ describe("RaceTrack with a working scene", () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
+  it("seeks to the server clock and keeps the same race when switching scenery", async () => {
+    const fake = fakeScene();
+    mocks.create.mockResolvedValue(fake.scene);
+    const props = {
+      roundId: "round-a",
+      order: ORDER,
+      startedAtMs: 3800,
+      durationMs: 10000,
+      settlesAt: new Date(12000).toISOString(),
+      now: () => 8500,
+    };
+    render(<RaceTrack {...props} />);
+    await flush();
+    const first = fake.scene.render.mock.calls.at(-1)?.[0];
+    expect(first).toMatchObject({ progress: 0.65, variant: 0, order: ORDER });
+    act(() => screen.getByRole("button", { name: "Salto Ángel" }).click());
+    expect(fake.scene.render).toHaveBeenLastCalledWith({ ...first, variant: 1 });
+    expect(fake.frames.size).toBe(1);
+  });
+
   it("shows the final positions at once for a late joiner", async () => {
     const fake = fakeScene();
     mocks.create.mockResolvedValue(fake.scene);
@@ -144,7 +165,7 @@ describe("RaceTrack with a working scene", () => {
       />,
     );
     await flush();
-    expect(fake.scene.setPositions).toHaveBeenLastCalledWith([1, 1, 1, 1, 1]);
+    expect(fake.scene.render).toHaveBeenLastCalledWith(expect.objectContaining({ progress: 1 }));
     expect(fake.frames.size).toBe(0);
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
@@ -165,7 +186,7 @@ describe("RaceTrack with a working scene", () => {
     );
     await flush();
     expect(fake.scene.onFrame).not.toHaveBeenCalled();
-    expect(fake.scene.setPositions).toHaveBeenLastCalledWith([1, 1, 1, 1, 1]);
+    expect(fake.scene.render).toHaveBeenLastCalledWith(expect.objectContaining({ progress: 1 }));
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
@@ -188,9 +209,9 @@ describe("RaceTrack with a working scene", () => {
   });
 });
 
-describe("RaceTrack without WebGL", () => {
+describe("RaceTrack without Canvas", () => {
   beforeEach(() => {
-    mocks.create.mockRejectedValue(new Error("no webgl"));
+    mocks.create.mockRejectedValue(new Error("no canvas"));
   });
 
   it("lists the arrival order in Spanish and calls onFinish once", async () => {
