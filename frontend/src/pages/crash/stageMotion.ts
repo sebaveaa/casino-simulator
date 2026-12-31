@@ -32,8 +32,8 @@ export function landingFor(roundId: string | null): Landing {
   return roundId && /[13579bdf]$/i.test(roundId) ? "parachute" : "water";
 }
 
-export const groundContact = 1.14;
-export const headContact = groundContact - 0.23;
+// Impact starts at head contact. The meteor still has to travel down to the road.
+export const groundContact = 0.23;
 
 export function clamp(value: number) {
   return Math.max(0, Math.min(1, value));

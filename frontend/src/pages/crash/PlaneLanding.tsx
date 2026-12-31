@@ -235,6 +235,27 @@ export function PlaneLanding({
           transform={`translate(${pose.x} ${pose.y + Math.sin(time * 3) * 3 * (1 - drift)}) rotate(${pose.tilt + Math.sin(time * 2) * 1.5 * (1 - drift)}) scale(${pose.size}) translate(-166 -111)`}
         >
           <PlaneFigure angle={angle} fast={elapsed < 0.25} blur={1 - smooth(elapsed / 0.7)} />
+          {elapsed < 0.24 && (
+            <g
+              className="crash-engine-flash"
+              transform={`translate(279 89) scale(${0.8 + 0.45 * out(elapsed / 0.12)})`}
+              opacity={1 - smooth((elapsed - 0.08) / 0.16)}
+              strokeLinejoin="round"
+            >
+              <path
+                d="M-64-13L-23-20L-32-69L4-34L39-66L32-19L72-5L36 11L48 53L9 30L-25 68L-22 21L-71 34L-39 3Z"
+                fill="#ff652b"
+                stroke="#311935"
+                strokeWidth="5"
+              />
+              <path
+                d="M-38-6L-11-10L-21-42L6-19L24-40L19-10L51-3L18 6L31 33L2 16L-13 43L-12 8L-40 20L-24 0Z"
+                fill="#fff8c0"
+                stroke="#ffcf28"
+                strokeWidth="7"
+              />
+            </g>
+          )}
         </g>
       </g>
       {ending === "water" && (

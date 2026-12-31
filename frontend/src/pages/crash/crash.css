@@ -117,17 +117,17 @@
 .crash-screen {
   position: relative;
   isolation: isolate;
-  aspect-ratio: 3.15;
+  aspect-ratio: 2.8;
   container-type: inline-size;
 }
 .crash-score {
   position: absolute;
-  inset: 0 54% 10% 0;
+  inset: 1% 61% 55% 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 2px;
   transform: rotate(-4deg);
 }
 .crash-status {
@@ -162,7 +162,7 @@
 }
 .crash-multiplier {
   margin: 0;
-  font-size: 12cqw;
+  font-size: 8.6cqw;
   line-height: 1.08;
   font-weight: 850;
   font-variant-numeric: tabular-nums;
@@ -623,8 +623,18 @@
   width: 100%;
   height: 100%;
 }
+/* Interpolate the same course for the actor and the ground between multiplier ticks. */
+@property --crash-travel {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 .crash-scene {
+  --run: 68;
   overflow: hidden;
+}
+.crash-scene[data-phase="flying"] {
+  transition: --crash-travel 95ms linear;
 }
 .crash-sun {
   position: absolute;
@@ -641,14 +651,12 @@
 }
 .crash-actor {
   --lift: 0%;
-  --run: 23%;
-  transform: translate(calc(var(--run) * var(--travel) - 12%), var(--lift));
+  transform: translate(calc(1cqw * var(--run) * var(--crash-travel)), var(--lift));
   position: absolute;
-  right: 12%;
-  bottom: 10%;
-  width: 38%;
-  height: 75%;
-  transition: transform 0.3s linear;
+  left: 3%;
+  bottom: 6%;
+  width: 26%;
+  height: 48%;
 }
 .crash-actor > svg {
   position: absolute;
@@ -661,11 +669,15 @@
   filter: drop-shadow(1px 4px 0 #35142a22);
 }
 .crash-scene-plane .crash-actor {
-  --lift: calc(19% - 26% * var(--travel));
-  bottom: 22%;
+  /* Clear the score before climbing over the islands. */
+  --lift: calc(-100% * var(--crash-travel) * var(--crash-travel));
+  bottom: 4%;
+  height: 45%;
 }
 .crash-scene .gravel {
-  transform: translateX(calc(-1px * mod(var(--distance, 0) * var(--road-scale, 1), 92)));
+  /* Only the part of each stride that the camera follows scrolls under the feet. */
+  --camera: calc(var(--distance, 0) * var(--road-scale, 1) - 10 * var(--run) * var(--crash-travel));
+  transform: translateX(calc(-1px * mod(var(--camera), 92)));
 }
 .crash-scene[data-phase="flying"] .cloudline {
   animation: crash-drift var(--drift, 5s) linear infinite alternate;
@@ -699,9 +711,6 @@
   .crash-screen {
     aspect-ratio: 2.6;
   }
-  .crash-actor {
-    height: 65%;
-  }
   .crash .crash-bet-submit {
     font-size: 1rem;
     padding: 0 8px;
@@ -709,10 +718,10 @@
 }
 @media (max-width: 730px) {
   .crash-screen {
-    aspect-ratio: 1.65;
+    aspect-ratio: 1.55;
   }
   .crash-score {
-    inset: 0 48% 32% 0;
+    inset: 2% 50% 54% 0;
   }
   .crash-phase,
   .crash-outcome {
@@ -721,21 +730,19 @@
     gap: 4px;
   }
   .crash-multiplier {
-    font-size: 14cqw;
+    font-size: 12cqw;
     -webkit-text-stroke: 1.15cqw var(--ink);
   }
+  .crash-scene {
+    --run: 54;
+  }
   .crash-actor {
-    --run: 12%;
-    --pan: -24%;
-    --sea-pan: -30%;
-    --sea-lift: 8%;
-    --air-end: -6%;
-    width: 51%;
-    right: 1%;
-    height: 59%;
+    width: 40%;
+    height: 42%;
   }
   .crash-scene-plane .crash-actor {
-    bottom: 17%;
+    height: 42%;
+    --lift: calc(-112% * var(--crash-travel) * var(--crash-travel) * var(--crash-travel));
   }
   .crash .crash-side {
     padding: 14px;
@@ -758,10 +765,13 @@
     display: none;
   }
   .crash-fairness summary::after,
-  .crash-actor {
+  .crash-scene[data-phase="flying"] {
     transition: none;
   }
-  .crash-scene[data-phase="flying"] .crash-actor {
-    transform: translateX(-6%);
+  .crash-actor {
+    --crash-travel: 0.66;
+  }
+  .crash-scene .gravel {
+    --camera: 0;
   }
 }

@@ -144,15 +144,12 @@ function Burst({ x, y, age, size = 1 }: { x: number; y: number; age: number; siz
   );
 }
 const shower = [
-  [-147, 0.46, 0.36],
-  [246, 0.58, 0.31],
-  [16, 0.73, 0.52],
-  [347, 0.85, 0.64],
-  [94, 0.95, 0.3],
-  [-71, 1.06, 0.5],
+  [-147, 0.11, 0.36],
+  [347, 0.18, 0.54],
   [147, groundContact, 1.09],
-  [57, 1.3, 0.59],
-  [314, 1.44, 0.46],
+  [57, 0.49, 0.52],
+  [314, 0.61, 0.4],
+  [-71, 0.78, 0.46],
 ] as const;
 export function MeteorShower({ time, behind = false }: { time: number; behind?: boolean }) {
   return shower.map(([x, end, size]) => {

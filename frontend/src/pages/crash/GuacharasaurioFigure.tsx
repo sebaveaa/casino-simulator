@@ -90,6 +90,7 @@ export function GuacharasaurioFigure({
   return (
     <g
       className="guacha"
+      data-hit={hit >= 0 || undefined}
       stroke="#19152c"
       strokeWidth="5"
       strokeLinecap="round"

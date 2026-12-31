@@ -33,7 +33,9 @@ describe("DinoStage", () => {
     );
     const travel = () =>
       Number(
-        container.querySelector<HTMLElement>(".crash-actor")?.style.getPropertyValue("--travel"),
+        container
+          .querySelector<HTMLElement>(".crash-scene")
+          ?.style.getPropertyValue("--crash-travel"),
       );
     expect(travel()).toBe(0);
     rerender(<DinoStage roundId="a" phase="flying" hundredths={500} />);

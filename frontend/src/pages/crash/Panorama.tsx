@@ -7,7 +7,6 @@ import { Scenery } from "./Scenery";
 import {
   flightProgress,
   groundContact,
-  headContact,
   type Landing,
   landingFor,
   paceOf,
@@ -81,15 +80,15 @@ function Motion({
   const { time, elapsed, reduced } = useMotion(phase);
   const svg = useRef<SVGSVGElement>(null);
   const impact = phase === "impact";
-  const hit = impact ? elapsed - headContact : -1;
-  const running = (phase === "flying" || (impact && hit < 0)) && !reduced;
+  const hit = impact ? elapsed : -1;
+  const running = phase === "flying" && !reduced;
   const stopped = Math.max(0, hit);
   const runTime = time - stopped;
   const slump = smooth(hit / 0.22);
   const flash = elapsed - groundContact;
-  // Pan back over open water even when the round ended at the far right.
-  const pan = ending === "water" ? "var(--sea-pan, -10%)" : "0%";
-  const lift = ending === "water" ? "var(--sea-lift, 19%)" : "var(--air-end, 15%)";
+  // Keep short flights clear of the score and land over the open sea.
+  const destination = ending === "water" ? "0.61" : "max(0.75, var(--crash-travel))";
+  const lift = ending === "water" ? "-7%" : "-39%";
   const follow = smooth(elapsed / 0.9);
   const speed = phase === "waiting" ? 215 : 690;
   const angle = reduced
@@ -132,11 +131,9 @@ function Motion({
       preserveAspectRatio="xMidYMax meet"
       aria-hidden="true"
       style={
-        impact
+        impact && plane
           ? {
-              transform: plane
-                ? `translate(calc((${pan} + var(--run) * (0.16 - var(--travel))) * ${follow}), calc((${lift} - var(--lift)) * ${follow}))`
-                : `translateX(calc(var(--pan, 0%) * ${smooth(elapsed / 0.5)}))`,
+              transform: `translate(calc(1cqw * var(--run) * (${destination} - var(--crash-travel)) * ${follow}), calc((${lift} - var(--lift)) * ${follow}))`,
             }
           : undefined
       }
@@ -148,7 +145,7 @@ function Motion({
           width="3000"
           height="1600"
           fill="#871237"
-          opacity={smooth(elapsed / 0.48) * (1 - smooth((elapsed - 1.52) / 0.82)) * 0.32}
+          opacity={(1 - smooth((elapsed - 0.52) / 0.82)) * 0.32}
         />
       )}
       {impact && !plane && flash >= 0 && flash < 0.31 && (
@@ -167,7 +164,7 @@ function Motion({
             fill="none"
             stroke="white"
             strokeLinecap="round"
-            opacity={impact ? 1 - smooth(elapsed / 0.24) : 1}
+            opacity={impact ? 1 - smooth(elapsed / 0.14) : 1}
             transform={`translate(${impact ? -230 * elapsed : 0} ${Math.sin(time * 3) * 3})`}
           >
             <path d="M57 130Q-43 190 -197 195" strokeWidth="9" opacity=".88" />
@@ -203,13 +200,12 @@ function Motion({
         </>
       )}
       {phase === "cap" && (
-        <path
-          className="crash-cap-burst"
-          stroke="#19152c"
-          strokeWidth="4"
-          fill="#90ffe5"
-          d="M250 27l23 24 28-36 4 44 48-15-24 35 37 22-47 4 11 41-36-27-25 30-3-42-50 4 36-29-34-21 39 1Z"
-        />
+        <g transform={plane ? "translate(-36 78)" : "translate(179 -52)"}>
+          <g className="crash-cap-burst" stroke="#19152c" strokeWidth="4" fill="#ffdb32">
+            <path d="M0-36L10-10L34 0L10 9L0 36L-10 9L-34 0L-10-10Z" />
+            <path d="M-56-18L-51-4L-38 1L-51 6L-56 20L-61 6L-74 1L-61-4Z" fill="#90ffe5" />
+          </g>
+        </g>
       )}
     </svg>
   );
@@ -223,6 +219,7 @@ export function Panorama({ world, phase, hundredths, roundId }: PanoramaProps) {
   return (
     <div
       className={`crash-scene crash-scene-${world}`}
+      style={{ "--crash-travel": travel } as CSSProperties}
       data-phase={phase}
       data-pace={paceOf(hundredths)}
       data-ending={phase === "impact" ? (plane ? ending : "shower") : undefined}
@@ -230,7 +227,7 @@ export function Panorama({ world, phase, hundredths, roundId }: PanoramaProps) {
     >
       <Scenery plane={plane} />
       <div className="crash-sun" />
-      <div className="crash-actor" style={{ "--travel": travel } as CSSProperties}>
+      <div className="crash-actor">
         <Motion key={roundId} ending={ending} phase={phase} plane={plane} />
       </div>
     </div>

@@ -176,6 +176,24 @@ describe("CrashPage (Guacharasaurio)", () => {
     payout: null,
   };
 
+  it("shows the meteor strike in the same render that closes cash-out", async () => {
+    const api = crashApi(current(flyingRound(), pendingBet));
+    await renderCrash(api.client);
+    await screen.findByRole("button", { name: /Retirar/ });
+    const runner = document.querySelector(".crash-scene .guacha");
+    expect(runner?.hasAttribute("data-hit")).toBe(false);
+    api.emit({
+      type: "impact",
+      roundId: ROUND,
+      result: { crashHundredths: 150, outcome: "impact" },
+      serverSeed: SEED,
+    });
+    expect(runner?.hasAttribute("data-hit")).toBe(true);
+    expect(screen.queryByRole("button", { name: /Retirar/ })).toBeNull();
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(api.cashOutCrash).not.toHaveBeenCalled();
+  });
+
   it("cashes out with Enter and shows the hint", async () => {
     const api = crashApi(current(flyingRound(), pendingBet));
     await renderCrash(api.client);

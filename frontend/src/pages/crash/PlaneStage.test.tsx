@@ -32,12 +32,23 @@ describe("PlaneStage", () => {
     );
     const travel = () =>
       Number(
-        container.querySelector<HTMLElement>(".crash-actor")?.style.getPropertyValue("--travel"),
+        container
+          .querySelector<HTMLElement>(".crash-scene")
+          ?.style.getPropertyValue("--crash-travel"),
       );
     expect(travel()).toBe(0);
     rerender(<PlaneStage roundId="a" phase="flying" hundredths={500} />);
     expect(travel()).toBeGreaterThan(0);
     expect(container.querySelector(".crash-scene")?.getAttribute("data-pace")).toBe("3");
+  });
+  it.each(["a", "b"])("signals engine failure immediately for round %s", (roundId) => {
+    vi.stubGlobal("requestAnimationFrame", vi.fn());
+    const { container, rerender } = render(
+      <PlaneStage roundId={roundId} phase="flying" hundredths={100} />,
+    );
+    expect(container.querySelector(".crash-engine-flash")).toBeNull();
+    rerender(<PlaneStage roundId={roundId} phase="impact" hundredths={100} />);
+    expect(container.querySelector(".crash-engine-flash")).toBeTruthy();
   });
   it("shows a stable parachute on reduced motion without scheduling animation frames", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
@@ -48,6 +59,7 @@ describe("PlaneStage", () => {
     );
     expect(container.querySelector(".crash-scene")?.getAttribute("data-ending")).toBe("parachute");
     expect(raf).not.toHaveBeenCalled();
+    expect(container.querySelector(".crash-engine-flash")).toBeNull();
   });
   it.each(["water", "parachute"] as const)(
     "keeps the plane in the foreground for ending %s",
