@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flightProgress, paceOf } from "./stageMotion";
+import { climbAt, flightProgress, paceOf } from "./stageMotion";
 
 describe("flightProgress", () => {
   it("runs from 0 at 1.00x to 1 at the 20.00x cap", () => {
@@ -12,8 +12,15 @@ describe("flightProgress", () => {
     for (let index = 1; index < at.length; index++) {
       expect(at[index]).toBeGreaterThan(at[index - 1] ?? 0);
     }
-    // Half of the way is already drawn by about 2x, where most rounds end.
-    expect(flightProgress(200)).toBeGreaterThan(0.6);
+    expect(flightProgress(200)).toBeGreaterThan(0.85);
+  });
+
+  it("rolls on the runway before lifting off and settles into tracking by 2.5x", () => {
+    expect(flightProgress(110)).toBeGreaterThan(0);
+    expect(climbAt(flightProgress(110))).toBe(0);
+    expect(climbAt(flightProgress(150))).toBeGreaterThan(0.4);
+    expect(climbAt(flightProgress(150))).toBeLessThan(0.7);
+    expect(climbAt(flightProgress(250))).toBeCloseTo(1, 3);
   });
 
   it("stays within 0 and 1 for values outside the range", () => {

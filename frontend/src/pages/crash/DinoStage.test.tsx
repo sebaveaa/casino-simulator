@@ -38,6 +38,11 @@ describe("DinoStage", () => {
           ?.style.getPropertyValue("--crash-travel"),
       );
     expect(travel()).toBe(0);
+    rerender(<DinoStage roundId="a" phase="flying" hundredths={150} />);
+    expect(travel()).toBeGreaterThan(0.9);
+    for (const layer of ["mesas", "foothills", "cacti", "gravel"]) {
+      expect(container.querySelector(`.${layer} use`)?.getAttribute("x")).toBe("1000");
+    }
     rerender(<DinoStage roundId="a" phase="flying" hundredths={500} />);
     expect(travel()).toBeGreaterThan(0);
     expect(container.querySelector(".crash-scene")?.getAttribute("data-pace")).toBe("3");

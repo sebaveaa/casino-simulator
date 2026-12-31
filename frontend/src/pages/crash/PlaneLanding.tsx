@@ -210,11 +210,13 @@ export function PlaneLanding({
   elapsed,
   ending,
   angle,
+  pitch,
 }: {
   time: number;
   elapsed: number;
   ending: Landing;
   angle: number;
+  pitch: number;
 }) {
   const pose = flightPose(ending, elapsed);
   const waterline = useId();
@@ -232,7 +234,7 @@ export function PlaneLanding({
       </clipPath>
       <g clipPath={ending === "water" ? `url(#${waterline})` : undefined}>
         <g
-          transform={`translate(${pose.x} ${pose.y + Math.sin(time * 3) * 3 * (1 - drift)}) rotate(${pose.tilt + Math.sin(time * 2) * 1.5 * (1 - drift)}) scale(${pose.size}) translate(-166 -111)`}
+          transform={`translate(${pose.x} ${pose.y + Math.sin(time * 3) * 4 * (1 - drift)}) rotate(${pose.tilt + (pitch + Math.sin(time * 2) * 1.5) * (1 - drift)}) scale(${pose.size}) translate(-166 -111)`}
         >
           <PlaneFigure angle={angle} fast={elapsed < 0.25} blur={1 - smooth(elapsed / 0.7)} />
           {elapsed < 0.24 && (

@@ -122,7 +122,7 @@
 }
 .crash-score {
   position: absolute;
-  inset: 1% 61% 55% 0;
+  inset: 1% 0 55%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -629,12 +629,25 @@
   inherits: true;
   initial-value: 0;
 }
+@property --climb {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 .crash-scene {
-  --run: 68;
+  --run: 33;
   overflow: hidden;
 }
+.crash-scene-plane {
+  --run: 74;
+}
+.crash-scene-plane + .crash-score {
+  right: 28%;
+}
 .crash-scene[data-phase="flying"] {
-  transition: --crash-travel 95ms linear;
+  transition:
+    --crash-travel 95ms linear,
+    --climb 95ms linear;
 }
 .crash-sun {
   position: absolute;
@@ -669,18 +682,123 @@
   filter: drop-shadow(1px 4px 0 #35142a22);
 }
 .crash-scene-plane .crash-actor {
-  /* Clear the score before climbing over the islands. */
-  --lift: calc(-100% * var(--crash-travel) * var(--crash-travel));
-  bottom: 4%;
-  height: 45%;
+  --lift: calc(-180% * var(--climb));
+  bottom: 9%;
+  width: 17%;
+  height: 30%;
 }
-.crash-scene .gravel {
+.crash-scenery {
   /* Only the part of each stride that the camera follows scrolls under the feet. */
   --camera: calc(var(--distance, 0) * var(--road-scale, 1) - 10 * var(--run) * var(--crash-travel));
-  transform: translateX(calc(-1px * mod(var(--camera), 92)));
 }
-.crash-scene[data-phase="flying"] .cloudline {
-  animation: crash-drift var(--drift, 5s) linear infinite alternate;
+.crash-scene .mesas {
+  --rate: 0.09;
+}
+.crash-scene .foothills {
+  --rate: 0.21;
+}
+.crash-scene .cacti {
+  --rate: 0.51;
+}
+.crash-scene :is(.gravel, .mesas, .foothills, .cacti) {
+  transform: translateX(calc(-1px * mod(var(--camera) * var(--rate, 1), 1000)));
+}
+.crash-scene .coast {
+  transform: translateY(calc(var(--climb) * 220px));
+}
+.crash-scene .airfield {
+  transform: translateY(calc(var(--climb) * 520px));
+}
+.crash-scene-plane[data-phase="impact"] .airfield {
+  transform: translateY(520px);
+  transition: transform 0.55s ease-in;
+}
+.crash-scene-plane[data-ending="water"] .coast {
+  transform: translateY(0);
+  transition: transform 0.77s ease-in-out;
+}
+.crash-scene-plane .crash-sun {
+  right: 11%;
+  top: 12%;
+  transform: translateY(calc(var(--climb) * 77%));
+}
+.crash-scene-plane .crash-scenery {
+  background: #244897;
+}
+.crash-scene-plane .crash-scenery > path:first-of-type {
+  opacity: calc(1 - var(--climb) * 0.57);
+}
+.crash-scene-plane .cloudline {
+  transform: translateY(calc(var(--climb) * 110px));
+  opacity: 0.75;
+}
+.crash-balloon {
+  width: 4.8%;
+  position: absolute;
+  top: -40%;
+  right: 7%;
+  opacity: 0.76;
+}
+.crash-scene:not([data-phase="waiting"]) .crash-balloon {
+  animation: balloon-pass 7.2s 2.3s linear infinite;
+}
+@keyframes balloon-pass {
+  to {
+    transform: translate(-88cqw, 108cqw);
+  }
+}
+.crash-scene:not([data-phase="waiting"]) .runway-dashes {
+  animation: runway-roll 2.8s linear infinite;
+}
+@keyframes runway-roll {
+  to {
+    transform: translateX(-1000px);
+  }
+}
+.sky-streak {
+  position: absolute;
+  top: -10%;
+  left: 4%;
+  width: 1.4%;
+  aspect-ratio: 1;
+  background: #ffeb73;
+  border: 2px solid #ed4836;
+  box-shadow: 0 0 8px #ff6233;
+  border-radius: 50%;
+  transform: rotate(36deg);
+}
+.sky-streak::before {
+  position: absolute;
+  content: "";
+  inset: -25% 50% -25% -950%;
+  background: linear-gradient(90deg, transparent, #ff513370 55%, #ffdb4c);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+.sky-streak + .sky-streak {
+  left: 55%;
+  animation-delay: 1.7s;
+}
+.crash-scene[data-phase="flying"] .sky-streak {
+  animation-name: sky-streak;
+  animation-duration: 3.8s;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+@keyframes sky-streak {
+  0% {
+    opacity: 0.75;
+  }
+  29%,
+  100% {
+    transform: translate(55cqw, 38cqw) rotate(36deg);
+    opacity: 0;
+  }
+}
+.crash-scene:not([data-phase="waiting"]) .cloudline {
+  animation: crash-drift 13s linear infinite;
+}
+.crash-scene:is([data-phase="impact"], [data-phase="cap"]) :is(.cloudline, .crash-balloon) {
+  animation-play-state: paused;
 }
 
 .crash-cap-burst {
@@ -691,7 +809,7 @@
 
 @keyframes crash-drift {
   to {
-    transform: translateX(-92px);
+    translate: -1000px;
   }
 }
 
@@ -701,12 +819,6 @@
   }
 }
 
-.crash-scene[data-pace="2"] {
-  --drift: 3.8s;
-}
-.crash-scene[data-pace="3"] {
-  --drift: 2.8s;
-}
 @media (max-width: 900px) {
   .crash-screen {
     aspect-ratio: 2.6;
@@ -721,7 +833,7 @@
     aspect-ratio: 1.55;
   }
   .crash-score {
-    inset: 2% 50% 54% 0;
+    inset: 2% 0 54%;
   }
   .crash-phase,
   .crash-outcome {
@@ -734,15 +846,22 @@
     -webkit-text-stroke: 1.15cqw var(--ink);
   }
   .crash-scene {
-    --run: 54;
+    --run: 26;
   }
   .crash-actor {
     width: 40%;
     height: 42%;
   }
+  .crash-scene-plane {
+    --run: 66;
+  }
+  .crash-scene-plane + .crash-score {
+    right: 39%;
+  }
   .crash-scene-plane .crash-actor {
-    height: 42%;
-    --lift: calc(-112% * var(--crash-travel) * var(--crash-travel) * var(--crash-travel));
+    width: 28%;
+    height: 30%;
+    --lift: calc(-180% * var(--climb) * var(--climb));
   }
   .crash .crash-side {
     padding: 14px;
@@ -757,7 +876,7 @@
   .crash-stage[data-phase="flying"] .crash-phase::before,
   .crash .crash-cashout::after,
   .crash-result,
-  .crash-scene[data-phase="flying"] .cloudline,
+  .crash-scene[data-phase] :is(.cloudline, .sky-streak, .runway-dashes, .crash-balloon),
   .crash-cap-burst {
     animation: none;
   }
@@ -768,10 +887,14 @@
   .crash-scene[data-phase="flying"] {
     transition: none;
   }
-  .crash-actor {
-    --crash-travel: 0.66;
+  .crash-scene[data-phase] :is(.coast, .airfield) {
+    transition: none;
   }
-  .crash-scene .gravel {
+  .crash-scene:not([data-phase="waiting"]) :is(.crash-actor, .crash-scenery, .crash-sun) {
+    --crash-travel: 0.92;
+    --climb: 0.95;
+  }
+  .crash-scenery {
     --camera: 0;
   }
 }

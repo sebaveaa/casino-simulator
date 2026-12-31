@@ -37,7 +37,10 @@ describe("PlaneStage", () => {
           ?.style.getPropertyValue("--crash-travel"),
       );
     expect(travel()).toBe(0);
+    expect(container.querySelector(".airfield")).toBeTruthy();
+    expect(container.querySelector(".landing-gear")).toBeTruthy();
     rerender(<PlaneStage roundId="a" phase="flying" hundredths={500} />);
+    expect(container.querySelector(".landing-gear")).toBeNull();
     expect(travel()).toBeGreaterThan(0);
     expect(container.querySelector(".crash-scene")?.getAttribute("data-pace")).toBe("3");
   });

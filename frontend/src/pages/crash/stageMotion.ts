@@ -1,12 +1,5 @@
 import { MAX_MULTIPLIER_HUNDREDTHS, MIN_MULTIPLIER_HUNDREDTHS } from "@casino/shared";
 
-/** Bends the log of the multiplier so the scene moves fast early, where most rounds end. */
-function bend(hundredths: number): number {
-  return 1 - 1 / (1 + Math.log(hundredths / MIN_MULTIPLIER_HUNDREDTHS) * 1.6);
-}
-
-const BEND_AT_CAP = bend(MAX_MULTIPLIER_HUNDREDTHS);
-
 /**
  * How far along its flight a round is drawn: 0 at 1.00x, 1 at the 20.00x cap. It only places the
  * scenery for a multiplier the page already shows; it never predicts where the round ends.
@@ -16,7 +9,16 @@ export function flightProgress(hundredths: number): number {
     MAX_MULTIPLIER_HUNDREDTHS,
     Math.max(MIN_MULTIPLIER_HUNDREDTHS, Number.isFinite(hundredths) ? hundredths : 0),
   );
-  return bend(clamped) / BEND_AT_CAP;
+  // Track the plane after the first climb, leaving a little room for long rounds.
+  const distance = Math.log(clamped / MIN_MULTIPLIER_HUNDREDTHS);
+  const cap = Math.log(MAX_MULTIPLIER_HUNDREDTHS / MIN_MULTIPLIER_HUNDREDTHS);
+  const t = clamp(distance / 0.83);
+  return 0.94 * (t + t * t * (1 - t)) + 0.06 * (distance / cap);
+}
+
+/** Taxi, rotate and climb on the same public timeline, including when joining in flight. */
+export function climbAt(travel: number) {
+  return smooth((travel - 0.16) / 0.8);
 }
 
 /** How fast the scenery runs: 1 below 2.00x, 2 below 5.00x, 3 from 5.00x on. */
