@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flightPose } from "./PlaneLanding";
 import { PlaneStage } from "./PlaneStage";
@@ -64,7 +64,30 @@ describe("PlaneStage", () => {
     expect(raf).not.toHaveBeenCalled();
     expect(container.querySelector(".crash-engine-flash")).toBeNull();
   });
-  it.each(["water", "parachute"] as const)(
+  it.each(["a", "b"])("stops on the runway after an aborted takeoff in round %s", (roundId) => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const { container } = render(<PlaneStage roundId={roundId} phase="impact" hundredths={110} />);
+    expect(container.querySelector(".crash-scene")?.getAttribute("data-ending")).toBe("runway");
+    expect(container.querySelector(".landing-gear")).toBeTruthy();
+    expect(container.querySelector(".runway-skid")).toBeTruthy();
+    expect(container.querySelector(".rescue-chute")).toBeNull();
+  });
+  it("exhausts smoke from the engine before the rescue canopy deploys", () => {
+    let tick: FrameRequestCallback = () => {};
+    vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => {
+      tick = next;
+      return 1;
+    });
+    const start = performance.now();
+    const { container } = render(<PlaneStage roundId="b" phase="impact" hundredths={825} />);
+    act(() => tick(start + 350));
+    expect(container.querySelector(".engine-smoke circle")).toBeTruthy();
+    expect(container.querySelector(".rescue-chute")).toBeNull();
+    act(() => tick(start + 1900));
+    expect(container.querySelector(".engine-smoke")).toBeNull();
+    expect(container.querySelector(".rescue-chute")).toBeTruthy();
+  });
+  it.each(["runway", "water", "parachute"] as const)(
     "keeps the plane in the foreground for ending %s",
     (ending) => {
       expect(flightPose(ending, 0)).toEqual({ x: 166, y: 111, tilt: 0, size: 1 });

@@ -10,6 +10,90 @@ function Strip({ layer, children }: { layer: string; children: ReactNode }) {
   );
 }
 
+function HighSky({ id }: { id: string }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${id}-dusk`} x2="0" y2="1">
+          <stop stopColor="#49258e" />
+          <stop offset=".47" stopColor="#db5180" />
+          <stop offset=".83" stopColor="#ff9854" />
+          <stop offset="1" stopColor="#ffdf86" />
+        </linearGradient>
+        <linearGradient id={`${id}-night`} x2="0" y2="1">
+          <stop stopColor="#151538" />
+          <stop offset=".54" stopColor="#30266c" />
+          <stop offset=".92" stopColor="#416eca" />
+          <stop offset="1" stopColor="#72efed" />
+        </linearGradient>
+        <linearGradient id={`${id}-ocean`} x2="0" y2="1">
+          <stop stopColor="#6cffff" />
+          <stop offset=".12" stopColor="#15bddb" />
+          <stop offset="1" stopColor="#2962ad" />
+        </linearGradient>
+        <clipPath id={`${id}-disc`}>
+          <path d="M-10 343Q500 105 1010 343V400H-10Z" />
+        </clipPath>
+      </defs>
+      <path className="dusk-sky" fill={`url(#${id}-dusk)`} d="M0 0H1000V360H0Z" />
+      <path className="night-sky" fill={`url(#${id}-night)`} d="M0 0H1000V360H0Z" />
+      <g className="summits">
+        <Strip layer="ridge">
+          <path
+            fill="#54549b"
+            d="M0 311L95 262L147 295L258 183L317 237L343 225L424 306L514 250L561 281L686 160L809 273L845 245L928 301L965 286L1000 311V385H0Z"
+          />
+          <path
+            fill="#9388d0"
+            d="M105 338L258 183L223 267L247 251L204 339ZM508 330L686 160L634 265L656 247L630 327Z"
+          />
+          <path
+            fill="#ffefd5"
+            d="M196 245L258 183L317 237L268 213L277 236L244 218L234 241L225 232ZM605 239L686 160L766 234L704 200L717 230L673 207L655 236L642 224Z"
+          />
+          <path
+            fill="#353d83"
+            d="M0 337L114 306L179 334L296 273L338 296L404 253L494 322L551 303L614 337L772 262L856 318L908 303L1000 337V390H0Z"
+          />
+        </Strip>
+        <Strip layer="cloud-sea">
+          <path
+            fill="#afddfa"
+            d="M0 337Q29 294 83 312Q123 249 194 313Q242 290 285 335Q337 298 398 330Q483 268 551 326Q588 308 631 328Q701 282 762 323Q802 263 888 308Q954 287 1000 337V390H0Z"
+          />
+          <path
+            fill="#fff2dc"
+            d="M0 337Q29 294 83 312Q123 249 194 313Q242 290 285 335Q235 308 178 328Q129 285 97 325Q48 308 0 337M631 328Q701 282 762 323Q802 263 888 308Q954 287 1000 337Q930 302 879 323Q810 293 769 339Q691 311 631 328"
+          />
+        </Strip>
+      </g>
+      <g className="blue-planet">
+        <path
+          d="M-10 343Q500 105 1010 343"
+          fill="none"
+          stroke="#9efbff"
+          strokeWidth="32"
+          opacity=".27"
+        />
+        <path d="M-10 343Q500 105 1010 343" fill="none" stroke="#dbffff" strokeWidth="10" />
+        <g clipPath={`url(#${id}-disc)`}>
+          <path fill={`url(#${id}-ocean)`} d="M0 220H1000V395H0Z" />
+          <Strip layer="continents">
+            <path
+              fill="#45d4b0"
+              d="M41 298L222 261L293 272L335 299L307 310L407 341L393 374L320 394L276 341L203 320L174 296L72 338ZM550 239L631 223L810 242L933 318L835 320L790 287L713 308L681 350L606 365L550 326L582 294L655 278L556 271Z"
+            />
+            <path
+              fill="#d3fff6"
+              d="M68 329Q225 265 396 295Q287 279 249 312L248 297ZM391 327Q507 306 618 326Q506 320 479 344L474 333ZM571 257Q696 245 860 306L763 283L767 296Q716 262 571 257"
+            />
+          </Strip>
+        </g>
+      </g>
+    </>
+  );
+}
+
 function Airfield() {
   return (
     <>
@@ -170,6 +254,7 @@ export const Scenery = memo(function Scenery({ plane }: { plane: boolean }) {
         />
       </defs>
       <path fill={`url(#${id}-skyprint)`} d="M0 0H1000V360H0Z" />
+      {plane && <HighSky id={id} />}
       <path fill={`url(#${id}-dots)`} opacity=".18" d="M0 0H1000L0 155ZM0 167L1000 114V360H0Z" />
       <g className="cloudline" fill="var(--cloud)">
         <g id={`${id}-clouds`}>

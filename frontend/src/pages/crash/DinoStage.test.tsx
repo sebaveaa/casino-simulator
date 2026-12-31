@@ -2,13 +2,17 @@ import { cleanup, render } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DinoStage } from "./DinoStage";
-import { GuacharasaurioFigure } from "./GuacharasaurioFigure";
+import { GuacharasaurioFigure, ROAD_SPEED, STRIDE_SECONDS } from "./GuacharasaurioFigure";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 describe("DinoStage", () => {
+  it("matches the faster stride to the 90-unit foot stroke during stance", () => {
+    expect(STRIDE_SECONDS).toBeCloseTo(0.36);
+    expect(ROAD_SPEED * STRIDE_SECONDS * 0.38).toBeCloseTo(90);
+  });
   it.each(["waiting", "flying", "impact", "cap"] as const)(
     "shows the correct artwork during %s",
     (phase) => {

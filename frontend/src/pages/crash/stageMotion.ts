@@ -29,9 +29,24 @@ export function paceOf(hundredths: number): 1 | 2 | 3 {
 }
 
 // Visual effects only. The server has already resolved the round before either ending runs.
-export type Landing = "water" | "parachute";
-export function landingFor(roundId: string | null): Landing {
+export type Landing = "runway" | "water" | "parachute";
+export function landingFor(roundId: string | null, climb: number, hundredths: number): Landing {
+  if (climb < 0.18) return "runway";
+  if (climb < 0.46) return "water";
+  if (hundredths >= 250) return "parachute";
   return roundId && /[13579bdf]$/i.test(roundId) ? "parachute" : "water";
+}
+
+// Log distance advances at a steady rate on the public multiplier curve.
+export function skyLayers(hundredths: number) {
+  const distance = Math.log(Math.max(1, hundredths / 100));
+  return {
+    "--range": distance,
+    "--peaks": smooth((distance - 0.33) / 0.42),
+    "--sunset": smooth((distance - 0.78) / 0.76),
+    "--night": smooth((distance - 1.58) / 0.73),
+    "--orbit": smooth((distance - 1.92) / 0.84),
+  };
 }
 
 // Impact starts at head contact. The meteor still has to travel down to the road.

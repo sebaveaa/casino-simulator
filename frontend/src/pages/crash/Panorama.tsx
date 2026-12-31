@@ -2,7 +2,7 @@ import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { GuacharasaurioFigure, ROAD_SPEED, STRIDE_SECONDS } from "./GuacharasaurioFigure";
 import { MeteorShower } from "./MeteorShower";
 import { PlaneFigure } from "./PlaneFigure";
-import { PlaneLanding } from "./PlaneLanding";
+import { LandingGear, PlaneLanding } from "./PlaneLanding";
 import { Scenery } from "./Scenery";
 import {
   climbAt,
@@ -11,6 +11,7 @@ import {
   type Landing,
   landingFor,
   paceOf,
+  skyLayers,
   smooth,
 } from "./stageMotion";
 import type { CrashStageProps } from "./stageTypes";
@@ -89,12 +90,18 @@ function Motion({
   const runTime = time - stopped;
   const slump = smooth(hit / 0.22);
   const flash = elapsed - groundContact;
-  // Keep short flights clear of the score and land over the open sea.
-  const destination = ending === "water" ? "0.59" : "clamp(0.65, var(--crash-travel), 0.84)";
-  const lift = ending === "water" ? "0%" : "-68%";
-  const airborne = reduced ? Number(phase !== "waiting") : smooth(climb / 0.16);
+  const runway = ending === "runway";
+  const destination = runway
+    ? "var(--crash-travel) + 0.09"
+    : ending === "water"
+      ? "0.59"
+      : "clamp(0.72, var(--crash-travel), 0.84)";
+  const lift = ending === "parachute" ? "-73%" : "0%";
+  const airborne = reduced ? Number(phase !== "waiting" && !runway) : smooth(climb / 0.16);
   const pitch = 12 - 23 * airborne + (reduced ? 0 : 3 * climb);
-  const follow = smooth(elapsed / 0.9);
+  const follow = runway
+    ? 1 - (1 - Math.min(1, elapsed / 0.55)) ** 2
+    : smooth(elapsed / (ending === "parachute" ? 1.35 : 0.9));
   const speed = phase === "waiting" ? 215 : 690;
   const angle = reduced
     ? 13
@@ -191,27 +198,13 @@ function Motion({
               ending={ending}
               angle={angle}
               pitch={pitch}
+              airborne={airborne}
             />
           ) : (
             <g
               transform={`translate(0 ${airborne * Math.sin(time * 3) * 4}) rotate(${pitch + airborne * Math.sin(time * 2) * 1.5} 166 111)`}
             >
-              {airborne < 1 && (
-                <g
-                  className="landing-gear"
-                  transform={`rotate(-12 166 111) translate(0 ${-67 * airborne})`}
-                  fill="#191938"
-                  stroke="#191938"
-                >
-                  <path d="M70 119L54 197M225 140L241 197" strokeWidth="10" />
-                  {[54, 241].map((x) => (
-                    <g key={x}>
-                      <circle cx={x} cy="197" r="16" />
-                      <circle cx={x} cy="197" r="7" fill="#fff4dc" />
-                    </g>
-                  ))}
-                </g>
-              )}
+              <LandingGear retraction={airborne} />
               <PlaneFigure angle={angle} fast={running} />
             </g>
           )}
@@ -249,14 +242,15 @@ type PanoramaProps = CrashStageProps & { world: "plane" | "dino" };
 
 export function Panorama({ world, phase, hundredths, roundId }: PanoramaProps) {
   const plane = world === "plane";
-  const ending = landingFor(roundId);
   const progress = phase === "waiting" ? 0 : flightProgress(hundredths);
   const travel = plane ? progress : 1 - (1 - progress) ** 3;
   const climb = plane ? climbAt(travel) : 0;
+  const ending = landingFor(roundId, climb, hundredths);
+  const sky = plane ? skyLayers(phase === "waiting" ? 100 : hundredths) : undefined;
   return (
     <div
       className={`crash-scene crash-scene-${world}`}
-      style={{ "--crash-travel": travel, "--climb": climb } as CSSProperties}
+      style={{ "--crash-travel": travel, "--climb": climb, ...sky } as CSSProperties}
       data-phase={phase}
       data-pace={paceOf(hundredths)}
       data-ending={phase === "impact" ? (plane ? ending : "shower") : undefined}
@@ -265,13 +259,33 @@ export function Panorama({ world, phase, hundredths, roundId }: PanoramaProps) {
       <Scenery plane={plane} />
       <div className="crash-sun" />
       {plane ? (
-        <svg className="crash-balloon" viewBox="0 0 94 128" aria-hidden="true">
-          <g stroke="#251e47" strokeWidth="4" strokeLinejoin="round">
-            <path d="M32 90L39 114H55L62 90M36 111H58L55 125H39Z" fill="#e2994e" />
-            <path d="M34 98C-20 47 4 3 47 3S114 47 60 98Z" fill="#ff5145" />
-            <path d="M40 98C14 40 27 3 47 3S80 40 54 98Z" fill="#ffda4c" />
-          </g>
-        </svg>
+        <>
+          <svg className="crash-satellite" viewBox="0 0 176 112" aria-hidden="true">
+            <g
+              stroke="#141733"
+              strokeWidth="4"
+              strokeLinejoin="round"
+              transform="rotate(-19 88 56)"
+            >
+              <path d="M7 37H169V75H7Z" fill="#4957b8" />
+              <path
+                stroke="#93daff"
+                strokeWidth="2"
+                d="M23 39V73M40 39V73M57 39V73M119 39V73M136 39V73M153 39V73M9 56H167"
+              />
+              <path d="M68 29H108V86H68Z" fill="#ffbc44" />
+              <path d="M68 66H108V78H68ZM86 28V9M69 12Q88 43 107 12Z" fill="#fff1d7" />
+              <circle cx="88" cy="47" r="8" fill="#ff5b50" />
+            </g>
+          </svg>
+          <svg className="crash-balloon" viewBox="0 0 94 128" aria-hidden="true">
+            <g stroke="#251e47" strokeWidth="4" strokeLinejoin="round">
+              <path d="M32 90L39 114H55L62 90M36 111H58L55 125H39Z" fill="#e2994e" />
+              <path d="M34 98C-20 47 4 3 47 3S114 47 60 98Z" fill="#ff5145" />
+              <path d="M40 98C14 40 27 3 47 3S80 40 54 98Z" fill="#ffda4c" />
+            </g>
+          </svg>
+        </>
       ) : (
         <>
           <i className="sky-streak" />

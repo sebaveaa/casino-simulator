@@ -707,11 +707,19 @@
   transform: translateY(calc(var(--climb) * 220px));
 }
 .crash-scene .airfield {
-  transform: translateY(calc(var(--climb) * 520px));
+  /* Keep a strip of runway in view while the wheels are still close to the ground. */
+  transform: translateY(calc(var(--climb) * var(--climb) * 520px));
 }
-.crash-scene-plane[data-phase="impact"] .airfield {
+.crash-scene-plane:is([data-ending="water"], [data-ending="parachute"]) .airfield {
   transform: translateY(520px);
   transition: transform 0.55s ease-in;
+}
+.crash-scene-plane[data-ending="runway"] :is(.airfield, .coast) {
+  transform: translateY(0);
+  transition: transform 0.55s ease-out;
+}
+.crash-scene-plane[data-ending="runway"] .runway-dashes {
+  animation-play-state: paused;
 }
 .crash-scene-plane[data-ending="water"] .coast {
   transform: translateY(0);
@@ -720,7 +728,8 @@
 .crash-scene-plane .crash-sun {
   right: 11%;
   top: 12%;
-  transform: translateY(calc(var(--climb) * 77%));
+  transform: translateY(calc(var(--climb) * 55% + var(--sunset) * 40%));
+  opacity: calc(1 - var(--night));
 }
 .crash-scene-plane .crash-scenery {
   background: #244897;
@@ -730,14 +739,54 @@
 }
 .crash-scene-plane .cloudline {
   transform: translateY(calc(var(--climb) * 110px));
-  opacity: 0.75;
+  opacity: calc(0.75 - 0.45 * var(--peaks) - 0.3 * var(--night));
+}
+.crash-scene-plane .dusk-sky {
+  opacity: var(--sunset);
+}
+.crash-scene-plane .night-sky {
+  opacity: var(--night);
+}
+.crash-scene-plane .summits {
+  opacity: var(--peaks);
+  transform: translateY(
+    calc((1 - var(--peaks)) * 160px + var(--sunset) * 63px + var(--night) * 152px)
+  );
+}
+.crash-scene-plane .ridge {
+  transform: translateX(calc(-320px * var(--range)));
+}
+.crash-scene-plane .cloud-sea {
+  transform: translateX(calc(-515px * min(var(--range), 1.94)));
+}
+.crash-scene-plane .blue-planet {
+  transform: translateY(calc((1 - var(--orbit)) * 170px));
+}
+.crash-scene-plane .continents {
+  transform: translateX(calc(-230px * var(--range)));
+}
+.crash-satellite {
+  position: absolute;
+  width: 10%;
+  left: 67%;
+  top: 41%;
+  opacity: var(--night);
+  transform: translate(calc(95cqw - var(--range) * 49cqw), calc(28% * var(--orbit)));
+}
+.crash-scene-plane[data-phase="flying"]
+  :is(.ridge, .cloud-sea, .continents, .crash-satellite, .summits, .blue-planet) {
+  transition: transform 95ms linear;
+}
+.crash-scene-plane[data-ending="water"] .summits {
+  opacity: 0;
+  transition: opacity 0.53s ease-out;
 }
 .crash-balloon {
   width: 4.8%;
   position: absolute;
   top: -40%;
   right: 7%;
-  opacity: 0.76;
+  opacity: calc(0.76 * (1 - var(--sunset)));
 }
 .crash-scene:not([data-phase="waiting"]) .crash-balloon {
   animation: balloon-pass 7.2s 2.3s linear infinite;
@@ -887,12 +936,33 @@
   .crash-scene[data-phase="flying"] {
     transition: none;
   }
-  .crash-scene[data-phase] :is(.coast, .airfield) {
+  .crash-scene[data-phase]
+    :is(
+      .coast,
+      .airfield,
+      .summits,
+      .blue-planet,
+      .crash-satellite,
+      .ridge,
+      .cloud-sea,
+      .continents
+    ) {
     transition: none;
   }
   .crash-scene:not([data-phase="waiting"]) :is(.crash-actor, .crash-scenery, .crash-sun) {
     --crash-travel: 0.92;
     --climb: 0.95;
+  }
+  .crash-scene-plane[data-phase] :is(.crash-scenery, .crash-sun, .crash-satellite) {
+    --range: 0.8;
+    --peaks: var(--climb);
+    --sunset: 0;
+    --night: 0;
+    --orbit: 0;
+  }
+  .crash-scene-plane[data-ending="runway"] :is(.crash-actor, .crash-scenery, .crash-sun) {
+    --crash-travel: 0.17;
+    --climb: 0;
   }
   .crash-scenery {
     --camera: 0;
