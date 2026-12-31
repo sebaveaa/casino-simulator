@@ -25,3 +25,23 @@ export function paceOf(hundredths: number): 1 | 2 | 3 {
   if (hundredths >= 200) return 2;
   return 1;
 }
+
+// Visual effects only. The server has already resolved the round before either ending runs.
+export type Landing = "water" | "parachute";
+export function landingFor(roundId: string | null): Landing {
+  return roundId && /[13579bdf]$/i.test(roundId) ? "parachute" : "water";
+}
+
+export const groundContact = 1.14;
+export const headContact = groundContact - 0.23;
+
+export function clamp(value: number) {
+  return Math.max(0, Math.min(1, value));
+}
+export function smooth(value: number) {
+  const t = clamp(value);
+  return t * t * (3 - 2 * t);
+}
+export function out(value: number) {
+  return 1 - (1 - clamp(value)) ** 3;
+}
