@@ -10,20 +10,20 @@ const aviatorConfig: CrashGameConfig = {
   art: (
     <svg
       className="mini-head-art"
-      viewBox="-4 -8 56 46"
+      viewBox="-20 -18 370 276"
       aria-hidden="true"
       fill="none"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <g transform="rotate(-18 26 16)">
+      <g transform="rotate(-18 160 110)">
         <PlaneFigure />
       </g>
     </svg>
   ),
   stageLabel: "Cielo",
   Stage: PlaneStage,
-  impactText: (multiplier) => `¡Se fue volando! ${multiplier}`,
+  impactText: (multiplier) => `Fin del vuelo · ${multiplier}`,
   capText: "¡Llegó al cielo! 20,00x",
 };
 

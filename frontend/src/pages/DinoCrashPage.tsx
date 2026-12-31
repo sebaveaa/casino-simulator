@@ -6,11 +6,11 @@ import { GuacharasaurioFigure } from "./crash/GuacharasaurioFigure";
 const dinoConfig: CrashGameConfig = {
   game: "dino-crash",
   title: "Guacharasaurio",
-  // The figure's head and body, cropped from its 200×120 box for the round badge.
+
   art: (
     <svg
       className="mini-head-art"
-      viewBox="22 0 150 104"
+      viewBox="76 0 256 209"
       aria-hidden="true"
       fill="none"
       strokeLinecap="round"

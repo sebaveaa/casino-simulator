@@ -1,102 +1,63 @@
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { flightPose } from "./PlaneLanding";
 import { PlaneStage } from "./PlaneStage";
 
-afterEach(cleanup);
-
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 describe("PlaneStage", () => {
-  it("renders the plane scene for each phase", () => {
-    for (const phase of ["waiting", "flying", "impact", "cap"] as const) {
-      const { container, unmount } = render(<PlaneStage phase={phase} hundredths={150} />);
+  it.each(["waiting", "flying", "impact", "cap"] as const)(
+    "shows the correct artwork during %s",
+    (phase) => {
+      const { container } = render(
+        <PlaneStage
+          roundId="11111111-1111-4111-8111-111111111110"
+          phase={phase}
+          hundredths={phase === "cap" ? 2000 : 150}
+        />,
+      );
       const scene = container.querySelector(".crash-scene-plane");
       expect(scene?.getAttribute("data-phase")).toBe(phase);
-      expect(container.querySelector(".crash-plane")).toBeTruthy();
-      expect(container.querySelector(".crash-plane-wing")).toBeTruthy();
-      expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-      unmount();
-    }
-  });
-
-  it("shows the cloud only on a cap", () => {
-    const flying = render(<PlaneStage phase="flying" hundredths={150} />);
-    expect(flying.container.querySelector(".crash-cloud")).toBeNull();
-    cleanup();
-    const cap = render(<PlaneStage phase="cap" hundredths={2000} />);
-    expect(cap.container.querySelector(".crash-cloud")).toBeTruthy();
-  });
-
-  it("climbs the curve with the multiplier: higher, further right, more curve drawn", () => {
-    const at = (hundredths: number) => {
-      const { container, unmount } = render(<PlaneStage phase="flying" hundredths={hundredths} />);
-      const plane = container.querySelector(".crash-plane-pos")?.getAttribute("style") ?? "";
-      const curve = container.querySelector(".crash-curve")?.getAttribute("style") ?? "";
-      unmount();
-      const [, x, y] = /translate\(([\d.]+)px, ([\d.]+)px\)/.exec(plane) ?? [];
-      const offset = /stroke-dashoffset:\s*([\d.]+)/.exec(curve)?.[1];
-      return { x: Number(x), y: Number(y), offset: Number(offset) };
-    };
-    const runway = at(100);
-    const climbing = at(250);
-    expect(runway.offset).toBe(1);
-    expect(climbing.x).toBeGreaterThan(runway.x);
-    expect(climbing.y).toBeLessThan(runway.y);
-    expect(climbing.offset).toBeLessThan(1);
-    expect(at(2000).offset).toBeCloseTo(0, 3);
-  });
-
-  // The plane is drawn 26 left and 16 up of its position, spanning x −29 to 25 and y −16 to 13
-  // around it; the scene is 320×180 with rounded corners.
-  const placeOf = (style: string) => {
-    const [, x, y] = /translate\(([\d.]+)px, ([\d.]+)px\)/.exec(style) ?? [];
-    return { x: Number(x), y: Number(y) };
-  };
-
-  it("shows the whole plane on the runway before takeoff", () => {
-    const { container } = render(<PlaneStage phase="waiting" hundredths={100} />);
-    const { x, y } = placeOf(
-      container.querySelector(".crash-plane-pos")?.getAttribute("style") ?? "",
+      expect(scene?.getAttribute("aria-hidden")).toBe("true");
+      expect(scene?.querySelector(".crash-plane")).toBeTruthy();
+      expect(scene?.getAttribute("data-ending")).toBe(phase === "impact" ? "water" : null);
+      expect(Boolean(scene?.querySelector(".crash-cap-burst"))).toBe(phase === "cap");
+    },
+  );
+  it("advances the actor and the scenery with the live multiplier", () => {
+    const { container, rerender } = render(
+      <PlaneStage roundId="a" phase="flying" hundredths={100} />,
     );
-    expect(x - 29).toBeGreaterThanOrEqual(12);
-    expect(y - 16).toBeGreaterThanOrEqual(0);
-    expect(y + 13).toBeLessThanOrEqual(168);
-  });
-
-  it("marks where the plane left on an impact and keeps it in the frame, even at 1,01x", () => {
-    const { container } = render(<PlaneStage phase="impact" hundredths={101} />);
-    const burst = container.querySelector(".crash-burst");
-    expect(burst?.getAttribute("transform")).toMatch(/^translate\(\d/);
-    const { x, y } = placeOf(
-      container.querySelector(".crash-plane-pos")?.getAttribute("style") ?? "",
-    );
-    expect(x).toBeGreaterThan(60);
-    expect(x + 25).toBeLessThanOrEqual(308);
-    expect(y - 16).toBeGreaterThanOrEqual(8);
-    expect(y).toBeLessThan(110);
-  });
-
-  it("keeps the plane clear of the burst and in the frame at any impact multiplier", () => {
-    for (const hundredths of [101, 150, 300, 704, 1000, 1500, 1939, 1999]) {
-      const { container, unmount } = render(<PlaneStage phase="impact" hundredths={hundredths} />);
-      const burst = container.querySelector(".crash-burst")?.getAttribute("transform") ?? "";
-      const [, bx, by] = /translate\(([\d.]+) ([\d.]+)\)/.exec(burst) ?? [];
-      const { x, y } = placeOf(
-        container.querySelector(".crash-plane-pos")?.getAttribute("style") ?? "",
+    const travel = () =>
+      Number(
+        container.querySelector<HTMLElement>(".crash-actor")?.style.getPropertyValue("--travel"),
       );
-      unmount();
-      // The burst reaches 18 units out and the plane, at 70 %, about 20: their centers stay apart.
-      expect(Math.hypot(x - Number(bx), y - Number(by)), `at ${hundredths}`).toBeGreaterThan(45);
-      expect(x - 20, `at ${hundredths}`).toBeGreaterThanOrEqual(8);
-      expect(x + 20, `at ${hundredths}`).toBeLessThanOrEqual(312);
-      expect(y - 12, `at ${hundredths}`).toBeGreaterThanOrEqual(8);
-      expect(y + 12, `at ${hundredths}`).toBeLessThanOrEqual(160);
-    }
+    expect(travel()).toBe(0);
+    rerender(<PlaneStage roundId="a" phase="flying" hundredths={500} />);
+    expect(travel()).toBeGreaterThan(0);
+    expect(container.querySelector(".crash-scene")?.getAttribute("data-pace")).toBe("3");
   });
-
-  it("draws no burst outside an impact", () => {
-    for (const phase of ["waiting", "flying", "cap"] as const) {
-      const { container, unmount } = render(<PlaneStage phase={phase} hundredths={150} />);
-      expect(container.querySelector(".crash-burst")).toBeNull();
-      unmount();
-    }
+  it("shows a stable parachute on reduced motion without scheduling animation frames", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const raf = vi.fn();
+    vi.stubGlobal("requestAnimationFrame", raf);
+    const { container } = render(
+      <PlaneStage roundId="11111111-1111-4111-8111-11111111111b" phase="impact" hundredths={250} />,
+    );
+    expect(container.querySelector(".crash-scene")?.getAttribute("data-ending")).toBe("parachute");
+    expect(raf).not.toHaveBeenCalled();
   });
+  it.each(["water", "parachute"] as const)(
+    "keeps the plane in the foreground for ending %s",
+    (ending) => {
+      expect(flightPose(ending, 0)).toEqual({ x: 166, y: 111, tilt: 0, size: 1 });
+      for (let frame = 0; frame <= 180; frame++) {
+        const pose = flightPose(ending, frame / 60);
+        expect(pose.size).toBeGreaterThanOrEqual(ending === "water" ? 1 : 0.85);
+        expect(Object.values(pose).every(Number.isFinite)).toBe(true);
+      }
+    },
+  );
 });
