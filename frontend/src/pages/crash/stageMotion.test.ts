@@ -47,7 +47,8 @@ describe("altitude", () => {
       const at = (value: number) => landingFor(id, climbAt(flightProgress(value)), value);
       expect(at(100)).toBe("runway");
       expect(at(130)).toBe("runway");
-      expect(at(140)).toBe("water");
+      expect(at(140)).toBe("runway");
+      expect(at(150)).toBe(id === "a" ? "water" : "parachute");
       expect(at(175)).toBe(id === "a" ? "water" : "parachute");
       expect(at(250)).toBe("parachute");
       expect(at(1900)).toBe("parachute");

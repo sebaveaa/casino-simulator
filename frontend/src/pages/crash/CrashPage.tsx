@@ -9,15 +9,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link } from "react-router";
 import { ApiError, useApi } from "../../api";
 import { newUuid } from "../../api/uuid";
-import {
-  BALANCE_LOADING,
-  useApplyBalance,
-  useBalance,
-  useRefreshBalance,
-} from "../../app/useBalance";
+import { useApplyBalance, useRefreshBalance } from "../../app/useBalance";
+import { BackLink, PageHead } from "../PageHead";
 import "./crash.css";
 import { BetPanel } from "./BetPanel";
 import { Countdown } from "./Countdown";
@@ -93,7 +88,6 @@ function TakeoffBar({
 export function CrashPage({ config }: { config: CrashGameConfig }) {
   const { game, title, stageLabel, Stage, impactText, capText } = config;
   const api = useApi();
-  const balanceText = useBalance();
   const refreshBalance = useRefreshBalance();
   const applyBalance = useApplyBalance();
 
@@ -106,6 +100,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
   const [history, setHistory] = useState<CrashRound[]>([]);
+  const [expiredRoundId, setExpiredRoundId] = useState<string | null>(null);
 
   const [amountText, setAmountText] = useState(DEFAULT_STAKE);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -211,6 +206,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
     status === "open" &&
     round !== null &&
     limits !== null &&
+    expiredRoundId !== round.id &&
     serverNow() < Date.parse(round.closesAt);
   const canCashOut = status === "closed" && myBet?.status === "pending";
   // The round left the betting window (flying or finished), regardless of whether we bet.
@@ -352,44 +348,16 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
 
   return (
     <div className="crash">
-      <Link to="/games/mini" className="back-link">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M10 3L5 8l5 5" />
-        </svg>
-        Minijuegos
-      </Link>
+      <BackLink to="/games/mini">Volver a minijuegos</BackLink>
 
-      <header className="crash-head">
-        <h1>{title}</h1>
-        <span className="crash-pill-live">
-          <span className="crash-live-dot" aria-hidden="true" />
-          Crash · en vivo
-        </span>
-        <span className="crash-sticker amount">Hasta 20,00x</span>
-        <p className="crash-balance">
-          Saldo:{" "}
-          <strong className="amount" data-loading={balanceText === BALANCE_LOADING || undefined}>
-            {balanceText}
-          </strong>{" "}
-          créditos
-        </p>
+      <PageHead title={<span className="underline">{title}</span>} sticker="Hasta 20,00x">
         <p className="crash-connection" role="status">
           {reconnecting ? "Reconectando…" : ""}
         </p>
-      </header>
+      </PageHead>
 
       <div className="crash-main">
-        <section className="crash-stage" aria-label={stageLabel} data-phase={phase}>
+        <section className="crash-stage rise-in" aria-label={stageLabel} data-phase={phase}>
           <div className="crash-screen">
             <Stage phase={phase} hundredths={hundredths} roundId={roundId} />
             <div className="crash-score">
@@ -407,8 +375,16 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
           )}
         </section>
 
-        <aside className="crash-side" aria-label="Tu apuesta" data-phase={phase}>
-          <p className="crash-howto">{HOW_TO}</p>
+        <aside
+          className="crash-side rise-in"
+          style={{ "--i": 1 } as CSSProperties}
+          aria-label="Tu apuesta"
+          data-phase={phase}
+        >
+          <details className="crash-howto-details">
+            <summary>¿Cómo jugar?</summary>
+            <p className="crash-howto">{HOW_TO}</p>
+          </details>
 
           {/* Puede apostar: cuenta regresiva y formulario. */}
           {bettingOpen && !myBet && (
@@ -420,6 +396,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
                     key={round?.id}
                     deadlineMs={Date.parse(round?.closesAt ?? "")}
                     now={serverNow}
+                    onExpire={() => round && setExpiredRoundId(round.id)}
                   />{" "}
                   s
                 </p>
@@ -502,7 +479,11 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
           )}
 
           {round && (
-            <CrashFairness serverSeedHash={round.serverSeedHash} serverSeed={round.serverSeed} />
+            <CrashFairness
+              roundId={round.id}
+              serverSeedHash={round.serverSeedHash}
+              serverSeed={round.serverSeed}
+            />
           )}
         </aside>
         <CrashHistory rounds={history} />

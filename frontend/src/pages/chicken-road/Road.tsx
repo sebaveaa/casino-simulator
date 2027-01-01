@@ -1,5 +1,5 @@
 import { CHICKEN_ROAD_MULTIPLIERS, LANE_COUNT } from "@casino/shared";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { BurstArt, CarArt, CheckArt, ChickenArt, FeatherArt, FlagArt, SparkleArt } from "./art";
 import { formatMultiplier } from "./format";
 import type { ChickenRoadView } from "./useChickenRoad";
@@ -73,11 +73,28 @@ function chickenX(position: number): string {
  * and the finish. It only draws the state the server returned. The chicken jumps with a transform;
  * on a hit the car drops onto it and the road shakes, and a win makes it cheer.
  */
-export function Road({ view }: { view: ChickenRoadView }) {
+export function Road({
+  view,
+  onStep,
+  disabled = false,
+}: {
+  view: ChickenRoadView;
+  onStep?: () => void;
+  disabled?: boolean;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   const position = chickenPosition(view);
   const hitLane = view.kind === "over" && view.game.status === "lost" ? view.game.hitLane : null;
   const won = view.kind === "over" && view.game.status !== "lost";
   const moverStyle: CSSProperties = { transform: `translateX(${chickenX(position)})` };
+
+  // Smoothly keep the chicken centered inside horizontally scrollable mobile viewports.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof el.scrollTo !== "function") return;
+    const target = Math.max(0, (position / (LANE_COUNT + 1)) * (el.scrollWidth - el.clientWidth));
+    el.scrollTo({ left: target, behavior: "smooth" });
+  }, [position]);
 
   let cardClass = "cr-road-card";
   if (hitLane !== null) cardClass += " is-hit";
@@ -88,7 +105,7 @@ export function Road({ view }: { view: ChickenRoadView }) {
 
   return (
     <div className={cardClass}>
-      <div className="cr-road-scroll">
+      <div className="cr-road-scroll" ref={scrollRef}>
         <div className="cr-road">
           <div className="cr-start">
             <span className="cr-road-label">Salida</span>
@@ -128,6 +145,15 @@ export function Road({ view }: { view: ChickenRoadView }) {
                   <span className="cr-check" role="img" aria-label="Carril cruzado">
                     <CheckArt />
                   </span>
+                )}
+                {state === "next" && view.kind === "playing" && onStep && (
+                  <button
+                    type="button"
+                    className="cr-lane-step-btn"
+                    aria-label={`Cruzar al carril ${lane}`}
+                    disabled={disabled}
+                    onClick={onStep}
+                  />
                 )}
               </div>
             );

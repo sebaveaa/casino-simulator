@@ -31,8 +31,7 @@ export function paceOf(hundredths: number): 1 | 2 | 3 {
 // Visual effects only. The server has already resolved the round before either ending runs.
 export type Landing = "runway" | "water" | "parachute";
 export function landingFor(roundId: string | null, climb: number, hundredths: number): Landing {
-  if (climb < 0.18) return "runway";
-  if (climb < 0.46) return "water";
+  if (climb < 0.48) return "runway";
   if (hundredths >= 250) return "parachute";
   return roundId && /[13579bdf]$/i.test(roundId) ? "parachute" : "water";
 }

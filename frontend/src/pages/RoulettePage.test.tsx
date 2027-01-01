@@ -236,7 +236,7 @@ describe("RoulettePage spin", () => {
     expect(summaryItem("Saldo tras apostar").textContent).toContain("0");
     fireEvent.click(cell("Rojo"));
     expect(spinButton().disabled).toBe(true);
-    expect(screen.getByRole("alert").textContent).toBe("La apuesta total supera su saldo.");
+    expect(screen.getByRole("alert").textContent).toBe("La apuesta total supera tu saldo.");
     expect(summaryItem("Saldo tras apostar").textContent).toContain("−100");
     fireEvent.click(spinButton());
     expect(place).not.toHaveBeenCalled();
@@ -312,8 +312,8 @@ describe("RoulettePage spin", () => {
     fireEvent.click(spinButton());
     expect((await screen.findByTestId("spin-net")).textContent).toBe("−5");
     expect(getBalance).toHaveBeenCalledTimes(2);
-    // 1,000.00 minus the 5 credits lost, in the header and above the table.
-    expect(screen.getAllByText("995.00").length).toBeGreaterThanOrEqual(2);
+    // 1,000.00 minus the 5 credits lost, shown in the header balance chip.
+    expect(screen.getAllByText("995.00").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("1,000.00")).toBeNull();
   });
 
@@ -443,9 +443,9 @@ describe("RoulettePage errors and retries", () => {
   });
 
   it.each([
-    ["unauthorized", "Inicie sesión para continuar."],
+    ["unauthorized", "Inicia sesión para continuar."],
     ["invalid_request", "La apuesta no es válida."],
-    ["internal", "Ocurrió un error inesperado. Intente de nuevo."],
+    ["internal", "Ocurrió un error inesperado. Intenta de nuevo."],
   ] as const)("explains a %s error", async (code, message) => {
     const place = vi.fn<Place>().mockRejectedValue(new ApiError(code, "failed", 400));
     await renderRoulette(fakeClient(place));

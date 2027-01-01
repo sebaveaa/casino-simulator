@@ -1,6 +1,8 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sceneVariant } from "../arcade/pace";
+import { WIPE_MS } from "../arcade/Scenery";
 import { RaceTrack } from "./RaceTrack";
 import type { TrackScene } from "./trackScene";
 
@@ -131,24 +133,54 @@ describe("RaceTrack with a working scene", () => {
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
-  it("seeks to the server clock and keeps the same race when switching scenery", async () => {
-    const fake = fakeScene();
-    mocks.create.mockResolvedValue(fake.scene);
-    const props = {
-      roundId: "round-a",
-      order: ORDER,
-      startedAtMs: 3800,
-      durationMs: 10000,
-      settlesAt: new Date(12000).toISOString(),
-      now: () => 8500,
-    };
-    render(<RaceTrack {...props} />);
-    await flush();
-    const first = fake.scene.render.mock.calls.at(-1)?.[0];
-    expect(first).toMatchObject({ progress: 0.65, variant: 0, order: ORDER });
-    act(() => screen.getByRole("button", { name: "Salto Ángel" }).click());
-    expect(fake.scene.render).toHaveBeenLastCalledWith({ ...first, variant: 1 });
-    expect(fake.frames.size).toBe(1);
+  it("keeps the same scenery on reconnect and wipes automatically on a new round", async () => {
+    vi.useFakeTimers();
+    try {
+      const fake = fakeScene();
+      mocks.create.mockResolvedValue(fake.scene);
+      const firstId = "round-a";
+      const nextId = "round-b";
+      expect(sceneVariant(firstId)).not.toBe(sceneVariant(nextId));
+
+      const props = {
+        roundId: firstId,
+        order: ORDER,
+        startedAtMs: 3800,
+        durationMs: 10000,
+        settlesAt: new Date(12000).toISOString(),
+        now: () => 8500,
+      };
+      const { container, rerender } = render(<RaceTrack {...props} />);
+      await flush();
+      const first = fake.scene.render.mock.calls.at(-1)?.[0];
+      expect(first).toMatchObject({
+        progress: 0.65,
+        variant: sceneVariant(firstId),
+        order: ORDER,
+      });
+      expect(container.querySelector(".arcade-wipe")).toBeNull();
+
+      // Next round opens before the race starts: triggers the wipe and swaps at midpoint.
+      rerender(<RaceTrack {...props} roundId={nextId} order={null} startedAtMs={null} />);
+      expect(container.querySelector(".arcade-wipe")).toBeTruthy();
+      expect(fake.scene.render).toHaveBeenLastCalledWith(
+        expect.objectContaining({ variant: sceneVariant(firstId), progress: 0 }),
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(WIPE_MS / 2);
+      });
+      expect(fake.scene.render).toHaveBeenLastCalledWith(
+        expect.objectContaining({ variant: sceneVariant(nextId), progress: 0 }),
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(WIPE_MS / 2);
+      });
+      expect(container.querySelector(".arcade-wipe")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows the final positions at once for a late joiner", async () => {

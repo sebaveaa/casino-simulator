@@ -27,9 +27,9 @@ const configSchema = z
       )
       .pipe(z.array(z.string()).min(1, "must list at least one origin")),
     PROCESS_ROLE: z.enum(["api", "worker"]).default("api"),
-    RACE_BETTING_WINDOW_SECONDS: seconds.default(30),
+    RACE_BETTING_WINDOW_SECONDS: seconds.default(15),
     RACE_DURATION_SECONDS: seconds.default(10),
-    RACE_INTERMISSION_SECONDS: secondsOrZero.default(8),
+    RACE_INTERMISSION_SECONDS: secondsOrZero.default(4),
     RACE_MIN_STAKE: stakeSchema.default(100n),
     RACE_MAX_STAKE: stakeSchema.default(100000n),
   })

@@ -264,12 +264,12 @@ describe("mock API client races", () => {
     unwatch();
   });
 
-  it("keeps a settled round current for 8 seconds by default before opening the next", async () => {
+  it("keeps a settled round current for 4 seconds by default before opening the next", async () => {
     const api = createMockApiClient({ race: { windowMs: WINDOW, durationMs: DURATION } });
     const round = await openRound(api);
     await step(api, WINDOW);
     await step(api, DURATION);
-    expect((await step(api, 7999)).round).toMatchObject({ id: round.id, status: "settled" });
+    expect((await step(api, 3999)).round).toMatchObject({ id: round.id, status: "settled" });
     const next = (await step(api, 1)).round;
     expect(next?.status).toBe("open");
     expect(next?.id).not.toBe(round.id);

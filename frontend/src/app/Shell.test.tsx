@@ -69,4 +69,26 @@ describe("Shell", () => {
     expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
     expect(within(header).getByRole("link", { name: "Iniciar sesión" })).toBeTruthy();
   });
+
+  it("shows a collapsible Minijuegos submenu inside the Juegos dropdown", () => {
+    renderAt("/");
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+    const gamesDropdown = nav.querySelector("details.nav-games") as HTMLDetailsElement;
+    const subGames = gamesDropdown.querySelector("details.nav-subgames") as HTMLDetailsElement;
+    expect(gamesDropdown).toBeTruthy();
+    expect(subGames).toBeTruthy();
+    expect(within(subGames).getByText("Minijuegos")).toBeTruthy();
+    expect(within(subGames).getByRole("link", { name: "Ver todos" }).getAttribute("href")).toBe(
+      "/games/mini",
+    );
+    expect(
+      within(subGames).getByRole("link", { name: "Cruza la Calle" }).getAttribute("href"),
+    ).toBe("/games/mini/chicken-road");
+    expect(
+      within(subGames).getByRole("link", { name: "Guacharasaurio" }).getAttribute("href"),
+    ).toBe("/games/mini/dino-crash");
+    expect(within(subGames).getByRole("link", { name: "Despegue" }).getAttribute("href")).toBe(
+      "/games/mini/aviator",
+    );
+  });
 });

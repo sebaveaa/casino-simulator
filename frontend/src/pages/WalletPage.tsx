@@ -31,11 +31,11 @@ const PAGE_SIZE = 10;
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.code === "network") return "No hay conexión con el servidor. Intente de nuevo.";
-    if (error.code === "unauthorized") return "Inicie sesión para continuar.";
+    if (error.code === "network") return "No hay conexión con el servidor. Intenta de nuevo.";
+    if (error.code === "unauthorized") return "Inicia sesión para continuar.";
     if (error.code === "invalid_request") return "El monto no es válido.";
   }
-  return "Ocurrió un error inesperado. Intente de nuevo.";
+  return "Ocurrió un error inesperado. Intenta de nuevo.";
 }
 
 function signedCredits(amount: string): string {
@@ -112,7 +112,7 @@ export function WalletPage() {
     if (pending) return;
     const amount = creditsToAmount(amountText);
     if (amount === null) {
-      setFieldError("Ingrese un monto mayor que cero, con hasta dos decimales.");
+      setFieldError("Ingresa un monto mayor que cero, con hasta dos decimales.");
       setStatus(null);
       return;
     }

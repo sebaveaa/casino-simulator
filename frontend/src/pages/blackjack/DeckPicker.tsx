@@ -44,12 +44,32 @@ export function DeckPicker({
   onClose: () => void;
 }) {
   const titleId = useId();
+  const dialogRef = useRef<HTMLElement>(null);
   const current = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     current.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      const firstEl = focusable[0];
+      const lastEl = focusable.at(-1);
+      if (!firstEl || !lastEl) return;
+      if (event.shiftKey && document.activeElement === firstEl) {
+        event.preventDefault();
+        lastEl.focus();
+      } else if (!event.shiftKey && document.activeElement === lastEl) {
+        event.preventDefault();
+        firstEl.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -57,7 +77,13 @@ export function DeckPicker({
 
   return (
     <div className="bj-result-backdrop">
-      <section role="dialog" aria-labelledby={titleId} className="bj-decks">
+      <section
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="bj-decks"
+      >
         <h2 id={titleId} className="bj-decks-title">
           Mazos
         </h2>

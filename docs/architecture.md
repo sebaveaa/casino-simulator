@@ -1,6 +1,6 @@
 # Arquitectura actual del repositorio
 
-Este documento resume el **estado implementado hoy** en el código fuente (puntos de entrada, módulos activos, canales en tiempo real, contratos y brechas respecto al diseño académico en [`README.md`](../README.md)). Para las invariantes y reglas de trabajo, consulta [`AGENTS.md`](../AGENTS.md).
+Este documento resume el **estado implementado hoy** en el código fuente (puntos de entrada, módulos activos, canales en tiempo real, contratos y brechas respecto al diseño académico en [`design.md`](design.md); para la vista general de portafolio, ver [`../README.md`](../README.md)). Para las invariantes y reglas de trabajo, consulta [`AGENTS.md`](../AGENTS.md).
 
 ---
 
@@ -13,7 +13,7 @@ El monorepo usa npm workspaces (`shared`, `backend`, `frontend`):
 | `shared/` | `@casino/shared` | [`shared/src/index.ts`](../shared/src/index.ts) | Tipos, esquemas Zod, dinero (`Money` en unidades menores), RNG *provably fair*, rutas HTTP (`apiPaths`) y reglas puras de juego. |
 | `backend/` | `@casino/backend` | [`backend/main.ts`](../backend/main.ts) | API HTTP Fastify (`PROCESS_ROLE=api`) y proceso worker (`PROCESS_ROLE=worker`), persistencia PostgreSQL (Kysely) y Redis pub/sub. |
 | `frontend/` | `@casino/frontend` | [`frontend/src/main.tsx`](../frontend/src/main.tsx) | SPA React + Vite (`react-router`, PixiJS v8 para ruleta/carreras, CSS/SVG para blackjack y minijuegos). Usa mock en memoria salvo que `VITE_API_URL` apunte a la API. |
-| `load/` | — | [`load/crash-load.js`](../load/crash-load.js) | Pruebas de carga en k6 para Crash ([`load/README.md`](../load/README.md)). |
+| `load/` | — | [`load/crash-load.js`](../load/crash-load.js) | Pruebas de carga en k6 para Crash (`crash-load.js`) y Carreras con SSE (`races-load.js`), además de la conciliación SQL (`reconcile.sql`) ([`load/README.md`](../load/README.md)). |
 
 ---
 
@@ -34,6 +34,7 @@ El servidor HTTP se ensambla en [`buildApp`](../backend/platform/app.ts) y regis
 - **Tiempo real (`backend/realtime/`):**
   - SSE de carreras (`GET /races/stream`) suscrito al canal Redis `races` ([`redis-race-events.ts`](../backend/realtime/redis-race-events.ts)).
   - SSE de Crash (`GET /games/crash/:game/events`) suscrito al canal Redis `crash` con envolvente `{ game, event }` ([`redis-crash-events.ts`](../backend/realtime/redis-crash-events.ts)).
+- **Backoffice (`backend/backoffice/`):** `GET /admin/results`, `GET /admin/activity`, `GET /admin/activity/:id`, `GET /admin/operations`, `GET /admin/rounds/:id` (requiere rol `operator` o `admin`; operación documentada en [`docs/backoffice.md`](backoffice.md)).
 - **Worker (`backend/worker/main.ts`):** ejecuta el ciclo de rondas de carreras (`advanceRaces`) y un ciclo independiente por cada juego de `CRASH_GAMES` (`advanceCrash`).
 
 ---
@@ -69,8 +70,8 @@ Las migraciones viven registradas explícitamente en [`backend/db/migrations/ind
 
 ## 5. Frontend y verificación *provably fair*
 
-- **Rutas ([`frontend/src/app/routes.tsx`](../frontend/src/app/routes.tsx)):** `/`, `/login`, `/register`, `/wallet`, `/games/roulette`, `/games/races`, `/games/mini`, `/games/mini/chicken-road`, `/games/mini/dino-crash`, `/games/mini/aviator`, `/games/blackjack`.
-- **Verificador en el navegador:** no existe una ruta global `/verify`; cada juego renderiza su bloque de verificación inline usando las funciones puras de `@casino/shared` (`FairnessDetails.tsx`, `RaceFairness.tsx`, `FairnessBlock.tsx`, `CrashFairness.tsx` y `BlackjackPage.tsx`).
+- **Rutas ([`frontend/src/app/routes.tsx`](../frontend/src/app/routes.tsx)):** `/`, `/login`, `/register`, `/wallet`, `/verify`, `/games/roulette`, `/games/races`, `/games/mini`, `/games/mini/chicken-road`, `/games/mini/dino-crash`, `/games/mini/aviator`, `/games/blackjack`, `/admin`, `/admin/activity/:id`, `/admin/rounds/:id`.
+- **Verificador en el navegador:** existe la ruta pública `/verify` y, además, cada juego renderiza su bloque de verificación inline enlazado a `/verify` usando las funciones puras de `@casino/shared` (`FairnessDetails.tsx`, `RaceFairness.tsx`, `FairnessBlock.tsx` y `CrashFairness.tsx`).
 
 ---
 
@@ -78,6 +79,6 @@ Las migraciones viven registradas explícitamente en [`backend/db/migrations/ind
 
 Los siguientes elementos descritos en `README.md` corresponden a alcance futuro o aún no están implementados en el código:
 
-- **Módulo Admin y retiros:** no hay rutas ni UI de administración ni endpoints de retiro en `backend/payments/`.
+- **Retiros (withdrawals):** `backend/payments/` solo expone depósitos simulados; aún no hay endpoints ni UI de retiros.
 - **Rate limiting en API:** pendiente. Carreras y Crash tienen contadores SSE independientes. Cada uno limita a tres las conexiones simultáneas por usuario y proceso de la API.
 - **Infraestructura como código (`infra/`):** Terraform mantiene ECR, S3 y CloudFront y permite crear y retirar ECS Fargate, ALB y ElastiCache entre sesiones. PostgreSQL se administra en Supabase. La [guía de despliegue](../infra/README.md) describe la operación. Para desarrollo local se usa [`docker-compose.yml`](../docker-compose.yml).

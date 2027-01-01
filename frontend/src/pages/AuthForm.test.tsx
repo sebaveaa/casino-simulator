@@ -68,8 +68,8 @@ describe("LoginPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
-    expect(screen.getByText("Ingrese un correo electrónico válido.")).toBeTruthy();
-    expect(screen.getByText("Ingrese su contraseña.")).toBeTruthy();
+    expect(screen.getByText("Ingresa un correo electrónico válido.")).toBeTruthy();
+    expect(screen.getByText("Ingresa tu contraseña.")).toBeTruthy();
     expect(login).not.toHaveBeenCalled();
   });
 
@@ -159,8 +159,8 @@ describe("RegisterPage", () => {
     fill("Repetir contraseña", "different");
     fireEvent.click(screen.getByRole("button", { name: "Crear cuenta" }));
 
-    expect(screen.getByText("Ingrese un correo electrónico válido.")).toBeTruthy();
-    expect(screen.getByText(/La contraseña debe tener entre 8 y 72 bytes/)).toBeTruthy();
+    expect(screen.getByText("Ingresa un correo electrónico válido.")).toBeTruthy();
+    expect(screen.getByText(/La contraseña debe tener entre 8 y 72 caracteres/)).toBeTruthy();
     expect(screen.getByText("Las contraseñas no coinciden.")).toBeTruthy();
     expect(register).not.toHaveBeenCalled();
   });

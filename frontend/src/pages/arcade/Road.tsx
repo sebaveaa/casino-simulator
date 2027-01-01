@@ -5,20 +5,33 @@ import { Road as Fallback } from "../chicken-road/Road";
 import { type ChickenRoadView, REVEAL_MS } from "../chicken-road/useChickenRoad";
 import { sceneIndex } from "./pace";
 import { animate, panorama } from "./panorama";
-import { Scenery, useReducedMotion } from "./Scenery";
+import { SceneWipe, useAutoScene, useReducedMotion } from "./Scenery";
 import { laneX, street } from "./street";
 
-type Props = { view: ChickenRoadView; onStep?: () => void; disabled?: boolean };
+const SCENES = ["Caracas en miniatura", "Sushi de medianoche"] as const;
+
+type Props = {
+  view: ChickenRoadView;
+  nextNonce?: number | null;
+  onStep?: () => void;
+  disabled?: boolean;
+};
 
 export function Road(props: Props) {
-  const { view, onStep, disabled } = props;
+  const { view, nextNonce = null, onStep, disabled } = props;
   const game = view.kind === "bet" ? null : view.game;
   const hit = game?.status === "lost" ? game.hitLane : 0;
   const step = hit || game?.lanesCrossed || 0;
   const id = game?.gameId ?? "";
   const status = game?.status;
-  const [scene, change] = useState(0);
   const reduced = useReducedMotion();
+  const sceneKey = id || (nextNonce !== null ? `next:${nextNonce}` : null);
+  const targetScene = game
+    ? game.fairness.nonce % SCENES.length
+    : nextNonce !== null
+      ? nextNonce % SCENES.length
+      : 0;
+  const { scene, wipe } = useAutoScene(sceneKey, targetScene, reduced);
   const canvas = useRef<HTMLCanvasElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const last = useRef({ id: "", step: 0, entries: [] as number[] });
@@ -79,13 +92,9 @@ export function Road(props: Props) {
   if (fallback) return <Fallback {...props} />;
   return (
     <>
-      <Scenery
-        names={["Caracas en miniatura", "Sushi de medianoche"]}
-        selected={scene}
-        onChange={change}
-      />
-      <div className="arcade-film">
+      <div className="arcade-film" data-scene={SCENES[scene]}>
         <canvas ref={canvas} />
+        <SceneWipe wipe={wipe} names={SCENES} />
         <span className="arcade-sr">
           Carriles y multiplicadores.{" "}
           {CHICKEN_ROAD_MULTIPLIERS.map((m, i) => `${i + 1} · ${formatMultiplier(m)}`).join(", ")}.

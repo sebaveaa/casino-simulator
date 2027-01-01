@@ -2245,38 +2245,6 @@ main {
   gap: 24px;
 }
 
-.cr-title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.cr-title-row h1 {
-  margin: 0;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.cr-pill {
-  padding: 2px 12px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-pill);
-  background: var(--chalk);
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.cr-top-sticker {
-  padding: 4px 12px;
-  border: var(--outline);
-  border-radius: var(--radius-pill);
-  background: var(--sun);
-  box-shadow: var(--shadow-sm);
-  transform: rotate(-3deg);
-}
-
 .cr-content {
   display: flex;
   flex-wrap: wrap;
@@ -3223,53 +3191,6 @@ main {
  * `cr-big-mult`, `cr-prize`, `cr-paytable-*`, `cr-history-*`, …). Everything here is scoped under
  * `.chicken-road`, so the Blackjack table keeps the base rules above.
  */
-.chicken-road .cr-title-row {
-  gap: 12px 14px;
-}
-
-.cr-title-badge {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border: var(--outline);
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow: var(--shadow-sm);
-  transform: rotate(-6deg);
-}
-
-.cr-title-badge-art {
-  width: 44px;
-  height: 44px;
-  animation: cr-badge-bob 2.4s ease-in-out infinite;
-}
-
-@keyframes cr-badge-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
-.chicken-road .cr-top-sticker {
-  animation: cr-sticker-float 3.2s ease-in-out infinite;
-}
-
-@keyframes cr-sticker-float {
-  0%,
-  100% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: rotate(-3deg) translateY(-4px);
-  }
-}
-
 /* The panel's top band tells the state: sun to bet or after a win, tomato in play, ink on a loss. */
 .chicken-road .cr-panel {
   --cr-band: var(--sun);
@@ -3459,21 +3380,9 @@ main {
   .chicken-road .cr-panel {
     padding: 28px 18px 18px;
   }
-
-  .cr-title-badge {
-    width: 48px;
-    height: 48px;
-  }
-
-  .cr-title-badge-art {
-    width: 34px;
-    height: 34px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cr-title-badge-art,
-  .chicken-road .cr-top-sticker,
   .chicken-road .cr-cashout::after,
   .chicken-road .cr-big-mult,
   .cr-result-sticker {
@@ -3496,8 +3405,7 @@ main {
   .cr-chicken,
   .cr-chicken.is-hit,
   .cr-hit-car,
-  .cr-paf,
-  .cr-top-sticker {
+  .cr-paf {
     animation: none;
   }
 

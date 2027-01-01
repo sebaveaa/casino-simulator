@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import { MiniGameArt, type MiniGameId } from "./mini-games/MiniGameArt";
+import { BackLink } from "./PageHead";
 
 /** Background of a card's illustration panel; each maps to a `.tone-*` class. */
 type PanelTone = "sun" | "tomato" | "ink";
@@ -115,22 +116,7 @@ export function MiniGameCard({ game }: { game: MiniGameEntry }) {
 export function MiniGamesPage() {
   return (
     <div className="mini-games">
-      <Link to="/" className="back-link">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M10 3L5 8l5 5" />
-        </svg>
-        Volver al inicio
-      </Link>
+      <BackLink to="/">Volver al inicio</BackLink>
 
       <section className="hero">
         <span className="hero-sticker">3 retos · una sola billetera</span>

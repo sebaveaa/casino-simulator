@@ -6,89 +6,6 @@
   gap: 24px;
 }
 
-/* Header: title, the live pill, the top-multiplier sticker and the balance chip. */
-.crash-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 14px;
-}
-
-.crash-head h1 {
-  margin: 0;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.crash-pill-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 12px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-pill);
-  background: var(--chalk);
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-/* An on-air light: the rounds are shared and always running. */
-.crash-live-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--tomato);
-  animation: crash-live 1.4s ease-in-out infinite;
-}
-
-@keyframes crash-live {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(0.6);
-  }
-}
-
-.crash-sticker {
-  padding: 4px 12px;
-  border: var(--outline);
-  border-radius: var(--radius-pill);
-  background: var(--sun);
-  box-shadow: var(--shadow-sm);
-  font-size: 0.95rem;
-  transform: rotate(-3deg);
-  animation: crash-sticker-float 3.2s ease-in-out infinite;
-}
-
-@keyframes crash-sticker-float {
-  0%,
-  100% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: rotate(-3deg) translateY(-4px);
-  }
-}
-
-.crash-balance {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 0 auto;
-  padding: 6px 14px;
-  border: var(--outline);
-  border-radius: var(--radius-pill);
-  background: var(--chalk);
-  box-shadow: var(--shadow-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 /* Only shows while the live stream reconnects. */
 .crash-connection {
   margin: 0;
@@ -634,6 +551,31 @@
   inherits: true;
   initial-value: 0;
 }
+@property --range {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --peaks {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --sunset {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --night {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --orbit {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 .crash-scene {
   --run: 33;
   overflow: hidden;
@@ -647,7 +589,12 @@
 .crash-scene[data-phase="flying"] {
   transition:
     --crash-travel 95ms linear,
-    --climb 95ms linear;
+    --climb 95ms linear,
+    --range 95ms linear,
+    --peaks 95ms linear,
+    --sunset 95ms linear,
+    --night 95ms linear,
+    --orbit 95ms linear;
 }
 .crash-sun {
   position: absolute;
@@ -707,8 +654,8 @@
   transform: translateY(calc(var(--climb) * 220px));
 }
 .crash-scene .airfield {
-  /* Keep a strip of runway in view while the wheels are still close to the ground. */
-  transform: translateY(calc(var(--climb) * var(--climb) * 520px));
+  /* Keep the runway in view during early takeoff, then clear the entire airport before water landings. */
+  transform: translateY(calc(var(--climb) * var(--climb) * 950px));
 }
 .crash-scene-plane:is([data-ending="water"], [data-ending="parachute"]) .airfield {
   transform: translateY(520px);
@@ -747,31 +694,36 @@
 .crash-scene-plane .night-sky {
   opacity: var(--night);
 }
+.crash-scene-plane .stars {
+  opacity: calc(0.15 * var(--sunset) + 0.85 * var(--night));
+}
 .crash-scene-plane .summits {
-  opacity: var(--peaks);
+  opacity: calc(var(--peaks) * (1 - var(--orbit)));
   transform: translateY(
-    calc((1 - var(--peaks)) * 160px + var(--sunset) * 63px + var(--night) * 152px)
+    calc((1 - var(--peaks)) * 180px + var(--sunset) * 55px + var(--night) * 210px)
   );
 }
 .crash-scene-plane .ridge {
-  transform: translateX(calc(-320px * var(--range)));
+  transform: translateX(calc(-1px * mod(320 * var(--range), 1000)));
 }
 .crash-scene-plane .cloud-sea {
-  transform: translateX(calc(-515px * min(var(--range), 1.94)));
+  transform: translateX(calc(-1px * mod(515 * var(--range), 1000)));
 }
 .crash-scene-plane .blue-planet {
+  opacity: var(--orbit);
   transform: translateY(calc((1 - var(--orbit)) * 170px));
 }
 .crash-scene-plane .continents {
-  transform: translateX(calc(-230px * var(--range)));
+  transform: translateX(calc(-1px * mod(230 * var(--range), 1000)));
 }
 .crash-satellite {
   position: absolute;
-  width: 10%;
-  left: 67%;
-  top: 41%;
-  opacity: var(--night);
-  transform: translate(calc(95cqw - var(--range) * 49cqw), calc(28% * var(--orbit)));
+  width: 9%;
+  left: 72%;
+  top: 14%;
+  opacity: var(--orbit);
+  transform: translate(calc(24cqw - var(--orbit) * 34cqw), calc(-10% * var(--orbit)))
+    rotate(calc(-8deg + 14deg * var(--orbit)));
 }
 .crash-scene-plane[data-phase="flying"]
   :is(.ridge, .cloud-sea, .continents, .crash-satellite, .summits, .blue-planet) {
@@ -920,8 +872,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .crash-live-dot,
-  .crash-sticker,
   .crash-stage[data-phase="flying"] .crash-phase::before,
   .crash .crash-cashout::after,
   .crash-result,

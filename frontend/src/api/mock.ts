@@ -1,3 +1,4 @@
+import type { Role } from "@casino/shared";
 import {
   type AuthResponse,
   type BalanceResponse,
@@ -82,14 +83,79 @@ import {
 } from "@casino/shared";
 import { createUnsignedJwt } from "../session/jwt";
 import { type ApiClient, ApiError } from "./client";
+import {
+  buildMockBackofficeActivityDetail,
+  buildMockBackofficeActivityList,
+  buildMockBackofficeOperations,
+  buildMockBackofficeResults,
+  buildMockBackofficeRoundDetail,
+} from "./mock-backoffice";
 import { newUuid } from "./uuid";
+
+export const DEMO_USER_EMAIL = "demo@casino.cloud";
+export const DEMO_USER_PASSWORD = "demo-password-123";
+export const MOCK_STORAGE_KEY = "casino.mock.state.v1";
+
+const DEMO_USER_ID = "00000000-0000-4000-8000-000000000001";
+
+/** Removes persisted mock state from `localStorage` so the demo starts fresh. */
+export function clearMockStorage(): void {
+  try {
+    localStorage.removeItem(MOCK_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors (private browsing / restricted environments).
+  }
+}
+
+interface PersistedMockState {
+  balance: string;
+  transactions: Transaction[];
+  users: [string, { id: string; password: string; role: Role }][];
+  seedPair?: { id: string; serverSeed: string; nextNonce: number };
+}
+
+function loadMockState(): PersistedMockState | null {
+  try {
+    const raw = localStorage.getItem(MOCK_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const obj = parsed as Partial<PersistedMockState>;
+    if (typeof obj.balance !== "string" || !/^\d+$/.test(obj.balance)) return null;
+    if (!Array.isArray(obj.transactions) || !Array.isArray(obj.users)) return null;
+    const seedPair =
+      obj.seedPair &&
+      typeof obj.seedPair.id === "string" &&
+      typeof obj.seedPair.serverSeed === "string" &&
+      Number.isSafeInteger(obj.seedPair.nextNonce) &&
+      obj.seedPair.nextNonce >= 0
+        ? obj.seedPair
+        : undefined;
+    return {
+      balance: obj.balance,
+      transactions: obj.transactions,
+      users: obj.users,
+      seedPair,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveMockState(state: PersistedMockState): void {
+  try {
+    localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore quota or storage errors in restricted environments.
+  }
+}
 
 const STARTING_BALANCE = 100000n;
 const TOKEN_LIFETIME_SECONDS = 3600;
 const MOCK_CLIENT_SEED = "mock-client-seed";
-const DEFAULT_RACE_WINDOW_MS = 30000;
+const DEFAULT_RACE_WINDOW_MS = 15000;
 const DEFAULT_RACE_DURATION_MS = 10000;
-const DEFAULT_RACE_INTERMISSION_MS = 8000;
+const DEFAULT_RACE_INTERMISSION_MS = 4000;
 const MIN_RACE_STAKE = 100n;
 const MAX_RACE_STAKE = 100000n;
 
@@ -295,6 +361,7 @@ export function createMockApiClient(
   options: {
     delayMs?: number;
     startingBalance?: bigint;
+    persist?: boolean;
     chickenRoads?: (number | null)[];
     blackjackShoes?: number[][];
     blackjackShoeDealt?: number;
@@ -302,22 +369,42 @@ export function createMockApiClient(
   } = {},
 ): ApiClient {
   const delayMs = options.delayMs ?? 0;
+  const persist = options.persist ?? false;
   const windowMs = options.race?.windowMs ?? DEFAULT_RACE_WINDOW_MS;
   const durationMs = options.race?.durationMs ?? DEFAULT_RACE_DURATION_MS;
   const intermissionMs = options.race?.intermissionMs ?? DEFAULT_RACE_INTERMISSION_MS;
   const startDelayMs = options.race?.startDelayMs ?? 0;
-  let balance = options.startingBalance ?? STARTING_BALANCE;
+  const saved = persist ? loadMockState() : null;
+  let balance = saved ? BigInt(saved.balance) : (options.startingBalance ?? STARTING_BALANCE);
   const fixedRoads = [...(options.chickenRoads ?? [])];
   const fixedShoes = [...(options.blackjackShoes ?? [])];
-  const transactions: Transaction[] = [];
+  const transactions: Transaction[] = saved ? [...saved.transactions] : [];
   const deposits = new Map<string, DepositResponse>();
   const bets = new Map<string, { request: RouletteBetRequest; response: RouletteBetResponse }>();
 
   // email -> account. Passwords are kept in plain text: this is a dev-only stand-in.
-  const users = new Map<string, { id: string; password: string }>();
+  const users = new Map<string, { id: string; password: string; role: Role }>(saved?.users ?? []);
+  if (!users.has(DEMO_USER_EMAIL)) {
+    users.set(DEMO_USER_EMAIL, {
+      id: DEMO_USER_ID,
+      password: DEMO_USER_PASSWORD,
+      role: "operator",
+    });
+  }
 
-  // The one Chicken Road seed pair, and the games in the order they started.
-  const seedPair = { id: newUuid(), serverSeed: newUuid(), nextNonce: 0 };
+  // The shared active seed pair (roulette, Chicken Road and Blackjack).
+  let seedPair = saved?.seedPair ?? { id: newUuid(), serverSeed: randomHex(32), nextNonce: 0 };
+
+  function persistNow(): void {
+    if (!persist) return;
+    saveMockState({
+      balance: balance.toString(),
+      transactions,
+      users: Array.from(users.entries()),
+      seedPair,
+    });
+  }
+
   const chickenGames: MockChickenGame[] = [];
 
   function findChickenGame(gameId: string): MockChickenGame {
@@ -417,13 +504,13 @@ export function createMockApiClient(
     shoe: shoeOfHand(hand),
   });
 
-  const session = (id: string, email: string): AuthResponse => ({
+  const session = (id: string, email: string, role: Role = "player"): AuthResponse => ({
     token: createUnsignedJwt({
       sub: id,
-      role: "player",
+      role,
       exp: Math.floor(Date.now() / 1000) + TOKEN_LIFETIME_SECONDS,
     }),
-    user: { id, email, role: "player" },
+    user: { id, email, role },
   });
 
   function record(type: Transaction["type"], amount: bigint, betId: string | null): string {
@@ -435,6 +522,7 @@ export function createMockApiClient(
       betId,
       createdAt: new Date().toISOString(),
     });
+    persistNow();
     return id;
   }
 
@@ -695,16 +783,32 @@ export function createMockApiClient(
     state.ready = openCrashRound(game);
   }
 
-  async function staffOnly(): Promise<never> {
-    throw new ApiError("forbidden", "Insufficient permissions", 403);
-  }
-
   return {
-    getBackofficeResults: staffOnly,
-    listBackofficeActivity: staffOnly,
-    getBackofficeActivity: staffOnly,
-    getBackofficeOperations: staffOnly,
-    getBackofficeRound: staffOnly,
+    isDemo: true,
+    async getBackofficeResults(date: string) {
+      await sleep(delayMs);
+      return buildMockBackofficeResults(date, transactions);
+    },
+    async listBackofficeActivity(query) {
+      await sleep(delayMs);
+      return buildMockBackofficeActivityList(query, transactions);
+    },
+    async getBackofficeActivity(id: string) {
+      await sleep(delayMs);
+      const detail = buildMockBackofficeActivityDetail(id, transactions);
+      if (!detail) throw new ApiError("not_found", "Activity not found", 404);
+      return detail;
+    },
+    async getBackofficeOperations() {
+      await sleep(delayMs);
+      return buildMockBackofficeOperations(transactions);
+    },
+    async getBackofficeRound(id: string) {
+      await sleep(delayMs);
+      const detail = buildMockBackofficeRoundDetail(id);
+      if (!detail) throw new ApiError("not_found", "Round not found", 404);
+      return detail;
+    },
     async register(body: RegisterRequest) {
       await sleep(delayMs);
       const email = body.email.trim().toLowerCase();
@@ -712,8 +816,9 @@ export function createMockApiClient(
         throw new ApiError("conflict", "An account with this email already exists", 409);
       }
       const id = newUuid();
-      users.set(email, { id, password: body.password });
-      return session(id, email);
+      users.set(email, { id, password: body.password, role: "player" });
+      persistNow();
+      return session(id, email, "player");
     },
     async login(body: LoginRequest) {
       await sleep(delayMs);
@@ -722,7 +827,7 @@ export function createMockApiClient(
       if (!user || user.password !== body.password) {
         throw new ApiError("unauthorized", "Invalid email or password", 401);
       }
-      return session(user.id, email);
+      return session(user.id, email, user.role);
     },
     async getBalance(): Promise<BalanceResponse> {
       await sleep(delayMs);
@@ -781,10 +886,11 @@ export function createMockApiClient(
       if (stake > balance) {
         throw new ApiError("insufficient_funds", "Insufficient funds", 422);
       }
+      const nonce = seedPair.nextNonce++;
       const seed = {
-        serverSeed: newUuid(),
+        serverSeed: seedPair.serverSeed,
         clientSeed: MOCK_CLIENT_SEED,
-        nonce: bets.size,
+        nonce,
       };
       const result = roulette.resolve(spin[0] ?? never(), createRng(await computeOutcome(seed)));
       const { payouts, total: payout } = spinPayouts(spin, result);
@@ -795,6 +901,7 @@ export function createMockApiClient(
         balance += payout;
         record("payout", payout, betId);
       }
+      persistNow();
       const response: RouletteBetResponse = {
         betId,
         result,
@@ -803,7 +910,7 @@ export function createMockApiClient(
         payout: toAmount(payout),
         balance: toAmount(balance),
         fairness: {
-          seedPairId: newUuid(),
+          seedPairId: seedPair.id,
           serverSeedHash: await hashServerSeed(seed.serverSeed),
           clientSeed: seed.clientSeed,
           nonce: seed.nonce,
@@ -903,6 +1010,35 @@ export function createMockApiClient(
         serverSeedHash: await hashServerSeed(seedPair.serverSeed),
         clientSeed: MOCK_CLIENT_SEED,
         nextNonce: seedPair.nextNonce,
+      };
+    },
+    async rotateSeedPair() {
+      await sleep(delayMs);
+      const activeChicken = chickenGames.some((g) => g.payout === null);
+      const activeBlackjack = blackjackHands.some((h) => h.payout === null);
+      if (activeChicken || activeBlackjack) {
+        throw conflict("Finish the game in progress before rotating seeds");
+      }
+      const previous = seedPair;
+      const revealedHash = await hashServerSeed(previous.serverSeed);
+      const next = { id: newUuid(), serverSeed: randomHex(32), nextNonce: 0 };
+      seedPair = next;
+      blackjackShoe = null;
+      persistNow();
+      return {
+        revealed: {
+          id: previous.id,
+          serverSeed: previous.serverSeed,
+          serverSeedHash: revealedHash,
+          clientSeed: MOCK_CLIENT_SEED,
+          revealedAt: new Date().toISOString(),
+        },
+        active: {
+          id: next.id,
+          serverSeedHash: await hashServerSeed(next.serverSeed),
+          clientSeed: MOCK_CLIENT_SEED,
+          nextNonce: next.nextNonce,
+        },
       };
     },
     async startChickenRoadGame(body, idempotencyKey) {

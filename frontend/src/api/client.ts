@@ -37,6 +37,7 @@ import type {
   RaceBetResponse,
   RaceEvent,
   RegisterRequest,
+  RotateSeedPairResponse,
   RouletteBetRequest,
   RouletteBetResponse,
   SeedPairResponse,
@@ -63,6 +64,8 @@ export class ApiError extends Error {
  * never change.
  */
 export interface ApiClient {
+  /** True when backed by the in-memory/localStorage demo client (no backend URL configured). */
+  readonly isDemo?: boolean;
   register(body: RegisterRequest): Promise<AuthResponse>;
   login(body: LoginRequest): Promise<AuthResponse>;
   getBackofficeResults(date: string): Promise<BackofficeResults>;
@@ -87,6 +90,8 @@ export interface ApiClient {
   ): () => void;
   /** The active seed pair: its hash is the one the next game will carry. */
   getSeedPair(): Promise<SeedPairResponse>;
+  /** Rotates the active seed pair, revealing the previous server seed for verification. */
+  rotateSeedPair(): Promise<RotateSeedPairResponse>;
   startChickenRoadGame(
     body: ChickenRoadStartRequest,
     idempotencyKey: string,

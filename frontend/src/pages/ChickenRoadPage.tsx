@@ -1,6 +1,4 @@
-import { useState } from "react";
-import { Link } from "react-router";
-import { Portrait } from "./arcade/Portrait";
+import { type CSSProperties, useState } from "react";
 import { Road } from "./arcade/Road";
 import { BetPanel } from "./chicken-road/BetPanel";
 import { FairnessBlock } from "./chicken-road/FairnessBlock";
@@ -8,6 +6,7 @@ import { GameHistory } from "./chicken-road/GameHistory";
 import { PlayingPanel } from "./chicken-road/PlayingPanel";
 import { ResultPanel } from "./chicken-road/ResultPanel";
 import { useChickenRoad } from "./chicken-road/useChickenRoad";
+import { BackLink, PageHead } from "./PageHead";
 
 /**
  * Cruza la Calle (Chicken Road). The server fixes the road when the game starts and decides every
@@ -44,40 +43,31 @@ export function ChickenRoadPage() {
 
   return (
     <div className="chicken-road">
-      <Link to="/games/mini" className="back-link">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M10 3L5 8l5 5" />
-        </svg>
-        Minijuegos
-      </Link>
+      <BackLink to="/games/mini">Volver a minijuegos</BackLink>
 
-      <header className="cr-title-row">
-        <span className="cr-title-badge" aria-hidden="true">
-          <Portrait subject="hen" className="cr-title-badge-art" />
-        </span>
-        <h1>Cruza la Calle</h1>
-        <span className="cr-pill">Por pasos</span>
-        <span className="cr-top-sticker amount">Hasta 3,66x</span>
-      </header>
+      <PageHead
+        title={
+          <>
+            Cruza la <span className="underline">Calle</span>
+          </>
+        }
+        sticker="Hasta 3,66x"
+      />
 
       <div className="cr-content">
-        <section className="cr-road-area" aria-label="Carretera">
-          <Road view={roadView} />
+        <section className="cr-road-area rise-in" aria-label="Carretera">
+          <Road
+            view={roadView}
+            nextNonce={seedPair?.nextNonce ?? null}
+            onStep={step}
+            disabled={disabled}
+          />
           <GameHistory games={history} />
         </section>
 
         <aside
-          className="cr-panel"
+          className="cr-panel rise-in"
+          style={{ "--i": 1 } as CSSProperties}
           aria-label="Tu partida"
           aria-busy={disabled || undefined}
           data-view={view.kind}

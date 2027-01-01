@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { sceneIndex } from "../arcade/pace";
-import { Scenery, useReducedMotion } from "../arcade/Scenery";
+import { sceneIndex, sceneVariant } from "../arcade/pace";
+import { SceneWipe, useAutoScene, useReducedMotion } from "../arcade/Scenery";
 import { animalName } from "./animals";
 import { trackProgress } from "./trackMotion";
 import { createTrackScene, type TrackScene } from "./trackScene";
+
+const SCENES = ["Gran Premio Salvaje", "Salto Ángel"] as const;
 
 export interface RaceTrackProps {
   /** Arrival order the server already decided (animal ids, `order[0]` wins); null before it is known. */
@@ -30,8 +32,9 @@ export function RaceTrack({
   now = Date.now,
   onFinish,
 }: RaceTrackProps) {
-  const [variant, change] = useState(0);
   const reduced = useReducedMotion();
+  const targetVariant = roundId ? sceneVariant(roundId, SCENES.length) : 0;
+  const { scene: variant, wipe } = useAutoScene(roundId ?? null, targetVariant, reduced);
   const host = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<TrackScene | null>(null);
   const [failed, setFailed] = useState(false);
@@ -114,14 +117,14 @@ export function RaceTrack({
 
   return (
     <section aria-label="Pista de carreras de animales con cinco carriles, del 1 al 5">
-      {!failed && (
-        <Scenery
-          names={["Gran Premio Salvaje", "Salto Ángel"]}
-          selected={variant}
-          onChange={change}
-        />
-      )}
-      <div ref={host} className="race-track arcade-film" hidden={failed} />
+      <div
+        ref={host}
+        className="race-track arcade-film"
+        data-scene={SCENES[variant]}
+        hidden={failed}
+      >
+        {!failed && <SceneWipe wipe={wipe} names={SCENES} />}
+      </div>
       {(failed || photo === key) && order ? (
         <ol className={failed ? "race-track-fallback" : "arcade-sr"} aria-label="Orden de llegada">
           {order.map((animal) => (

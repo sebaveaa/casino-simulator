@@ -1,8 +1,13 @@
+import { Link } from "react-router";
+import { buildVerifyUrl } from "../verifyUrl";
+
 /** "Ronda verificable": the hash before takeoff, and the seed once the round has crashed. */
 export function CrashFairness({
+  roundId,
   serverSeedHash,
   serverSeed,
 }: {
+  roundId?: string;
   serverSeedHash: string;
   serverSeed?: string;
 }) {
@@ -11,7 +16,7 @@ export function CrashFairness({
       <summary>Ronda verificable</summary>
       <p className="crash-fairness-note">
         El hash de la semilla del servidor se publica antes del despegue. Al llegar el impacto se
-        revela la semilla, con la que puede comprobar el resultado.
+        revela la semilla, con la que puedes comprobar el resultado.
       </p>
       <dl>
         <dt>Hash de la semilla del servidor</dt>
@@ -27,8 +32,12 @@ export function CrashFairness({
           </>
         )}
       </dl>
-      {/* The shared verifier (issue #15) is not built yet; this is a placeholder for its link. */}
-      <span className="crash-fairness-link">¿Cómo se verifica? (próximamente)</span>
+      <Link
+        to={buildVerifyUrl({ game: "crash", roundId, serverSeedHash, serverSeed })}
+        className="crash-fairness-link"
+      >
+        Verificar en el navegador →
+      </Link>
     </details>
   );
 }

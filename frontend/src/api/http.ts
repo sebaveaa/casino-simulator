@@ -30,6 +30,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   raceBetResponseSchema,
   raceEventSchema,
+  rotateSeedPairResponseSchema,
   rouletteBetResponseSchema,
   seedPairResponseSchema,
   transactionHistoryResponseSchema,
@@ -385,6 +386,8 @@ export function createHttpApiClient(options: HttpApiClientOptions): ApiClient {
       }),
     watchRaces,
     getSeedPair: () => request(seedPairResponseSchema, { method: "GET", path: apiPaths.seedPair }),
+    rotateSeedPair: () =>
+      request(rotateSeedPairResponseSchema, { method: "POST", path: apiPaths.seedPairRotate }),
     startChickenRoadGame: (body, idempotencyKey) =>
       request(chickenRoadStartResponseSchema, {
         method: "POST",

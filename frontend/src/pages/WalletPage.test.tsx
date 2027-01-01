@@ -157,7 +157,7 @@ describe("WalletPage", () => {
     vi.spyOn(client, "deposit").mockRejectedValue(new ApiError("unauthorized", "no", 401));
     renderWallet(client);
     submitAmount("5");
-    expect(await screen.findByText("Inicie sesión para continuar.")).toBeTruthy();
+    expect(await screen.findByText("Inicia sesión para continuar.")).toBeTruthy();
   });
 
   it("disables the button while the deposit is pending", async () => {

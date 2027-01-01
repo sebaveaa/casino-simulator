@@ -15,6 +15,11 @@ export function sceneIndex(id: string) {
   return value + 1;
 }
 
+/** Deterministic 0-based scenery variant from a public round or game identity. */
+export function sceneVariant(id: string, count = 2) {
+  return sceneIndex(id) % count;
+}
+
 // Vary the order of the three styles without rerolling on replay or seek.
 export function paceForRound(round: number) {
   const rotation = [1, 2, 0, 2, 1, 0, 1, 0, 2, 0, 1, 2];

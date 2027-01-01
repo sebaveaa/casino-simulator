@@ -10,7 +10,7 @@ import {
 } from "react";
 import { ApiError, useApi } from "../api";
 import { newUuid } from "../api/uuid";
-import { BALANCE_LOADING, useApplyBalance, useBalance, useRefreshBalance } from "../app/useBalance";
+import { useApplyBalance, useBalanceAmount, useRefreshBalance } from "../app/useBalance";
 import { BackLink, PageHead } from "./PageHead";
 import { animalName } from "./races/animals";
 import { BetPanel } from "./races/BetPanel";
@@ -28,12 +28,12 @@ const DEFAULT_STAKE = "10";
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "insufficient_funds") return "Saldo insuficiente.";
-    if (error.code === "conflict") return "Ya apostó en esta carrera.";
+    if (error.code === "conflict") return "Ya apostaste en esta carrera.";
     if (error.code === "invalid_request") return "La apuesta no es válida o la ronda ya cerró.";
-    if (error.code === "network") return "No hay conexión con el servidor. Intente de nuevo.";
-    if (error.code === "unauthorized") return "Inicie sesión para continuar.";
+    if (error.code === "network") return "No hay conexión con el servidor. Intenta de nuevo.";
+    if (error.code === "unauthorized") return "Inicia sesión para continuar.";
   }
-  return "Ocurrió un error inesperado. Intente de nuevo.";
+  return "Ocurrió un error inesperado. Intenta de nuevo.";
 }
 
 /**
@@ -43,7 +43,7 @@ function errorMessage(error: unknown): string {
  */
 export function RacesPage() {
   const api = useApi();
-  const balanceText = useBalance();
+  const balanceAmount = useBalanceAmount();
   const refreshBalance = useRefreshBalance();
   const applyBalance = useApplyBalance();
 
@@ -170,7 +170,7 @@ export function RacesPage() {
     if (submittingRef.current || !round || !bettingOpen || myBet) return;
     if (selected === null) {
       setError(null);
-      setFieldError("Elija un animal antes de apostar.");
+      setFieldError("Elige un animal antes de apostar.");
       return;
     }
     const stake = stakeFromCredits(amountText, limits);
@@ -178,7 +178,7 @@ export function RacesPage() {
       setError(null);
       setFieldError(
         limits
-          ? `Ingrese un número entero de créditos entre ${limitsInCredits(limits).min} y ${limitsInCredits(limits).max}.`
+          ? `Ingresa un número entero de créditos entre ${limitsInCredits(limits).min} y ${limitsInCredits(limits).max}.`
           : "Aún no se conocen los límites de la apuesta.",
       );
       return;
@@ -251,7 +251,7 @@ export function RacesPage() {
   } else if (!outcomeVisible) {
     if (status === "open") {
       phaseMessage = bettingOpen
-        ? "Apuestas abiertas. Elija un animal y su monto."
+        ? "Apuestas abiertas. Elige un animal y tu monto."
         : "Cerrando las apuestas…";
     } else if (status === "closed") {
       phaseMessage = "Apuestas cerradas. La carrera comienza en unos instantes.";
@@ -277,16 +277,8 @@ export function RacesPage() {
             Carreras de <span className="underline">animales</span>
           </>
         }
-        kind="Rondas en vivo"
         sticker="Paga 4,5x"
       >
-        <p className="page-head-balance">
-          Saldo:{" "}
-          <strong className="amount" data-loading={balanceText === BALANCE_LOADING || undefined}>
-            {balanceText}
-          </strong>{" "}
-          créditos
-        </p>
         <p className="races-connection" role="status">
           {reconnecting ? "Reconectando…" : ""}
         </p>
@@ -335,7 +327,7 @@ export function RacesPage() {
         <section
           className="races-side rise-in"
           style={{ "--i": 1 } as CSSProperties}
-          aria-label="Su apuesta"
+          aria-label="Tu apuesta"
         >
           {myBet && (
             <p className="races-bet-summary">
@@ -349,6 +341,7 @@ export function RacesPage() {
               locked={!bettingOpen || myBet !== null}
               submitting={submitting}
               limits={limits}
+              balanceAmount={balanceAmount}
               fieldError={fieldError}
               error={error}
               onSelect={(animal) => {
@@ -362,9 +355,13 @@ export function RacesPage() {
               onSubmit={placeBet}
             />
           )}
-          {nextRoundNotice && <p className="races-next">Podrá apostar en la siguiente ronda.</p>}
+          {nextRoundNotice && <p className="races-next">Podrás apostar en la siguiente ronda.</p>}
           {round && (
-            <RaceFairness serverSeedHash={round.serverSeedHash} serverSeed={round.serverSeed} />
+            <RaceFairness
+              roundId={round.id}
+              serverSeedHash={round.serverSeedHash}
+              serverSeed={round.serverSeed}
+            />
           )}
         </section>
       </div>

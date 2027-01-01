@@ -65,7 +65,8 @@ describe("LobbyPage", () => {
     expect(within(list).queryByText("Tragamonedas")).toBeNull();
     const mini = within(list).getByRole("link", { name: /Minijuegos/ });
     expect(mini.getAttribute("href")).toBe("/games/mini");
-    expect(within(mini).getByText("Retos rápidos, grandes premios.")).toBeTruthy();
+    expect(within(mini).getByText("20x")).toBeTruthy();
+    expect(within(mini).getByText("3 retos")).toBeTruthy();
     expect(within(mini).getByText("Nuevo")).toBeTruthy();
     expect(within(list).getAllByText("Nuevo")).toHaveLength(1);
   });
@@ -81,5 +82,16 @@ describe("LobbyPage", () => {
     expect(within(pick).getByRole("link", { name: "Abrir billetera" }).getAttribute("href")).toBe(
       "/wallet",
     );
+  });
+
+  it("shows onboarding copy, 1-click demo login and architecture pillars when logged out", () => {
+    localStorage.clear();
+    renderLobby();
+    expect(screen.queryByText("--")).toBeNull();
+    expect(screen.getByRole("button", { name: "Probar demo al instante" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Abrir verificador" }).getAttribute("href")).toBe(
+      "/verify",
+    );
+    expect(screen.getByRole("region", { name: "Arquitectura verificable" })).toBeTruthy();
   });
 });

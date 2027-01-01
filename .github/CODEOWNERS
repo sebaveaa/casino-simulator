@@ -13,6 +13,8 @@
 # /backend/worker/    @owner
 # /shared/            @owner
 # /frontend/          @owner
-# /infra/             @owner
-# /loadtests/         @owner
-# /.github/           @owner
+# /backend/backoffice/ @owner
+# /infra/              @owner
+# /load/               @owner
+# /scripts/            @owner
+# /.github/            @owner
