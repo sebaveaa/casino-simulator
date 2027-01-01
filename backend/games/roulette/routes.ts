@@ -5,10 +5,15 @@ import { parseWith, readIdempotencyKey } from "../../platform/http";
 import type { ModuleRoutes } from "../../platform/routes";
 import { placeRouletteBet } from "./place-bet";
 
-export const rouletteRoutes: ModuleRoutes = async (app, { db, services, requireAuth }) => {
+export const rouletteRoutes: ModuleRoutes = async (
+  app,
+  { db, services, requireAuth, rateLimit },
+) => {
   const { wallet, seedPairs } = services;
+  // Bets and game starts count against the per-user rate limit (README §8).
+  const betGuards = [requireAuth(), rateLimit.bets];
 
-  app.post(apiPaths.rouletteBets, { preHandler: requireAuth() }, async (request, reply) => {
+  app.post(apiPaths.rouletteBets, { preHandler: betGuards }, async (request, reply) => {
     const userId = getAuth(request).id;
     const idempotencyKey = readIdempotencyKey(request);
     const body = parseWith(rouletteBetRequestSchema, request.body);

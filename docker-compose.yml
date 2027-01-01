@@ -56,6 +56,9 @@ services:
       PORT: "3000"
       ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080
       PROCESS_ROLE: api
+      # Raise the auth limit for load tests run from one IP (load/README.md).
+      RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-20}
+      RATE_LIMIT_BETS_PER_MINUTE: ${RATE_LIMIT_BETS_PER_MINUTE:-60}
     ports:
       # If a local `npm run dev -w backend` needs port 3000, stop this service first: `docker compose stop app`.
       - "127.0.0.1:3000:3000"

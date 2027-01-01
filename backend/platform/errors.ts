@@ -8,6 +8,7 @@ const defaultStatus: Record<ErrorCode, number> = {
   not_found: 404,
   conflict: 409,
   insufficient_funds: 422,
+  too_many_requests: 429,
   not_implemented: 501,
   internal: 500,
 };

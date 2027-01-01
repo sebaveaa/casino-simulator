@@ -4,6 +4,8 @@ Issue: [#87](https://github.com/sebaveaa/casino-simulator/issues/87)
 
 Status: Implemented locally. Review pending.
 
+Delivery: stacked API PRs #89–#92, followed by one UI PR as requested by the maintainer. The UI exceeds the usual 400-line review target because results, activity and monitoring are reviewed together. The k6 scenario can be merged independently.
+
 ## Objective
 
 Give casino staff a read-only view of house results, daily activity, and operations that need attention in the existing SPA and API.

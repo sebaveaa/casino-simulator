@@ -1,6 +1,8 @@
 import { CRASH_GAMES } from "@casino/shared";
 import { createDatabase } from "../db/database";
+import { createRedisCache } from "../platform/cache";
 import type { Config } from "../platform/config";
+import { createLogger } from "../platform/logger";
 import { createPostgresPool } from "../platform/postgres";
 import { createRedisClient, pingRedis } from "../platform/redis";
 import type { Stoppable } from "../platform/run";
@@ -45,6 +47,8 @@ export async function startWorker(config: Config): Promise<Stoppable> {
   const crashEvents = createRedisCrashEventBus(redis, {
     onError: (error) => console.error("crash event bus error:", error),
   });
+  // The same keys the API reads; the worker only deletes them when a round changes the history.
+  const historyCache = createRedisCache(redis, { logger: createLogger(config) });
   const crashLoops = CRASH_GAMES.map((game) =>
     startLoop(
       () =>
@@ -53,6 +57,7 @@ export async function startWorker(config: Config): Promise<Stoppable> {
           events: crashEvents,
           // Same guard as races: without Redis no new round opens, bets already placed still settle.
           canOpenRound: () => pingRedis(redis),
+          historyCache,
         }),
       {
         intervalMs: CRASH_TICK_INTERVAL_MS,

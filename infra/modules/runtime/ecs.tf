@@ -5,6 +5,8 @@ locals {
     PGSSLMODE       = "verify-full"
     REDIS_URL       = "rediss://${aws_elasticache_serverless_cache.events.endpoint[0].address}:${aws_elasticache_serverless_cache.events.endpoint[0].port}"
     ALLOWED_ORIGINS = var.public_url
+    # CloudFront appends the viewer to X-Forwarded-For and the ALB appends CloudFront (README §8).
+    TRUST_PROXY_HOPS = "2"
   }
 
   roles = toset(["api", "worker", "migration"])

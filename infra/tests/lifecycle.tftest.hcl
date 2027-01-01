@@ -78,3 +78,53 @@ run "online_publicly_routes_api" {
     error_message = "The online plan must start services and publish the API."
   }
 }
+
+run "online_alarms_email_the_budget_recipient" {
+  command = plan
+
+  variables {
+    enabled      = true
+    image_uri    = "123456789012.dkr.ecr.us-east-2.amazonaws.com/casino-cloud@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    budget_email = "notifications@example.com"
+  }
+
+  assert {
+    condition     = join(",", module.runtime[0].alarm_names) == "casino-cloud-api-5xx,casino-cloud-lb-5xx,casino-cloud-api-unhealthy,casino-cloud-api-error-logs"
+    error_message = "The online plan must alarm on API and load balancer 5xx, unhealthy API tasks and API error logs."
+  }
+
+  assert {
+    condition     = module.runtime[0].alarm_email_subscribed
+    error_message = "The alarms must email the budget recipient."
+  }
+}
+
+run "online_alarms_without_recipient" {
+  command = plan
+
+  variables {
+    enabled   = true
+    image_uri = "123456789012.dkr.ecr.us-east-2.amazonaws.com/casino-cloud@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }
+
+  assert {
+    condition     = length(module.runtime[0].alarm_names) == 4 && !module.runtime[0].alarm_email_subscribed
+    error_message = "Without budget_email the alarms stay visible in CloudWatch and email nobody."
+  }
+}
+
+run "migration_only_has_no_alarms" {
+  command = plan
+
+  variables {
+    enabled        = true
+    image_uri      = "123456789012.dkr.ecr.us-east-2.amazonaws.com/casino-cloud@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    start_services = false
+    budget_email   = "notifications@example.com"
+  }
+
+  assert {
+    condition     = length(module.runtime[0].alarm_names) == 0 && !module.runtime[0].alarm_email_subscribed
+    error_message = "Alarms and their email must exist only while the services run."
+  }
+}

@@ -16,8 +16,13 @@ import { settleExpiredGame } from "./expiry";
 import { cashOutChickenRoadGame, startChickenRoadGame, stepChickenRoadGame } from "./game";
 import { getCurrentChickenRoadGame, listChickenRoadHistory } from "./view";
 
-export const chickenRoadRoutes: ModuleRoutes = async (app, { db, services, requireAuth }) => {
+export const chickenRoadRoutes: ModuleRoutes = async (
+  app,
+  { db, services, requireAuth, rateLimit },
+) => {
   const { wallet, seedPairs } = services;
+  // Bets and game starts count against the per-user rate limit (README §8).
+  const betGuards = [requireAuth(), rateLimit.bets];
 
   /**
    * Every endpoint first settles the player's abandoned game, if any, in its own transaction:
@@ -29,7 +34,7 @@ export const chickenRoadRoutes: ModuleRoutes = async (app, { db, services, requi
     return userId;
   }
 
-  app.post(apiPaths.chickenRoadGames, { preHandler: requireAuth() }, async (request, reply) => {
+  app.post(apiPaths.chickenRoadGames, { preHandler: betGuards }, async (request, reply) => {
     // Request checks come first, so a malformed request settles nothing.
     const idempotencyKey = readIdempotencyKey(request);
     const { stake } = parseWith(chickenRoadStartRequestSchema, request.body);

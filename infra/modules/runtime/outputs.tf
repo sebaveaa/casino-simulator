@@ -33,3 +33,16 @@ output "security_group_id" {
 output "alb_dns_name" {
   value = aws_lb.api.dns_name
 }
+
+output "alarm_names" {
+  value = concat(
+    aws_cloudwatch_metric_alarm.api_5xx[*].alarm_name,
+    aws_cloudwatch_metric_alarm.lb_5xx[*].alarm_name,
+    aws_cloudwatch_metric_alarm.api_unhealthy[*].alarm_name,
+    aws_cloudwatch_metric_alarm.error_logs[*].alarm_name,
+  )
+}
+
+output "alarm_email_subscribed" {
+  value = length(aws_sns_topic_subscription.email) == 1
+}

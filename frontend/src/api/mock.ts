@@ -64,6 +64,7 @@ import {
   type RaceResult,
   type RaceRound,
   type RegisterRequest,
+  type RotateSeedPairResponse,
   type RouletteBetRequest,
   type RouletteBetResponse,
   racePayout,
@@ -72,6 +73,7 @@ import {
   roundCardCount,
   SHOE_SIZE,
   selectionKey,
+  setClientSeedRequestSchema,
   shuffleShoe,
   spinPayouts,
   type Transaction,
@@ -222,6 +224,11 @@ function never(): never {
   throw new Error("A spin always has at least one bet");
 }
 
+/** A fresh seed pair: a random secret server seed, at nonce 0. */
+function newSeedPair(clientSeed: string) {
+  return { id: newUuid(), serverSeed: randomHex(32), clientSeed, nextNonce: 0 };
+}
+
 function sleep(ms: number): Promise<void> {
   return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
 }
@@ -340,8 +347,12 @@ function blackjackView(hand: MockBlackjackHand): BlackjackHand {
  *
  * Chicken Road mirrors the backend (#45): one game in progress, the road from `chickenRoad.resolve`
  * over one fixed mock seed pair, replayed starts and steps, a single payout, and lane 6 paid
- * automatically. Unlike the backend, it has no abandonment timer, and roulette spins do not
- * advance the seed pair's nonce.
+ * automatically. Unlike the backend, it has no abandonment timer.
+ *
+ * Roulette, Chicken Road and Blackjack draw from one seed pair, like the backend's per-player pair
+ * (README §5.1): each spin, game and shoe takes the next nonce. Rotating it (or setting the client
+ * seed) reveals the server seed and starts a new pair at nonce 0; it is refused (409) while a
+ * Chicken Road game or a Blackjack hand drawn from the pair is in progress, and it ends the shoe.
  *
  * `chickenRoads` lets tests fix the road: the hit lane (or `null` for none) of each next game, in
  * order. Once it runs out, the seed decides again.
@@ -393,7 +404,9 @@ export function createMockApiClient(
   }
 
   // The shared active seed pair (roulette, Chicken Road and Blackjack).
-  let seedPair = saved?.seedPair ?? { id: newUuid(), serverSeed: randomHex(32), nextNonce: 0 };
+  let seedPair = saved?.seedPair
+    ? { clientSeed: MOCK_CLIENT_SEED, ...saved.seedPair }
+    : newSeedPair(MOCK_CLIENT_SEED);
 
   function persistNow(): void {
     if (!persist) return;
@@ -422,6 +435,36 @@ export function createMockApiClient(
     }
   }
 
+  /**
+   * Reveals the active pair and starts a new one, as the backend's `rotate`: refused while a game
+   * drawn from the pair is in progress, since the revealed seed would tell its outcome.
+   */
+  async function rotate(clientSeed: string): Promise<RotateSeedPairResponse> {
+    const inProgress =
+      chickenGames.some((g) => g.payout === null) || blackjackHands.some((h) => h.payout === null);
+    if (inProgress) throw conflict("Finish the game in progress before changing the seeds");
+    const old = seedPair;
+    seedPair = newSeedPair(clientSeed);
+    // The shoe was shuffled from the old pair: the next hand opens a new one.
+    blackjackShoe = null;
+    persistNow();
+    return {
+      revealed: {
+        id: old.id,
+        serverSeed: old.serverSeed,
+        serverSeedHash: await hashServerSeed(old.serverSeed),
+        clientSeed: old.clientSeed,
+        revealedAt: new Date().toISOString(),
+      },
+      active: {
+        id: seedPair.id,
+        serverSeedHash: await hashServerSeed(seedPair.serverSeed),
+        clientSeed: seedPair.clientSeed,
+        nextNonce: seedPair.nextNonce,
+      },
+    };
+  }
+
   const chickenResponse = (game: MockChickenGame) => ({
     game: chickenView(game),
     balance: toAmount(balance),
@@ -443,7 +486,7 @@ export function createMockApiClient(
   async function takeShoe() {
     if (blackjackShoe && !blackjackShoe.finished) return blackjackShoe;
     const nonce = seedPair.nextNonce++;
-    const seed = { serverSeed: seedPair.serverSeed, clientSeed: MOCK_CLIENT_SEED, nonce };
+    const seed = { serverSeed: seedPair.serverSeed, clientSeed: seedPair.clientSeed, nonce };
     blackjackShoe = {
       id: newUuid(),
       nonce,
@@ -529,6 +572,8 @@ export function createMockApiClient(
   // Races: a round state machine driven by timers. Nothing runs until the first race call.
   let raceStarted = false;
   let round: MockRound | null = null;
+  // Every round by id, so a past one can still be read (and verified) after the next opens.
+  const raceRounds = new Map<string, MockRound>();
   // The player's bet on the current round; at most one per round.
   let myBet: { betId: string; animal: number; stake: bigint; payout: bigint | null } | null = null;
   const raceBets = new Map<string, { request: RaceBetRequest; response: RaceBetResponse }>();
@@ -579,6 +624,7 @@ export function createMockApiClient(
       result: null,
     };
     round = next;
+    raceRounds.set(next.id, next);
     myBet = null;
     emit({ type: "opened", round: viewOf(next) });
     schedule(closeRound, windowMs);
@@ -889,7 +935,7 @@ export function createMockApiClient(
       const nonce = seedPair.nextNonce++;
       const seed = {
         serverSeed: seedPair.serverSeed,
-        clientSeed: MOCK_CLIENT_SEED,
+        clientSeed: seedPair.clientSeed,
         nonce,
       };
       const result = roulette.resolve(spin[0] ?? never(), createRng(await computeOutcome(seed)));
@@ -995,6 +1041,13 @@ export function createMockApiClient(
       raceBets.set(idempotencyKey, { request: body, response });
       return response;
     },
+    async getRaceRound(roundId: string): Promise<RaceRound> {
+      await raceReady;
+      await sleep(delayMs);
+      const found = raceRounds.get(roundId);
+      if (!found) throw new ApiError("not_found", "Round not found", 404);
+      return viewOf(found);
+    },
     watchRaces(onEvent, onStatus) {
       listeners.add(onEvent);
       ensureRaces();
@@ -1008,38 +1061,19 @@ export function createMockApiClient(
       return {
         id: seedPair.id,
         serverSeedHash: await hashServerSeed(seedPair.serverSeed),
-        clientSeed: MOCK_CLIENT_SEED,
+        clientSeed: seedPair.clientSeed,
         nextNonce: seedPair.nextNonce,
       };
     },
+    async setClientSeed(body) {
+      await sleep(delayMs);
+      const parsed = setClientSeedRequestSchema.safeParse(body);
+      if (!parsed.success) throw new ApiError("invalid_request", "Invalid client seed", 400);
+      return rotate(parsed.data.clientSeed);
+    },
     async rotateSeedPair() {
       await sleep(delayMs);
-      const activeChicken = chickenGames.some((g) => g.payout === null);
-      const activeBlackjack = blackjackHands.some((h) => h.payout === null);
-      if (activeChicken || activeBlackjack) {
-        throw conflict("Finish the game in progress before rotating seeds");
-      }
-      const previous = seedPair;
-      const revealedHash = await hashServerSeed(previous.serverSeed);
-      const next = { id: newUuid(), serverSeed: randomHex(32), nextNonce: 0 };
-      seedPair = next;
-      blackjackShoe = null;
-      persistNow();
-      return {
-        revealed: {
-          id: previous.id,
-          serverSeed: previous.serverSeed,
-          serverSeedHash: revealedHash,
-          clientSeed: MOCK_CLIENT_SEED,
-          revealedAt: new Date().toISOString(),
-        },
-        active: {
-          id: next.id,
-          serverSeedHash: await hashServerSeed(next.serverSeed),
-          clientSeed: MOCK_CLIENT_SEED,
-          nextNonce: next.nextNonce,
-        },
-      };
+      return rotate(seedPair.clientSeed);
     },
     async startChickenRoadGame(body, idempotencyKey) {
       await sleep(delayMs);
@@ -1066,7 +1100,7 @@ export function createMockApiClient(
       if (stake > balance) throw new ApiError("insufficient_funds", "Insufficient funds", 422);
 
       const nonce = seedPair.nextNonce++;
-      const seed = { serverSeed: seedPair.serverSeed, clientSeed: MOCK_CLIENT_SEED, nonce };
+      const seed = { serverSeed: seedPair.serverSeed, clientSeed: seedPair.clientSeed, nonce };
       const road = chickenRoad.resolve(
         { stake, cashOutAt: LANE_COUNT },
         createRng(await computeOutcome(seed)),
@@ -1078,7 +1112,7 @@ export function createMockApiClient(
         fairness: {
           seedPairId: seedPair.id,
           serverSeedHash: await hashServerSeed(seedPair.serverSeed),
-          clientSeed: MOCK_CLIENT_SEED,
+          clientSeed: seedPair.clientSeed,
           nonce,
         },
         hitLane: fixedRoads.length > 0 ? (fixedRoads.shift() ?? null) : road.hitLane,
@@ -1178,7 +1212,7 @@ export function createMockApiClient(
         fairness: {
           seedPairId: seedPair.id,
           serverSeedHash: await hashServerSeed(seedPair.serverSeed),
-          clientSeed: MOCK_CLIENT_SEED,
+          clientSeed: seedPair.clientSeed,
           nonce: shoe.nonce,
           shoeId: shoe.id,
           cardOffset: shoe.next,

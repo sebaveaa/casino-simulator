@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   apiPaths,
+  CRASH_HISTORY_MAX_LIMIT,
   type CrashBetResponse,
   type CrashCashoutResponse,
   type CrashCurrentResponse,
@@ -16,6 +17,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type AuthUser, InvalidTokenError, type TokenService } from "../../auth/token-service";
 import type { Db } from "../../db/database";
 import { buildApp } from "../../platform/app";
+import { type Cache, createRedisCache } from "../../platform/cache";
+import { createMemoryCacheStore } from "../../platform/memory-cache-store";
 import { stubServices } from "../../platform/services";
 import { cashOutCrashBet } from "./cashout";
 import { placeCrashBet } from "./place-bet";
@@ -71,13 +74,13 @@ afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
 
-async function build() {
+async function build(cache: Cache = stubServices.cache) {
   const db = { transaction: () => ({ execute: (fn: (trx: Db) => unknown) => fn(db) }) } as Db;
   const app = await buildApp({
     config,
     checks,
     db,
-    services: { ...stubServices, tokens: fakeTokens([userId]) },
+    services: { ...stubServices, tokens: fakeTokens([userId]), cache },
     routes: [crashRoutes],
   });
   apps.push(app);
@@ -85,6 +88,7 @@ async function build() {
 }
 
 const auth = { authorization: `Bearer ${userId}` };
+const silentLogger = { debug: () => {}, warn: () => {} };
 const betsUrl = (g: string) => apiPaths.crashBets.replace(":game", g);
 const cashoutUrl = (g: string, b: string) =>
   apiPaths.crashCashout.replace(":game", g).replace(":betId", b);
@@ -258,14 +262,20 @@ describe("crash history route", () => {
     expect((await app.inject({ method: "GET", url: roundsUrl(game) })).statusCode).toBe(401);
   });
 
-  it("returns the finished rounds with the coerced limit", async () => {
-    const finished: CrashRound = {
-      ...openRound,
-      status: "settled",
-      result: { crashHundredths: 245, outcome: "impact" },
-      serverSeed: "seed",
-    };
-    vi.mocked(getCrashHistory).mockResolvedValue([finished]);
+  const finished = (id: string): CrashRound => ({
+    ...openRound,
+    id,
+    status: "settled",
+    result: { crashHundredths: 245, outcome: "impact" },
+    serverSeed: "seed",
+  });
+  const rounds = (count: number) =>
+    Array.from({ length: count }, (_, i) =>
+      finished(`${String(i).padStart(8, "0")}${roundId.slice(8)}`),
+    );
+
+  it("should_return_the_latest_rounds_up_to_the_coerced_limit_when_asked_for_a_limit", async () => {
+    vi.mocked(getCrashHistory).mockResolvedValue(rounds(12));
     const app = await build();
     const res = await app.inject({
       method: "GET",
@@ -273,7 +283,40 @@ describe("crash history route", () => {
       headers: auth,
     });
     expect(res.statusCode).toBe(200);
-    expect(crashHistoryResponseSchema.parse(res.json())).toEqual({ rounds: [finished] });
-    expect(getCrashHistory).toHaveBeenCalledWith(expect.anything(), game, 10);
+    expect(crashHistoryResponseSchema.parse(res.json())).toEqual({ rounds: rounds(10) });
+    // One key per game holds the longest history; each limit is a slice of it.
+    expect(getCrashHistory).toHaveBeenCalledWith(expect.anything(), game, CRASH_HISTORY_MAX_LIMIT);
+  });
+
+  it("should_not_query_postgres_again_when_the_history_is_cached", async () => {
+    vi.mocked(getCrashHistory).mockResolvedValue(rounds(3));
+    const app = await build(createRedisCache(createMemoryCacheStore(), { logger: silentLogger }));
+    const first = await app.inject({ method: "GET", url: roundsUrl(game), headers: auth });
+    const second = await app.inject({
+      method: "GET",
+      url: `${roundsUrl(game)}?limit=2`,
+      headers: auth,
+    });
+    expect(first.json()).toEqual({ rounds: rounds(3) });
+    expect(second.json()).toEqual({ rounds: rounds(2) });
+    expect(getCrashHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("should_answer_from_postgres_when_valkey_is_down", async () => {
+    vi.mocked(getCrashHistory).mockResolvedValue(rounds(1));
+    const down = () => Promise.reject(new Error("connect ECONNREFUSED"));
+    const store = { get: down, set: down, del: down };
+    const app = await build(createRedisCache(store, { logger: silentLogger }));
+    const res = await app.inject({ method: "GET", url: roundsUrl(game), headers: auth });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ rounds: rounds(1) });
+  });
+
+  it("should_cache_each_game_under_its_own_key", async () => {
+    vi.mocked(getCrashHistory).mockResolvedValue(rounds(1));
+    const app = await build(createRedisCache(createMemoryCacheStore(), { logger: silentLogger }));
+    await app.inject({ method: "GET", url: roundsUrl("dino-crash"), headers: auth });
+    await app.inject({ method: "GET", url: roundsUrl("aviator"), headers: auth });
+    expect(getCrashHistory).toHaveBeenCalledTimes(2);
   });
 });

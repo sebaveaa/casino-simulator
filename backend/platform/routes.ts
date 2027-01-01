@@ -13,6 +13,7 @@ import { streamRoutes } from "../realtime/stream-routes";
 import { seedPairRoutes } from "../rng/routes";
 import { walletRoutes } from "../wallet/routes";
 import type { Config } from "./config";
+import type { RateLimits } from "./rate-limit-settings";
 import type { Services } from "./services";
 
 /** The settings the race routes read. */
@@ -25,6 +26,7 @@ export type RouteDeps = {
   db: Db;
   services: Services;
   requireAuth: RequireAuth;
+  rateLimit: RateLimits;
   config: RaceSettings;
 };
 export type ModuleRoutes = (app: FastifyInstance, deps: RouteDeps) => Promise<void>;

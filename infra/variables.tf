@@ -54,7 +54,7 @@ variable "budget_amount" {
 }
 
 variable "budget_email" {
-  description = "Recipient of the actual-spend alert. Leave null when the budget is managed outside Terraform."
+  description = "Recipient of the actual-spend alert and of the error alarms. Leave null when the budget is managed outside Terraform."
   type        = string
   default     = null
   sensitive   = true

@@ -14,6 +14,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type AuthUser, InvalidTokenError, type TokenService } from "../../auth/token-service";
 import type { Db } from "../../db/database";
 import { buildApp } from "../../platform/app";
+import { type Cache, createRedisCache } from "../../platform/cache";
+import { createMemoryCacheStore } from "../../platform/memory-cache-store";
 import { stubServices } from "../../platform/services";
 import { placeRaceBet } from "./place-bet";
 import { getCurrentRound, getDatabaseNow, getPlayerBet, getRound } from "./rounds";
@@ -72,13 +74,13 @@ afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
 
-async function build() {
+async function build(cache: Cache = stubServices.cache) {
   const db = { transaction: () => ({ execute: (fn: (trx: Db) => unknown) => fn(db) }) } as Db;
   const app = await buildApp({
     config,
     checks,
     db,
-    services: { ...stubServices, tokens: fakeTokens([userId]) },
+    services: { ...stubServices, tokens: fakeTokens([userId]), cache },
   });
   apps.push(app);
   return app;
@@ -226,5 +228,42 @@ describe("race round route", () => {
     const res = await app.inject({ method: "GET", url: url(roundId), headers: auth });
     expect(res.statusCode).toBe(200);
     expect(raceRoundSchema.parse(res.json())).toEqual(openRound);
+  });
+
+  const settledRound: RaceRound = {
+    ...openRound,
+    status: "settled",
+    serverSeed: "seed",
+    result: { winner: 3, order: [3, 0, 1, 4, 2] },
+    settlesAt: "2026-10-19T10:00:40.000Z",
+  };
+  const withCache = () =>
+    build(createRedisCache(createMemoryCacheStore(), { logger: { debug() {}, warn() {} } }));
+  const readTwice = async (app: FastifyInstance) => {
+    const first = await app.inject({ method: "GET", url: url(roundId), headers: auth });
+    const second = await app.inject({ method: "GET", url: url(roundId), headers: auth });
+    return [first, second];
+  };
+
+  it("should_not_query_postgres_again_when_the_round_is_settled", async () => {
+    vi.mocked(getRound).mockResolvedValue(settledRound);
+    const [first, second] = await readTwice(await withCache());
+    expect(first?.json()).toEqual(settledRound);
+    expect(raceRoundSchema.parse(second?.json())).toEqual(settledRound);
+    expect(getRound).toHaveBeenCalledTimes(1);
+  });
+
+  it("should_read_postgres_every_time_when_the_round_is_not_settled", async () => {
+    vi.mocked(getRound).mockResolvedValue({ ...settledRound, status: "resolved" });
+    await readTwice(await withCache());
+    expect(getRound).toHaveBeenCalledTimes(2);
+  });
+
+  it("should_not_cache_a_missing_round_when_it_is_not_found", async () => {
+    vi.mocked(getRound).mockResolvedValue(undefined);
+    const [first, second] = await readTwice(await withCache());
+    expect(first?.statusCode).toBe(404);
+    expect(second?.statusCode).toBe(404);
+    expect(getRound).toHaveBeenCalledTimes(2);
   });
 });

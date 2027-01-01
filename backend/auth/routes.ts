@@ -26,14 +26,14 @@ function invalidCredentials(): AppError {
   return new AppError("unauthorized", "Invalid email or password");
 }
 
-export const authRoutes: ModuleRoutes = async (app, { db, services }) => {
+export const authRoutes: ModuleRoutes = async (app, { db, services, rateLimit }) => {
   const { wallet, tokens } = services;
 
   async function session(user: { id: string; email: string; role: Role }): Promise<AuthResponse> {
     return { token: await tokens.sign({ id: user.id, role: user.role }), user };
   }
 
-  app.post(apiPaths.register, async (request, reply) => {
+  app.post(apiPaths.register, { preHandler: rateLimit.register }, async (request, reply) => {
     const { email, password } = parseWith(registerRequestSchema, request.body);
     const passwordHash = await hashPassword(password);
 
@@ -58,7 +58,7 @@ export const authRoutes: ModuleRoutes = async (app, { db, services }) => {
     return reply.code(201).send(await session(user));
   });
 
-  app.post(apiPaths.login, async (request) => {
+  app.post(apiPaths.login, { preHandler: rateLimit.login }, async (request) => {
     const { email, password } = parseWith(loginRequestSchema, request.body);
     const user = await db
       .selectFrom("users")

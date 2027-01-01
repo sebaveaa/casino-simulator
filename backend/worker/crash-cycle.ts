@@ -16,8 +16,10 @@ import {
 } from "@casino/shared";
 import { sql } from "kysely";
 import type { Db } from "../db/database";
+import { crashHistoryKey } from "../games/crash/history-cache";
 import { toCrashRound } from "../games/crash/rounds";
 import type { CrashBetResult } from "../games/crash/selection";
+import type { Cache } from "../platform/cache";
 import type { CrashEventBus } from "../realtime/crash-events";
 import { scopedKey, type WalletService } from "../wallet/wallet-service";
 
@@ -37,6 +39,8 @@ export type CrashCycleDeps = {
   intermissionMs?: number;
   /** Asked only before opening a new round; false skips the tick (no Redis, no new round). */
   canOpenRound?: () => Promise<boolean>;
+  /** The API's cache; the game's history key is deleted when a round enters or changes in it. */
+  historyCache?: Pick<Cache, "invalidate">;
 };
 
 export type Clock = () => Date | Promise<Date>;
@@ -60,6 +64,11 @@ export async function advanceCrash(
     const readClock = now ?? (() => databaseNow(trx));
     return step(trx, game, deps, readClock);
   });
+  // After the commit and before the events: a player who refetches on `impact` or `settled` misses
+  // the cache and reads the new state. `invalidate` never throws; the TTL covers a failed delete.
+  if (deps.historyCache && events.some(changesHistory)) {
+    await deps.historyCache.invalidate(crashHistoryKey(game));
+  }
   for (const event of events) {
     try {
       await deps.events.publish(game, event);
@@ -68,6 +77,11 @@ export async function advanceCrash(
       console.error("crash event publish failed:", error);
     }
   }
+}
+
+/** The history lists resolved and settled rounds: `impact` adds one, `settled` changes its status. */
+function changesHistory(event: CrashEvent): boolean {
+  return event.type === "impact" || event.type === "settled";
 }
 
 async function databaseNow(trx: Db): Promise<Date> {

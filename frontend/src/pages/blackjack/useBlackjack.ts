@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, useApi } from "../../api";
 import { newUuid } from "../../api/uuid";
 import { useApplyBalance, useRefreshBalance } from "../../app/useBalance";
-import { betErrorMessage } from "../betErrorMessage";
+import { betErrorMessage, keepsIdempotencyKey } from "../betErrorMessage";
 import { prefersReducedMotion } from "../roulette/motion";
 import { cardsOf, type DealPlan, NO_DEAL, planDeal } from "./deal";
 import { roundSummary } from "./format";
@@ -37,7 +37,6 @@ export function viewOf(hand: BlackjackHand): BlackjackView {
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const isConflict = (error: unknown) => error instanceof ApiError && error.code === "conflict";
-const isNetwork = (error: unknown) => error instanceof ApiError && error.code === "network";
 
 /**
  * State and requests of the Blackjack screen. The server deals every card and settles every hand;
@@ -225,7 +224,7 @@ export function useBlackjack() {
           // A natural settles at once.
           await land(res);
         } catch (caught) {
-          if (!isNetwork(caught)) pendingKey.current = null;
+          if (!keepsIdempotencyKey(caught)) pendingKey.current = null;
           throw caught;
         }
       }, resyncStart),

@@ -13,6 +13,7 @@ import {
   MAX_MULTIPLIER_HUNDREDTHS,
   resolveCrash,
 } from "@casino/shared";
+import { Redis } from "ioredis";
 import { sql } from "kysely";
 import { Migrator } from "kysely/migration";
 import pg from "pg";
@@ -20,7 +21,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDatabase, type Db } from "../db/database";
 import { migrations } from "../db/migrations";
 import { cashOutCrashBet } from "../games/crash/cashout";
+import { crashHistoryKey, getCachedCrashHistory } from "../games/crash/history-cache";
 import { placeCrashBet } from "../games/crash/place-bet";
+import { type Cache, createRedisCache } from "../platform/cache";
 import { postgresTypes } from "../platform/postgres";
 import { createMemoryCrashEventBus } from "../realtime/crash-events";
 import { postgresWalletService } from "../wallet/postgres-wallet-service";
@@ -355,6 +358,74 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("advanceCrash", () => {
     expect(await activeCount("aviator")).toBe(1);
     expect(published.filter((p) => p.game === DINO)).toHaveLength(1);
     expect(published.filter((p) => p.game === "aviator")).toHaveLength(1);
+  });
+
+  /** Runs the open round of `game` through takeoff and impact; the next tick settles it. */
+  async function flyToImpact(game: CrashGame, overrides: Partial<CrashCycleDeps> = {}) {
+    await tick(game, overrides);
+    const roundId = (await roundsOf(game))[0]?.id as string;
+    const crash = await crashOf(roundId);
+    advanceBy(WINDOW_MS);
+    await tick(game, overrides); // takeoff
+    advanceBy(impactAtMs(crash.crashHundredths));
+    await tick(game, overrides); // impact
+    return roundId;
+  }
+
+  it("should_invalidate_the_history_before_publishing_when_a_round_is_resolved_or_settled", async () => {
+    const calls: string[] = [];
+    const historyCache: Cache = {
+      getOrLoad: (_key, _ttl, loader) => loader(),
+      invalidate: async (key) => {
+        calls.push(`invalidate ${key}`);
+      },
+    };
+    const events = createMemoryCrashEventBus();
+    events.subscribe(DINO, (event) => calls.push(`publish ${event.type}`));
+    const overrides = { historyCache, events };
+
+    await flyToImpact(DINO, overrides);
+    await tick(DINO, overrides); // settled
+
+    const key = crashHistoryKey(DINO);
+    expect(calls).toEqual([
+      "publish opened",
+      "publish takeoff",
+      `invalidate ${key}`,
+      "publish impact",
+      `invalidate ${key}`,
+      "publish settled",
+    ]);
+  });
+
+  describe.skipIf(!process.env.TEST_REDIS_URL)("with Redis", () => {
+    let redis: Redis;
+    let cache: Cache;
+
+    beforeAll(() => {
+      redis = new Redis(process.env.TEST_REDIS_URL as string);
+      // A prefix of its own, so parallel runs and other files never share these keys.
+      cache = createRedisCache(redis, {
+        logger: { debug: () => {}, warn: () => {} },
+        prefix: `${schema}:`,
+      });
+    });
+
+    afterAll(async () => {
+      await redis?.quit();
+    });
+
+    it("should_include_a_round_in_the_next_history_read_when_the_worker_settles_it", async () => {
+      expect(await getCachedCrashHistory(cache, db, DINO, 20)).toEqual([]);
+
+      const roundId = await flyToImpact(DINO, { historyCache: cache });
+      await tick(DINO, { historyCache: cache }); // settled
+
+      const history = await getCachedCrashHistory(cache, db, DINO, 20);
+      expect(history.map((round) => [round.id, round.status])).toEqual([[roundId, "settled"]]);
+      // The read refilled the cache: Redis now holds the settled round.
+      expect(await redis.get(`${schema}:${crashHistoryKey(DINO)}`)).toContain(roundId);
+    });
   });
 
   it("waits out the intermission before opening the next round", async () => {
