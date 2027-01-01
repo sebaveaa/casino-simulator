@@ -9,13 +9,12 @@ import { type CSSProperties, useRef, useState } from "react";
 import { ApiError, useApi } from "../api";
 import { newUuid } from "../api/uuid";
 import {
-  BALANCE_LOADING,
   useApplyBalance,
   useBalance,
   useBalanceAmount,
   useRefreshBalance,
 } from "../app/useBalance";
-import { betErrorMessage, keepsIdempotencyKey } from "./betErrorMessage";
+import { betErrorMessage } from "./betErrorMessage";
 import { BackLink, PageHead } from "./PageHead";
 import {
   betsFromResponse,
@@ -81,7 +80,7 @@ export function RoulettePage() {
   const validSlip = activeBets.length === 0 || validateSpin(activeBets);
   const canSpin = !busy && !settled && activeBets.length > 0 && validSlip && !overBalance;
   const problem = overBalance
-    ? "La apuesta total supera su saldo."
+    ? "La apuesta total supera tu saldo."
     : validSlip
       ? null
       : "La apuesta no es válida.";
@@ -123,7 +122,7 @@ export function RoulettePage() {
       setPhase("spinning");
       setSpinId((id) => id + 1);
     } catch (caught) {
-      if (!keepsIdempotencyKey(caught)) pendingKey.current = null;
+      if (!(caught instanceof ApiError && caught.code === "network")) pendingKey.current = null;
       setError(betErrorMessage(caught));
       setPhase("idle");
     }
@@ -152,19 +151,7 @@ export function RoulettePage() {
     <div className="roulette">
       <BackLink to="/">Volver al inicio</BackLink>
 
-      <PageHead
-        title={<span className="underline">Ruleta</span>}
-        kind="Número, color o docena"
-        sticker="Hasta x36"
-      >
-        <p className="page-head-balance">
-          Saldo:{" "}
-          <strong className="amount" data-loading={balanceText === BALANCE_LOADING || undefined}>
-            {balanceText}
-          </strong>{" "}
-          créditos
-        </p>
-      </PageHead>
+      <PageHead title={<span className="underline">Ruleta</span>} sticker="Hasta x36" />
 
       <div className="roulette-main">
         <section className="roulette-left rise-in" aria-label="Rueda y resumen">
@@ -189,7 +176,7 @@ export function RoulettePage() {
             )}
             {revealed && <SpinResult key={round.response.betId} response={round.response} />}
             {round === null && phase !== "submitting" && (
-              <p className="roulette-hint">Elija una ficha y haga su apuesta.</p>
+              <p className="roulette-hint">Elige una ficha y haz tu apuesta.</p>
             )}
           </div>
 
@@ -201,7 +188,7 @@ export function RoulettePage() {
             insufficient={overBalance}
           />
 
-          {revealed && <FairnessDetails spin={round.response} />}
+          {revealed && <FairnessDetails fairness={round.response.fairness} />}
         </section>
 
         <section

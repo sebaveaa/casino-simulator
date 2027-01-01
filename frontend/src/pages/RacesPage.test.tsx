@@ -252,7 +252,7 @@ describe("RacesPage open round", () => {
   it("offers five animals as a radio group, an amount field and the published hash", async () => {
     const api = raceApi(current(openRound()));
     await renderRaces(api.client);
-    const group = await screen.findByRole("radiogroup", { name: "Elija un animal" });
+    const group = await screen.findByRole("radiogroup", { name: "Elige un animal" });
     expect(within(group).getAllByRole("radio")).toHaveLength(5);
     for (const name of ["Tortuga", "Conejo", "Zorro", "Caballo", "Guepardo"]) {
       expect(animalRadio(name)).toBeTruthy();
@@ -283,7 +283,7 @@ describe("RacesPage betting", () => {
 
     bet("Zorro", "10");
     expect(
-      await screen.findByText("No hay conexión con el servidor. Intente de nuevo."),
+      await screen.findByText("No hay conexión con el servidor. Intenta de nuevo."),
     ).toBeTruthy();
     fireEvent.click(betButton());
 
@@ -297,7 +297,7 @@ describe("RacesPage betting", () => {
     expect(betButton().disabled).toBe(true);
     expect(amountInput().disabled).toBe(true);
     expect(animalRadio("Tortuga").disabled).toBe(true);
-    expect(screen.getByText("Podrá apostar en la siguiente ronda.")).toBeTruthy();
+    expect(screen.getByText("Podrás apostar en la siguiente ronda.")).toBeTruthy();
     // The balance comes from the bet response.
     expect(screen.getAllByText("990.00").length).toBeGreaterThan(0);
   });
@@ -307,7 +307,7 @@ describe("RacesPage betting", () => {
     api.placeRaceBet.mockRejectedValueOnce(new ApiError("network", "offline", 0));
     await renderRaces(api.client);
     bet("Zorro", "10");
-    await screen.findByText("No hay conexión con el servidor. Intente de nuevo.");
+    await screen.findByText("No hay conexión con el servidor. Intenta de nuevo.");
     bet("Zorro", "20");
     await screen.findByText("Apuesta registrada: Zorro, 20 créditos");
     const [first, second] = api.placeRaceBet.mock.calls;
@@ -344,12 +344,11 @@ describe("RacesPage betting", () => {
 
   it.each([
     ["insufficient_funds", "Saldo insuficiente."],
-    ["conflict", "Ya apostó en esta carrera."],
+    ["conflict", "Ya apostaste en esta carrera."],
     ["invalid_request", "La apuesta no es válida o la ronda ya cerró."],
-    ["network", "No hay conexión con el servidor. Intente de nuevo."],
-    ["unauthorized", "Inicie sesión para continuar."],
-    ["too_many_requests", "Demasiados intentos. Espera unos segundos."],
-    ["internal", "Ocurrió un error inesperado. Intente de nuevo."],
+    ["network", "No hay conexión con el servidor. Intenta de nuevo."],
+    ["unauthorized", "Inicia sesión para continuar."],
+    ["internal", "Ocurrió un error inesperado. Intenta de nuevo."],
   ] as const)("maps %s to its message", async (code, message) => {
     const api = raceApi(current(openRound()));
     api.placeRaceBet.mockRejectedValueOnce(new ApiError(code, "failed", 400));
@@ -364,7 +363,7 @@ describe("RacesPage betting", () => {
     for (const value of ["0", "2.5", "abc", "1001"]) {
       bet("Tortuga", value);
       expect(
-        await screen.findByText("Ingrese un número entero de créditos entre 1 y 1000."),
+        await screen.findByText("Ingresa un número entero de créditos entre 1 y 1000."),
       ).toBeTruthy();
     }
     expect(api.placeRaceBet).not.toHaveBeenCalled();
@@ -378,7 +377,7 @@ describe("RacesPage betting", () => {
     for (const value of ["4", "21"]) {
       bet("Tortuga", value);
       expect(
-        await screen.findByText("Ingrese un número entero de créditos entre 5 y 20."),
+        await screen.findByText("Ingresa un número entero de créditos entre 5 y 20."),
       ).toBeTruthy();
     }
     expect(api.placeRaceBet).not.toHaveBeenCalled();
@@ -402,7 +401,7 @@ describe("RacesPage betting", () => {
       target: { value: "10" },
     });
     fireEvent.click(betButton());
-    expect(await screen.findByText("Elija un animal antes de apostar.")).toBeTruthy();
+    expect(await screen.findByText("Elige un animal antes de apostar.")).toBeTruthy();
     expect(api.placeRaceBet).not.toHaveBeenCalled();
   });
 
@@ -411,7 +410,7 @@ describe("RacesPage betting", () => {
     await renderRaces(api.client);
     expect(await screen.findByText("Apuesta registrada: Caballo, 25 créditos")).toBeTruthy();
     expect(betButton().disabled).toBe(true);
-    expect(screen.getByText("Podrá apostar en la siguiente ronda.")).toBeTruthy();
+    expect(screen.getByText("Podrás apostar en la siguiente ronda.")).toBeTruthy();
   });
 });
 
@@ -542,7 +541,7 @@ describe("RacesPage round lifecycle", () => {
     const round = resolvedRound(ROUND_A, 4_000);
     const api = raceApi(current(round));
     await renderRaces(api.client);
-    expect(await screen.findByText("Podrá apostar en la siguiente ronda.")).toBeTruthy();
+    expect(await screen.findByText("Podrás apostar en la siguiente ronda.")).toBeTruthy();
     const track = screen.getByTestId("track");
     expect(track.dataset.order).toBe(ORDER.join(","));
     expect(track.dataset.started).toBe(

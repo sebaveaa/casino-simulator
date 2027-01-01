@@ -7,7 +7,15 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!package-lock.json", "!**/dist", "!**/coverage"]
+    "includes": [
+      "**",
+      "!package-lock.json",
+      "!**/dist",
+      "!**/coverage",
+      "!.claude",
+      "!.atl",
+      "!.agents"
+    ]
   },
   "formatter": {
     "enabled": true,

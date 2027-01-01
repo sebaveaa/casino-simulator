@@ -1,5 +1,6 @@
 import { parseAmount } from "@casino/shared";
-import { animalName, animals } from "./animals";
+import { Portrait } from "../arcade/Portrait";
+import { animalName } from "./animals";
 import type { MyBet } from "./raceState";
 import { creditsText } from "./stake";
 
@@ -27,7 +28,7 @@ export function RaceOutcome({
   return (
     <div className={line.win ? "races-outcome is-win" : "races-outcome"}>
       <span className="races-outcome-emoji" aria-hidden="true">
-        {animals[winner]?.emoji ?? "🏁"}
+        <Portrait subject={winner} />
       </span>
       <div className="races-outcome-body">
         <p className="races-outcome-winner">Ganador: {animalName(winner)}</p>

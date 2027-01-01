@@ -2,7 +2,7 @@ import { smooth } from "./stageMotion";
 
 // Feet travel at road speed through stance. During recovery the toes fold and
 // the heel swings back, then the leg reaches forward before the next contact.
-export const STRIDE_SECONDS = 0.54;
+export const STRIDE_SECONDS = 0.36;
 export const ROAD_SPEED = 90 / (STRIDE_SECONDS * 0.38);
 const tau = Math.PI * 2;
 
@@ -90,6 +90,7 @@ export function GuacharasaurioFigure({
   return (
     <g
       className="guacha"
+      data-hit={hit >= 0 || undefined}
       stroke="#19152c"
       strokeWidth="5"
       strokeLinecap="round"

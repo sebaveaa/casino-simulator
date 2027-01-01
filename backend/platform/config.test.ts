@@ -57,9 +57,9 @@ describe("loadConfig", () => {
 
   it("applies the race defaults", () => {
     const config = loadConfig(validEnv);
-    expect(config.raceWindowMs).toBe(30_000);
+    expect(config.raceWindowMs).toBe(15_000);
     expect(config.raceDurationMs).toBe(10_000);
-    expect(config.raceIntermissionMs).toBe(8000);
+    expect(config.raceIntermissionMs).toBe(4000);
     expect(config.raceMinStake).toBe(100n);
     expect(config.raceMaxStake).toBe(100000n);
   });

@@ -238,7 +238,7 @@ describe("crash current route", () => {
       limits: { minStake: "1000", maxStake: "50000" },
     });
     expect(getCurrentCrashRound).toHaveBeenCalledWith(expect.anything(), game, {
-      intermissionMs: 3000,
+      intermissionMs: 1500,
     });
     expect(getPlayerCrashBet).toHaveBeenCalledWith(expect.anything(), game, userId, roundId);
   });

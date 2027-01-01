@@ -67,6 +67,8 @@ export class ApiError extends Error {
  * never change.
  */
 export interface ApiClient {
+  /** True when backed by the in-memory/localStorage demo client (no backend URL configured). */
+  readonly isDemo?: boolean;
   register(body: RegisterRequest): Promise<AuthResponse>;
   login(body: LoginRequest): Promise<AuthResponse>;
   getBackofficeResults(date: string): Promise<BackofficeResults>;

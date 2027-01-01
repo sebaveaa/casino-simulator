@@ -90,19 +90,19 @@ describe("MiniGamesPage", () => {
     }
   });
 
-  it("shares ticket artwork with the live stages and keeps the road illustration", () => {
+  it("shares ticket artwork with all three live stages", () => {
     const list = renderHub();
-    expect(list.querySelectorAll(".ticket-art")).toHaveLength(2);
+    expect(list.querySelectorAll(".ticket-art")).toHaveLength(3);
     expect(list.querySelector(".ticket-art .guacha .lead-leg")).toBeTruthy();
     expect(list.querySelector(".ticket-art .guacha .rear-leg")).toBeTruthy();
     expect(list.querySelector(".ticket-art .crash-plane")).toBeTruthy();
-    expect(list.querySelector(".mini-road")).toBeTruthy();
+    expect(list.querySelector('.ticket-art[data-game="chicken-road"] canvas')).toBeTruthy();
   });
 
-  it("sends visitors without a session to the login screen", () => {
+  it("allows visitors without a session to browse the mini-games hub", () => {
     const router = renderAt("/games/mini");
-    expect(router.state.location.pathname).toBe("/login");
-    expect(screen.queryByRole("list", { name: "Minijuegos" })).toBeNull();
+    expect(router.state.location.pathname).toBe("/games/mini");
+    expect(screen.getByRole("list", { name: "Minijuegos" })).toBeTruthy();
   });
 });
 

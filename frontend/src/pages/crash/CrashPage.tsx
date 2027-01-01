@@ -3,26 +3,21 @@ import {
   type ComponentType,
   type CSSProperties,
   type FormEvent,
-  type ReactNode,
   useCallback,
   useEffect,
   useReducer,
   useRef,
   useState,
 } from "react";
-import { Link } from "react-router";
 import { ApiError, useApi } from "../../api";
 import { newUuid } from "../../api/uuid";
 import { useApplyBalance, useRefreshBalance } from "../../app/useBalance";
-import { HowToPlay } from "../mini-games/HowToPlay";
-import { MiniGameHeading } from "../mini-games/MiniGameHeading";
+import { BackLink, PageHead } from "../PageHead";
 import "./crash.css";
-import { keepsIdempotencyKey, RATE_LIMITED_MESSAGE } from "../betErrorMessage";
 import { BetPanel } from "./BetPanel";
 import { Countdown } from "./Countdown";
 import { CrashFairness } from "./CrashFairness";
 import { CrashHistory } from "./CrashHistory";
-import { CRASH_COPY } from "./copy";
 import { crashReducer, initialCrashState } from "./crashState";
 import {
   creditsFromAmount,
@@ -39,8 +34,6 @@ import { useLiveMultiplier } from "./useLiveMultiplier";
 export interface CrashGameConfig {
   game: CrashGame;
   title: string;
-  /** The game's art for the heading badge: a square SVG with the class `mini-head-art`. */
-  art: ReactNode;
   /** aria-label of the scene: "Pista" / "Cielo". */
   stageLabel: string;
   Stage: ComponentType<CrashStageProps>;
@@ -52,6 +45,10 @@ export interface CrashGameConfig {
 
 const DEFAULT_STAKE = "10";
 
+/** Permanent "how to play" line, so the shared-round flow is never a surprise. */
+const HOW_TO =
+  "Cómo jugar: 1) apuesta antes del despegue; 2) cuando despegue, pulsa Retirar (o Enter / Espacio) antes del impacto.";
+
 function betError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "insufficient_funds") return "Saldo insuficiente.";
@@ -59,7 +56,6 @@ function betError(error: unknown): string {
     if (error.code === "invalid_request") return "La apuesta no es válida o la ronda ya cerró.";
     if (error.code === "network") return "No hay conexión con el servidor. Intenta de nuevo.";
     if (error.code === "unauthorized") return "Inicia sesión para continuar.";
-    if (error.code === "too_many_requests") return RATE_LIMITED_MESSAGE;
   }
   return "Ocurrió un error inesperado. Intenta de nuevo.";
 }
@@ -90,8 +86,7 @@ function TakeoffBar({
 }
 
 export function CrashPage({ config }: { config: CrashGameConfig }) {
-  const { game, title, art, stageLabel, Stage, impactText, capText } = config;
-  const copy = CRASH_COPY[game];
+  const { game, title, stageLabel, Stage, impactText, capText } = config;
   const api = useApi();
   const refreshBalance = useRefreshBalance();
   const applyBalance = useApplyBalance();
@@ -105,6 +100,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
   const [history, setHistory] = useState<CrashRound[]>([]);
+  const [expiredRoundId, setExpiredRoundId] = useState<string | null>(null);
 
   const [amountText, setAmountText] = useState(DEFAULT_STAKE);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -210,6 +206,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
     status === "open" &&
     round !== null &&
     limits !== null &&
+    expiredRoundId !== round.id &&
     serverNow() < Date.parse(round.closesAt);
   const canCashOut = status === "closed" && myBet?.status === "pending";
   // The round left the betting window (flying or finished), regardless of whether we bet.
@@ -272,7 +269,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
         },
       });
     } catch (caught) {
-      if (!keepsIdempotencyKey(caught)) pendingKey.current = null;
+      if (!(caught instanceof ApiError && caught.code === "network")) pendingKey.current = null;
       if (!alive.current) return;
       setError(betError(caught));
       if (caught instanceof ApiError && caught.code === "conflict") void sync();
@@ -340,7 +337,7 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
   if (!state.loaded) phaseMessage = loadFailed ? "No se pudo cargar el juego." : "Cargando…";
   else if (!round) phaseMessage = "Esperando la siguiente ronda…";
   else if (phase === "waiting") phaseMessage = "Apuestas abiertas.";
-  else if (phase === "flying") phaseMessage = copy.running;
+  else if (phase === "flying") phaseMessage = "¡En vuelo!";
 
   const outcomeMessage =
     phase === "impact" && result
@@ -349,143 +346,18 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
         ? capText
         : null;
 
-  // The round's state for this player, in a slot of fixed height under the main button.
-  let slot: ReactNode = null;
-  if (myBet?.status === "settled" && myBet.cashoutHundredths !== null) {
-    slot = (
-      <div className="crash-result crash-result-win">
-        <span className="crash-sticker-win">¡Retiraste!</span>
-        <p>
-          Ganaste {myBet.payout ? creditsFromAmount(myBet.payout) : "0"} créditos con{" "}
-          {formatMultiplier(myBet.cashoutHundredths)}.
-        </p>
-      </div>
-    );
-  } else if (myBet?.status === "settled") {
-    slot = (
-      <div className="crash-result crash-result-loss">
-        <span className="crash-sticker-loss">¡Te alcanzó!</span>
-        <p>
-          Perdiste tu apuesta de {creditsFromAmount(myBet.stake)} créditos
-          {result ? ` en ${formatMultiplier(result.crashHundredths)}` : ""}.
-        </p>
-      </div>
-    );
-  } else if (canCashOut && myBet) {
-    slot = (
-      <div className="crash-slot-box crash-live-bet">
-        <p className="crash-panel-msg">
-          En juego: {creditsFromAmount(myBet.stake)} créditos. Retira antes del impacto.
-        </p>
-        <p className="crash-cashout-hint">o pulsa Enter / Espacio</p>
-      </div>
-    );
-  } else if (myBet && status === "open" && round) {
-    slot = (
-      <div className="crash-slot-box">
-        <p className="crash-bet-summary">
-          Apuesta lista: {creditsFromAmount(myBet.stake)} créditos ·{" "}
-          <span className="crash-nowrap">
-            {copy.startsIn}{" "}
-            <Countdown key={round.id} deadlineMs={Date.parse(round.closesAt)} now={serverNow} /> s
-          </span>
-        </p>
-        <TakeoffBar
-          key={round.id}
-          opensAtMs={Date.parse(round.opensAt)}
-          closesAtMs={Date.parse(round.closesAt)}
-          now={serverNow}
-        />
-      </div>
-    );
-  } else if (bettingOpen && round) {
-    slot = (
-      <div className="crash-slot-box">
-        <p className="crash-panel-msg">
-          Apuestas abiertas ·{" "}
-          <span className="crash-nowrap">
-            {copy.startsIn}{" "}
-            <Countdown key={round.id} deadlineMs={Date.parse(round.closesAt)} now={serverNow} /> s
-          </span>
-        </p>
-        <TakeoffBar
-          key={round.id}
-          opensAtMs={Date.parse(round.opensAt)}
-          closesAtMs={Date.parse(round.closesAt)}
-          now={serverNow}
-        />
-      </div>
-    );
-  } else if (airborne && !myBet) {
-    slot = <p className="crash-wait-box">{copy.alreadyStarted}</p>;
-  } else if (myBet) {
-    slot = <p className="crash-wait-box">Calculando el resultado…</p>;
-  } else if (status === "open") {
-    slot = <p className="crash-wait-box">{copy.startingSoon}</p>;
-  } else {
-    slot = <p className="crash-wait-box">Esperando la siguiente ronda…</p>;
-  }
-
-  // The main button sits where Apostar always is: Retirar while the round flies with a bet.
-  const locked = !bettingOpen || myBet !== null;
-  let submitLabel = "Apuestas cerradas";
-  if (!state.loaded) submitLabel = "Cargando…";
-  else if (submitting && !myBet) submitLabel = "Apostando…";
-  else if (bettingOpen && !myBet) submitLabel = `Apostar · ${amountText || "0"} créditos`;
-  else if (myBet && status === "open") submitLabel = copy.waitingForStart;
-  const action =
-    canCashOut && livePayout ? (
-      <button
-        type="button"
-        className="button button-large crash-cashout"
-        onClick={cashOut}
-        disabled={submitting}
-      >
-        Retirar {livePayout} créditos
-      </button>
-    ) : (
-      <button
-        type="submit"
-        className="button button-large crash-bet-submit"
-        disabled={locked || submitting}
-      >
-        {submitLabel}
-      </button>
-    );
-
   return (
     <div className="crash">
-      <Link to="/games/mini" className="back-link">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M10 3L5 8l5 5" />
-        </svg>
-        Minijuegos
-      </Link>
+      <BackLink to="/games/mini">Volver a minijuegos</BackLink>
 
-      <MiniGameHeading title={title} art={art}>
-        <span className="crash-pill-live">
-          <span className="crash-live-dot" aria-hidden="true" />
-          Crash · en vivo
-        </span>
-        <span className="crash-sticker amount">Hasta 20,00x</span>
+      <PageHead title={<span className="underline">{title}</span>} sticker="Hasta 20,00x">
         <p className="crash-connection" role="status">
           {reconnecting ? "Reconectando…" : ""}
         </p>
-      </MiniGameHeading>
+      </PageHead>
 
       <div className="crash-main">
-        <section className="crash-stage" aria-label={stageLabel} data-phase={phase}>
-          {/* The phase and the outcome on the left, the multiplier on the right, above the scene. */}
+        <section className="crash-stage rise-in" aria-label={stageLabel} data-phase={phase}>
           <div className="crash-screen">
             <Stage phase={phase} hundredths={hundredths} roundId={roundId} />
             <div className="crash-score">
@@ -503,36 +375,117 @@ export function CrashPage({ config }: { config: CrashGameConfig }) {
           )}
         </section>
 
-        <aside className="crash-side" aria-label="Tu apuesta" data-phase={phase}>
-          <BetPanel
-            amountText={amountText}
-            submitting={submitting}
-            locked={locked}
-            fieldError={fieldError}
-            error={bettingOpen ? error : null}
-            action={action}
-            status={
-              <>
-                {slot}
-                {error && !bettingOpen && (
-                  <p className="crash-error" role="alert">
-                    {error}
-                  </p>
+        <aside
+          className="crash-side rise-in"
+          style={{ "--i": 1 } as CSSProperties}
+          aria-label="Tu apuesta"
+          data-phase={phase}
+        >
+          <details className="crash-howto-details">
+            <summary>¿Cómo jugar?</summary>
+            <p className="crash-howto">{HOW_TO}</p>
+          </details>
+
+          {/* Puede apostar: cuenta regresiva y formulario. */}
+          {bettingOpen && !myBet && (
+            <>
+              <div className="crash-window-box">
+                <p className="crash-panel-msg">
+                  Apuestas abiertas · despega en{" "}
+                  <Countdown
+                    key={round?.id}
+                    deadlineMs={Date.parse(round?.closesAt ?? "")}
+                    now={serverNow}
+                    onExpire={() => round && setExpiredRoundId(round.id)}
+                  />{" "}
+                  s
+                </p>
+                {round && (
+                  <TakeoffBar
+                    key={round.id}
+                    opensAtMs={Date.parse(round.opensAt)}
+                    closesAtMs={Date.parse(round.closesAt)}
+                    now={serverNow}
+                  />
                 )}
-              </>
-            }
-            onAmountChange={(text) => {
-              setAmountText(text);
-              setFieldError(null);
-            }}
-            onSubmit={placeBet}
-          />
+              </div>
+              <BetPanel
+                amountText={amountText}
+                submitting={submitting}
+                locked={false}
+                fieldError={fieldError}
+                error={error}
+                onAmountChange={(text) => {
+                  setAmountText(text);
+                  setFieldError(null);
+                }}
+                onSubmit={placeBet}
+              />
+            </>
+          )}
 
-          <HowToPlay steps={copy.howToSteps} />
+          {/* Ronda en vuelo o terminada sin apuesta propia. */}
+          {airborne && !myBet && (
+            <p className="crash-wait-box">Esta ronda ya despegó. Espera la próxima para apostar.</p>
+          )}
 
-          {round && <CrashFairness game={game} round={round} />}
+          {/* Apostó y espera el despegue. */}
+          {myBet && status === "open" && round && (
+            <p className="crash-bet-summary">
+              Apuesta lista: {creditsFromAmount(myBet.stake)} créditos · despega en{" "}
+              <Countdown key={round.id} deadlineMs={Date.parse(round.closesAt)} now={serverNow} /> s
+            </p>
+          )}
+
+          {/* En vuelo con apuesta: el botón de retiro, grande y con el monto en vivo. */}
+          {canCashOut && livePayout && (
+            <div className="crash-cashout-wrap">
+              <button
+                type="button"
+                className="button button-large crash-cashout"
+                onClick={cashOut}
+                disabled={submitting}
+              >
+                Retirar {livePayout} créditos
+              </button>
+              <p className="crash-cashout-hint">o pulsa Enter / Espacio</p>
+            </div>
+          )}
+
+          {myBet?.status === "settled" && myBet.cashoutHundredths !== null && (
+            <div className="crash-result crash-result-win">
+              <span className="crash-sticker-win">¡Retiraste!</span>
+              <p>
+                Ganaste {myBet.payout ? creditsFromAmount(myBet.payout) : "0"} créditos con{" "}
+                {formatMultiplier(myBet.cashoutHundredths)}.
+              </p>
+            </div>
+          )}
+
+          {myBet?.status === "settled" && myBet.cashoutHundredths === null && (
+            <div className="crash-result crash-result-loss">
+              <span className="crash-sticker-loss">¡Te alcanzó!</span>
+              <p>
+                Perdiste tu apuesta de {creditsFromAmount(myBet.stake)} créditos
+                {result ? ` en ${formatMultiplier(result.crashHundredths)}` : ""}.
+              </p>
+            </div>
+          )}
+
+          {error && !bettingOpen && (
+            <p className="crash-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          {round && (
+            <CrashFairness
+              roundId={round.id}
+              serverSeedHash={round.serverSeedHash}
+              serverSeed={round.serverSeed}
+            />
+          )}
         </aside>
-
         <CrashHistory rounds={history} />
       </div>
     </div>

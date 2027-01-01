@@ -236,7 +236,7 @@ describe("RoulettePage spin", () => {
     expect(summaryItem("Saldo tras apostar").textContent).toContain("0");
     fireEvent.click(cell("Rojo"));
     expect(spinButton().disabled).toBe(true);
-    expect(screen.getByRole("alert").textContent).toBe("La apuesta total supera su saldo.");
+    expect(screen.getByRole("alert").textContent).toBe("La apuesta total supera tu saldo.");
     expect(summaryItem("Saldo tras apostar").textContent).toContain("−100");
     fireEvent.click(spinButton());
     expect(place).not.toHaveBeenCalled();
@@ -312,8 +312,8 @@ describe("RoulettePage spin", () => {
     fireEvent.click(spinButton());
     expect((await screen.findByTestId("spin-net")).textContent).toBe("−5");
     expect(getBalance).toHaveBeenCalledTimes(2);
-    // 1,000.00 minus the 5 credits lost, in the header and above the table.
-    expect(screen.getAllByText("995.00").length).toBeGreaterThanOrEqual(2);
+    // 1,000.00 minus the 5 credits lost, shown in the header balance chip.
+    expect(screen.getAllByText("995.00").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("1,000.00")).toBeNull();
   });
 
@@ -443,9 +443,9 @@ describe("RoulettePage errors and retries", () => {
   });
 
   it.each([
-    ["unauthorized", "Inicie sesión para continuar."],
+    ["unauthorized", "Inicia sesión para continuar."],
     ["invalid_request", "La apuesta no es válida."],
-    ["internal", "Ocurrió un error inesperado. Intente de nuevo."],
+    ["internal", "Ocurrió un error inesperado. Intenta de nuevo."],
   ] as const)("explains a %s error", async (code, message) => {
     const place = vi.fn<Place>().mockRejectedValue(new ApiError(code, "failed", 400));
     await renderRoulette(fakeClient(place));
@@ -495,26 +495,6 @@ describe("RoulettePage errors and retries", () => {
     fireEvent.click(spinButton());
     await waitFor(() => expect(place).toHaveBeenCalledTimes(3));
     expect(place.mock.calls[2]?.[1]).not.toBe(place.mock.calls[0]?.[1]);
-  });
-
-  it("should_keep_the_idempotency_key_when_a_retry_is_rate_limited", async () => {
-    // The first attempt may have reached the server before the network failed; a 429 records
-    // nothing, so the next retry must still carry the original key or it could bet twice.
-    const place = vi
-      .fn<Place>()
-      .mockRejectedValueOnce(new ApiError("network", "offline", 0))
-      .mockRejectedValueOnce(new ApiError("too_many_requests", "slow down", 429))
-      .mockImplementation(async (request) => settle(request, 17));
-    await renderRoulette(fakeClient(place));
-    fireEvent.click(cell("Rojo"));
-    fireEvent.click(spinButton());
-    await screen.findByText(/No hay conexión/);
-    fireEvent.click(spinButton());
-    await screen.findByText("Demasiados intentos. Espera unos segundos.");
-    fireEvent.click(spinButton());
-    await screen.findByTestId("spin-net");
-    expect(place.mock.calls[1]?.[1]).toBe(place.mock.calls[0]?.[1]);
-    expect(place.mock.calls[2]?.[1]).toBe(place.mock.calls[0]?.[1]);
   });
 
   it("uses a new key when the bets change after a network failure", async () => {

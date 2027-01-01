@@ -6,7 +6,61 @@ type Pose = { x: number; y: number; size: number; tilt: number };
 const drops = Array.from({ length: 18 }, (_, i) => i + 1);
 const splash = 1.04;
 const seaLevel = 202;
-const tension = 0.89;
+const deploy = 0.58;
+const tension = 1.22;
+
+export function LandingGear({ retraction }: { retraction: number }) {
+  if (retraction >= 1) return null;
+  return (
+    <g
+      className="landing-gear"
+      transform={`rotate(-12 166 111) translate(0 ${-67 * retraction})`}
+      fill="#191938"
+      stroke="#191938"
+    >
+      <path d="M70 119L54 197M225 140L241 197" strokeWidth="10" />
+      {[54, 241].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="197" r="16" />
+          <circle cx={x} cy="197" r="7" fill="#fff4dc" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Brakes({ time }: { time: number }) {
+  const skid = out((time - 0.28) / 0.64);
+  return (
+    <g className="runway-skid">
+      <ellipse cx="157" cy="214" rx="137" ry="7" opacity={0.32 * skid} fill="#211937" />
+      {[54, 241].map((x) => (
+        <g key={x} transform={`translate(${x} 211)`}>
+          <path d={`M0 0H${-137 * skid}`} stroke="#18162a" strokeWidth="5" strokeLinecap="round" />
+          {drops.slice(0, 8).map((i) => {
+            const t = time - 0.27 - i * 0.04;
+            if (t < 0 || t > 0.62) return null;
+            return (
+              <g key={i} opacity={1 - t / 0.62}>
+                <circle
+                  cx={-t * (120 + i * 37)}
+                  cy={-t * (64 + i * 3)}
+                  r={5 + 32 * t}
+                  fill="#eee7d7"
+                />
+                <path
+                  d={`M${-t * 410} ${-Math.max(0, t * (140 + i * 27 - 510 * t))}l-21 -5`}
+                  stroke="#ffcb35"
+                  strokeWidth="5"
+                />
+              </g>
+            );
+          })}
+        </g>
+      ))}
+    </g>
+  );
+}
 
 // The camera tracks the fuselage. The wingtip skims the water before the hull settles.
 function ditch(t: number): Pose {
@@ -32,49 +86,73 @@ function ditch(t: number): Pose {
 
 function pendulum(t: number) {
   const age = Math.max(0, t - tension);
-  return Math.sin(age * 4.7) * Math.exp(-age * 1.3);
+  return Math.sin(age * 5.6) * Math.exp(-age * 1.65);
 }
 function glide(t: number): Pose {
-  const opening = smooth((t - 0.38) / 0.51);
+  const opening = smooth((t - 0.9) / 0.43);
   const swing = pendulum(t);
   return {
-    x: 166 + 32 * smooth(t / tension) - 35 * smooth((t - 0.61) / 1.15) - 19 * swing,
+    x: 166 + 21 * smooth(t / tension) - 32 * smooth((t - 0.91) / 1.15) - 22 * swing,
     y:
       111 +
-      54 * smooth(t / 0.85) -
-      21 * smooth((t - 0.78) / 0.33) +
-      14 * smooth((t - 1.15) / 1.55) -
+      58 * smooth(t / tension) -
+      24 * smooth((t - 1.12) / 0.35) +
+      30 * smooth((t - 1.48) / 1.35) -
       5 * swing,
-    size: 1 - 0.14 * smooth(t / 1.23),
-    tilt: 29 * smooth(t / 0.62) - 22 * opening + 9 * swing,
+    size: 1 - 0.08 * smooth(t / 1.33),
+    tilt: 35 * smooth(t / 0.85) - 22 * opening + 13 * swing,
   };
 }
 
 export function flightPose(ending: Landing, elapsed: number): Pose {
+  if (ending === "runway") {
+    const t = Math.max(0, elapsed - 0.46);
+    const jolt = Math.sin(t * 19) * Math.exp(-t * 5);
+    return {
+      x: 166,
+      y: 111 - 6 * Math.abs(jolt),
+      tilt: 12 * smooth(elapsed / 0.42) + 5 * jolt,
+      size: 1,
+    };
+  }
   return ending === "water" ? ditch(elapsed) : glide(elapsed);
 }
 
-function Smoke({ time }: { time: number }) {
-  return drops.map((i) => {
-    const age = i * 0.046 + (time % 0.046);
-    const emitted = time - age;
-    if (emitted < 0 || emitted > splash) return null;
-    const p = ditch(emitted);
-    const a = ((p.tilt - 12) * Math.PI) / 180;
-    const x = p.x + p.size * 95 * Math.cos(a) - age * 280;
-    const y = p.y + p.size * 95 * Math.sin(a) - age * 58 + 9 * Math.sin(emitted * 30);
-    return (
-      <g
-        key={i}
-        opacity={clamp(1 - age / 0.86) * 0.88}
-        transform={`translate(${x} ${y}) scale(${p.size * (0.52 + age * 1.6)})`}
-      >
-        <circle r="24" fill="#38344f" />
-        <circle r="18" cy="-9" cx="-7" fill="#65617a" />
-        {age < 0.21 && <path d="M-31-7L-6-2L-17-18L24 1L-2 11Z" fill="#ffbb23" />}
-      </g>
-    );
-  });
+// Transform attachment points with the fuselage so smoke and lines stay connected as it pitches.
+function anchor(p: Pose, dx: number, dy: number) {
+  const a = ((p.tilt - 12) * Math.PI) / 180;
+  return {
+    x: p.x + p.size * (dx * Math.cos(a) - dy * Math.sin(a)),
+    y: p.y + p.size * (dx * Math.sin(a) + dy * Math.cos(a)),
+  };
+}
+
+function Smoke({ time, pose, ending }: { time: number; pose: Pose; ending: Landing }) {
+  const engine = anchor(pose, 120, -4);
+  const stop = ending === "parachute" ? 0.68 : ending === "water" ? splash : 1.38;
+  if (time > stop + 0.89) return null;
+  return (
+    <g className="engine-smoke">
+      {drops.map((i) => {
+        const age = (i - 1) * 0.049 + (time % 0.049);
+        const emitted = time - age;
+        if (emitted < 0 || emitted > stop) return null;
+        const x = engine.x + 20 * Math.sin(age * 7) - age * (ending === "runway" ? 95 : 258);
+        const y = engine.y - age * 220 + 8 * Math.sin(emitted * 34);
+        return (
+          <g
+            key={i}
+            opacity={clamp(1 - age / 0.86) * 0.88}
+            transform={`translate(${x} ${y}) scale(${pose.size * (0.59 + age * 2.35)})`}
+          >
+            <circle r="24" fill="#38344f" />
+            <circle r="18" cy="-9" cx="-7" fill="#65617a" />
+            {age < 0.21 && <path d="M-31-7L-6-2L-17-18L24 1L-2 11Z" fill="#ffbb23" />}
+          </g>
+        );
+      })}
+    </g>
+  );
 }
 
 function Sea({ age }: { age: number }) {
@@ -132,21 +210,20 @@ function Sea({ age }: { age: number }) {
 }
 
 function Chute({ time, pose }: { time: number; pose: Pose }) {
-  const u = out((time - 0.18) / 0.65);
+  const u = out((time - deploy) / 0.62);
   if (!u) return null;
-  const open = smooth((time - 0.38) / 0.51);
-  const width = 0.2 * u + 0.935 * open + 0.06 * pendulum(time);
-  const height = u * (0.23 + 0.55 * open + 0.06 * pendulum(time));
-  const x = pose.x - 127 + 86 * smooth((time - 0.38) / 1.02) + 22 * pendulum(time);
-  const y = pose.y - 33 - 69 * u + 4 * pendulum(time);
+  const open = smooth((time - 0.82) / (tension - 0.82));
+  const swing = pendulum(time);
+  const width = 0.18 * u + 1.18 * open + 0.12 * swing;
+  const height = u * (0.38 + 0.65 * open - 0.12 * swing);
+  const x = pose.x - 96 * (1 - open) + 30 * swing;
+  const y = pose.y - 39 - 100 * u - 26 * open + 7 * swing;
   return (
-    <g stroke="#1d2041" strokeWidth="3.5" strokeLinejoin="round">
-      {[-1, -0.55, 0, 0.55, 1].map((i) => (
-        <path
-          key={i}
-          d={`M${x + 116 * i * width} ${y}L${pose.x + i * 34 * pose.size} ${pose.y - 14}`}
-        />
-      ))}
+    <g className="rescue-chute" stroke="#1d2041" strokeWidth="4" strokeLinejoin="round">
+      {[-1, -0.55, -0.18, 0.18, 0.55, 1].map((i) => {
+        const hook = anchor(pose, i < 0 ? -66 : 60, -22);
+        return <path key={i} d={`M${x + 116 * i * width} ${y}L${hook.x} ${hook.y}`} />;
+      })}
       <g transform={`translate(${x} ${y}) scale(${width} ${height})`}>
         <path
           d="M-116 0C-116-107 116-107 116 0Q92-23 65 0Q34-22 0 0Q-32-22-65 0Q-93-23-116 0Z"
@@ -210,18 +287,29 @@ export function PlaneLanding({
   elapsed,
   ending,
   angle,
+  pitch,
+  airborne,
 }: {
   time: number;
   elapsed: number;
   ending: Landing;
   angle: number;
+  pitch: number;
+  airborne: number;
 }) {
-  const pose = flightPose(ending, elapsed);
+  const base = flightPose(ending, elapsed);
   const waterline = useId();
-  const drift = smooth(elapsed / 0.3);
+  const runway = ending === "runway";
+  const drift = 1 - smooth(elapsed / (runway ? 0.42 : 0.3));
+  const pose = {
+    ...base,
+    y: base.y + airborne * Math.sin(time * 3) * 4 * drift,
+    tilt: base.tilt + (pitch + airborne * Math.sin(time * 2) * 1.5) * drift,
+  };
   return (
     <>
-      {ending === "parachute" ? <Chute time={elapsed} pose={pose} /> : <Smoke time={elapsed} />}
+      {runway && <Brakes time={elapsed} />}
+      {ending === "parachute" && <Chute time={elapsed} pose={pose} />}
       <clipPath id={waterline}>
         <rect
           x="-300"
@@ -232,11 +320,34 @@ export function PlaneLanding({
       </clipPath>
       <g clipPath={ending === "water" ? `url(#${waterline})` : undefined}>
         <g
-          transform={`translate(${pose.x} ${pose.y + Math.sin(time * 3) * 3 * (1 - drift)}) rotate(${pose.tilt + Math.sin(time * 2) * 1.5 * (1 - drift)}) scale(${pose.size}) translate(-166 -111)`}
+          transform={`translate(${pose.x} ${pose.y}) rotate(${pose.tilt}) scale(${pose.size}) translate(-166 -111)`}
         >
+          {runway && <LandingGear retraction={airborne * drift} />}
           <PlaneFigure angle={angle} fast={elapsed < 0.25} blur={1 - smooth(elapsed / 0.7)} />
+          {elapsed < 0.24 && (
+            <g
+              className="crash-engine-flash"
+              transform={`translate(279 89) scale(${0.8 + 0.45 * out(elapsed / 0.12)})`}
+              opacity={1 - smooth((elapsed - 0.08) / 0.16)}
+              strokeLinejoin="round"
+            >
+              <path
+                d="M-64-13L-23-20L-32-69L4-34L39-66L32-19L72-5L36 11L48 53L9 30L-25 68L-22 21L-71 34L-39 3Z"
+                fill="#ff652b"
+                stroke="#311935"
+                strokeWidth="5"
+              />
+              <path
+                d="M-38-6L-11-10L-21-42L6-19L24-40L19-10L51-3L18 6L31 33L2 16L-13 43L-12 8L-40 20L-24 0Z"
+                fill="#fff8c0"
+                stroke="#ffcf28"
+                strokeWidth="7"
+              />
+            </g>
+          )}
         </g>
       </g>
+      <Smoke time={elapsed} pose={pose} ending={ending} />
       {ending === "water" && (
         <>
           <Wake time={elapsed} />

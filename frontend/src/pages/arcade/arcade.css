@@ -1,0 +1,129 @@
+.arcade-film,
+.race-track.arcade-film {
+  position: relative;
+  width: 100%;
+  aspect-ratio: auto;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  background: var(--chalk);
+}
+.arcade-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.arcade-wipe-band {
+  position: absolute;
+  inset: -12% -16%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(
+    90deg,
+    var(--ink) 0 3%,
+    var(--tomato) 3% 14%,
+    var(--ink) 14% 16%,
+    var(--sun) 16% 84%,
+    var(--ink) 84% 86%,
+    var(--chalk) 86% 97%,
+    var(--ink) 97% 100%
+  );
+  transform: translateX(-115%) skewX(-10deg);
+  animation: arcade-wipe 460ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.arcade-wipe-badge {
+  padding: 8px 22px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--chalk);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 900;
+  font-size: clamp(0.95rem, 2.2vw, 1.35rem);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  transform: skewX(10deg);
+}
+@keyframes arcade-wipe {
+  0% {
+    transform: translateX(-115%) skewX(-10deg);
+  }
+  42%,
+  58% {
+    transform: translateX(0%) skewX(-10deg);
+  }
+  100% {
+    transform: translateX(115%) skewX(-10deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcade-wipe {
+    display: none;
+  }
+}
+.arcade-film canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.arcade-lane {
+  position: absolute;
+  top: 33%;
+  bottom: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.arcade-lane:enabled:is(:focus-visible, :hover) {
+  background: #ffcc3222;
+  outline: 4px dashed #ffcc32;
+  outline-offset: -5px;
+}
+.arcade-lane:disabled {
+  cursor: wait;
+}
+.arcade-note {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.86rem;
+  margin: 14px 0 0;
+}
+.arcade-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .chicken-road .cr-content:has(.arcade-film) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .cr-road-area:has(.arcade-film) {
+    display: contents;
+  }
+  .cr-road-area .arcade-scenes {
+    margin-bottom: 0;
+  }
+  .cr-road-area .arcade-note {
+    margin-top: 2px;
+  }
+  .cr-road-area:has(.arcade-film) .cr-history {
+    order: 2;
+    margin-top: 4px;
+  }
+  .cr-content:has(.arcade-film) .cr-panel {
+    padding: 16px;
+    gap: 10px;
+  }
+  .cr-content:has(.arcade-film) .cr-panel-body {
+    gap: 10px;
+  }
+}

@@ -2,15 +2,16 @@ import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { GuacharasaurioFigure, ROAD_SPEED, STRIDE_SECONDS } from "./GuacharasaurioFigure";
 import { MeteorShower } from "./MeteorShower";
 import { PlaneFigure } from "./PlaneFigure";
-import { PlaneLanding } from "./PlaneLanding";
+import { LandingGear, PlaneLanding } from "./PlaneLanding";
 import { Scenery } from "./Scenery";
 import {
+  climbAt,
   flightProgress,
   groundContact,
-  headContact,
   type Landing,
   landingFor,
   paceOf,
+  skyLayers,
   smooth,
 } from "./stageMotion";
 import type { CrashStageProps } from "./stageTypes";
@@ -73,24 +74,34 @@ function Motion({
   plane,
   phase,
   ending,
+  climb,
 }: {
   ending: Landing;
+  climb: number;
   plane: boolean;
   phase: CrashStageProps["phase"];
 }) {
   const { time, elapsed, reduced } = useMotion(phase);
   const svg = useRef<SVGSVGElement>(null);
   const impact = phase === "impact";
-  const hit = impact ? elapsed - headContact : -1;
-  const running = (phase === "flying" || (impact && hit < 0)) && !reduced;
+  const hit = impact ? elapsed : -1;
+  const running = phase === "flying" && !reduced;
   const stopped = Math.max(0, hit);
   const runTime = time - stopped;
   const slump = smooth(hit / 0.22);
   const flash = elapsed - groundContact;
-  // Pan back over open water even when the round ended at the far right.
-  const pan = ending === "water" ? "var(--sea-pan, -10%)" : "0%";
-  const lift = ending === "water" ? "var(--sea-lift, 19%)" : "var(--air-end, 15%)";
-  const follow = smooth(elapsed / 0.9);
+  const runway = ending === "runway";
+  const destination = runway
+    ? "var(--crash-travel) + 0.09"
+    : ending === "water"
+      ? "0.59"
+      : "clamp(0.72, var(--crash-travel), 0.84)";
+  const lift = ending === "parachute" ? "-73%" : "0%";
+  const airborne = reduced ? Number(phase !== "waiting" && !runway) : smooth(climb / 0.16);
+  const pitch = 12 - 23 * airborne + (reduced ? 0 : 3 * climb);
+  const follow = runway
+    ? 1 - (1 - Math.min(1, elapsed / 0.55)) ** 2
+    : smooth(elapsed / (ending === "parachute" ? 1.35 : 0.9));
   const speed = phase === "waiting" ? 215 : 690;
   const angle = reduced
     ? 13
@@ -103,7 +114,7 @@ function Motion({
   useLayoutEffect(() => {
     if (plane) return;
     const root = svg.current?.closest(".crash-scene");
-    const ground = root?.querySelector<SVGGElement>(".gravel");
+    const ground = root?.querySelector<SVGSVGElement>(".crash-scenery");
     const art = svg.current;
     if (!root || !ground || !art || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
@@ -119,7 +130,7 @@ function Motion({
     if (!plane)
       svg.current
         ?.closest(".crash-scene")
-        ?.querySelector<SVGGElement>(".gravel")
+        ?.querySelector<SVGSVGElement>(".crash-scenery")
         ?.style.setProperty(
           "--distance",
           String(phase === "waiting" ? 0 : Math.max(0, runTime) * ROAD_SPEED),
@@ -132,11 +143,9 @@ function Motion({
       preserveAspectRatio="xMidYMax meet"
       aria-hidden="true"
       style={
-        impact
+        impact && plane
           ? {
-              transform: plane
-                ? `translate(calc((${pan} + var(--run) * (0.16 - var(--travel))) * ${follow}), calc((${lift} - var(--lift)) * ${follow}))`
-                : `translateX(calc(var(--pan, 0%) * ${smooth(elapsed / 0.5)}))`,
+              transform: `translate(calc(1cqw * var(--run) * (${destination} - var(--crash-travel)) * ${follow}), calc((${lift} - var(--lift)) * ${follow}))`,
             }
           : undefined
       }
@@ -148,7 +157,7 @@ function Motion({
           width="3000"
           height="1600"
           fill="#871237"
-          opacity={smooth(elapsed / 0.48) * (1 - smooth((elapsed - 1.52) / 0.82)) * 0.32}
+          opacity={(1 - smooth((elapsed - 0.52) / 0.82)) * 0.32}
         />
       )}
       {impact && !plane && flash >= 0 && flash < 0.31 && (
@@ -167,19 +176,35 @@ function Motion({
             fill="none"
             stroke="white"
             strokeLinecap="round"
-            opacity={impact ? 1 - smooth(elapsed / 0.24) : 1}
+            opacity={airborne * (impact ? 1 - smooth(elapsed / 0.14) : 1)}
             transform={`translate(${impact ? -230 * elapsed : 0} ${Math.sin(time * 3) * 3})`}
           >
-            <path d="M57 130Q-43 190 -197 195" strokeWidth="9" opacity=".88" />
-            <path d="M31 133Q-52 170 -130 172" strokeWidth="3" />
-            <path d="M8 166l-53 18" strokeWidth="4" />
+            <path d="M57 151Q-43 191 -197 228" strokeWidth="9" opacity=".88" />
+            <path d="M31 148Q-52 184 -130 196" strokeWidth="3" />
+            <path d="M8 186l-53 18" strokeWidth="4" />
+            {running && (
+              <path
+                d={`M38 161L${-62 + 17 * Math.sin(time * 41)} 190L29 136Z`}
+                fill="#ffcf35"
+                stroke="#ff5736"
+                strokeWidth="6"
+              />
+            )}
           </g>
           {impact ? (
-            <PlaneLanding time={time} elapsed={elapsed} ending={ending} angle={angle} />
+            <PlaneLanding
+              time={time}
+              elapsed={elapsed}
+              ending={ending}
+              angle={angle}
+              pitch={pitch}
+              airborne={airborne}
+            />
           ) : (
             <g
-              transform={`translate(0 ${Math.sin(time * 3) * 3}) rotate(${Math.sin(time * 2) * 1.5} 166 111)`}
+              transform={`translate(0 ${airborne * Math.sin(time * 3) * 4}) rotate(${pitch + airborne * Math.sin(time * 2) * 1.5} 166 111)`}
             >
+              <LandingGear retraction={airborne} />
               <PlaneFigure angle={angle} fast={running} />
             </g>
           )}
@@ -203,13 +228,12 @@ function Motion({
         </>
       )}
       {phase === "cap" && (
-        <path
-          className="crash-cap-burst"
-          stroke="#19152c"
-          strokeWidth="4"
-          fill="#90ffe5"
-          d="M250 27l23 24 28-36 4 44 48-15-24 35 37 22-47 4 11 41-36-27-25 30-3-42-50 4 36-29-34-21 39 1Z"
-        />
+        <g transform={plane ? "translate(-36 78)" : "translate(349 38)"}>
+          <g className="crash-cap-burst" stroke="#19152c" strokeWidth="4" fill="#ffdb32">
+            <path d="M0-36L10-10L34 0L10 9L0 36L-10 9L-34 0L-10-10Z" />
+            <path d="M-56-18L-51-4L-38 1L-51 6L-56 20L-61 6L-74 1L-61-4Z" fill="#90ffe5" />
+          </g>
+        </g>
       )}
     </svg>
   );
@@ -218,11 +242,15 @@ type PanoramaProps = CrashStageProps & { world: "plane" | "dino" };
 
 export function Panorama({ world, phase, hundredths, roundId }: PanoramaProps) {
   const plane = world === "plane";
-  const ending = landingFor(roundId);
-  const travel = phase === "waiting" ? 0 : flightProgress(hundredths);
+  const progress = phase === "waiting" ? 0 : flightProgress(hundredths);
+  const travel = plane ? progress : 1 - (1 - progress) ** 3;
+  const climb = plane ? climbAt(travel) : 0;
+  const ending = landingFor(roundId, climb, hundredths);
+  const sky = plane ? skyLayers(phase === "waiting" ? 100 : hundredths) : undefined;
   return (
     <div
       className={`crash-scene crash-scene-${world}`}
+      style={{ "--crash-travel": travel, "--climb": climb, ...sky } as CSSProperties}
       data-phase={phase}
       data-pace={paceOf(hundredths)}
       data-ending={phase === "impact" ? (plane ? ending : "shower") : undefined}
@@ -230,8 +258,42 @@ export function Panorama({ world, phase, hundredths, roundId }: PanoramaProps) {
     >
       <Scenery plane={plane} />
       <div className="crash-sun" />
-      <div className="crash-actor" style={{ "--travel": travel } as CSSProperties}>
-        <Motion key={roundId} ending={ending} phase={phase} plane={plane} />
+      {plane ? (
+        <>
+          <svg className="crash-satellite" viewBox="0 0 176 112" aria-hidden="true">
+            <g
+              stroke="#141733"
+              strokeWidth="4"
+              strokeLinejoin="round"
+              transform="rotate(-19 88 56)"
+            >
+              <path d="M7 37H169V75H7Z" fill="#4957b8" />
+              <path
+                stroke="#93daff"
+                strokeWidth="2"
+                d="M23 39V73M40 39V73M57 39V73M119 39V73M136 39V73M153 39V73M9 56H167"
+              />
+              <path d="M68 29H108V86H68Z" fill="#ffbc44" />
+              <path d="M68 66H108V78H68ZM86 28V9M69 12Q88 43 107 12Z" fill="#fff1d7" />
+              <circle cx="88" cy="47" r="8" fill="#ff5b50" />
+            </g>
+          </svg>
+          <svg className="crash-balloon" viewBox="0 0 94 128" aria-hidden="true">
+            <g stroke="#251e47" strokeWidth="4" strokeLinejoin="round">
+              <path d="M32 90L39 114H55L62 90M36 111H58L55 125H39Z" fill="#e2994e" />
+              <path d="M34 98C-20 47 4 3 47 3S114 47 60 98Z" fill="#ff5145" />
+              <path d="M40 98C14 40 27 3 47 3S80 40 54 98Z" fill="#ffda4c" />
+            </g>
+          </svg>
+        </>
+      ) : (
+        <>
+          <i className="sky-streak" />
+          <i className="sky-streak" />
+        </>
+      )}
+      <div className="crash-actor">
+        <Motion key={roundId} ending={ending} phase={phase} plane={plane} climb={climb} />
       </div>
     </div>
   );

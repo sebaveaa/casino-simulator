@@ -77,9 +77,9 @@ describe("ChickenRoadPage layout and Apuesta", () => {
     const api = client();
     await renderPage(api);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Cruza la Calle");
-    expect(screen.getByText("Por pasos")).toBeTruthy();
+    expect(screen.queryByText(/Por pasos|individual|en vivo/i)).toBeNull();
     expect(screen.getByText("Hasta 3,66x")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Minijuegos" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Volver a minijuegos" }).getAttribute("href")).toBe(
       "/games/mini",
     );
     expect(within(road()).getByText("Salida")).toBeTruthy();
@@ -111,35 +111,6 @@ describe("ChickenRoadPage layout and Apuesta", () => {
     expect(p.getByText(pair.serverSeedHash)).toBeTruthy();
     expect(p.getByText("¿Cómo se verifica?")).toBeTruthy();
     expect(p.getByTestId("cr-nonce").textContent).toBe("0");
-  });
-
-  it("heads the page like the other mini games: the chicken on a badge before the title", async () => {
-    await renderPage(client());
-    const heading = screen.getByRole("heading", { level: 1 });
-    const badge = heading.previousElementSibling;
-    expect(heading.parentElement?.classList.contains("mini-head")).toBe(true);
-    expect(badge?.classList.contains("mini-head-badge")).toBe(true);
-    expect(badge?.getAttribute("aria-hidden")).toBe("true");
-  });
-
-  it("leads the bet panel with Empezar and folds the rules under ¿Cómo se juega?", async () => {
-    await renderPage(client());
-    const p = panel();
-    const start = inPanel("Empezar · 10 créditos");
-    const field = within(p).getByLabelText("Tu apuesta");
-    // Empezar comes before the stake, so it sits right under the road on a phone.
-    expect(start.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const details = within(p).getByText("¿Cómo se juega?").closest("details") as HTMLDetailsElement;
-    expect(details.open).toBe(false);
-    expect(details.querySelectorAll("ol > li").length).toBe(3);
-    expect(
-      within(details).getByText(
-        "Cada carril tiene 80 % de probabilidad de cruzarlo. Si te atropellan, pierdes la apuesta.",
-      ),
-    ).toBeTruthy();
-    // The pay table stays out in the open, between the stake and the rules.
-    const table = within(p).getByRole("heading", { name: "Así se paga" });
-    expect(table.closest("details")).toBeNull();
   });
 
   it("keeps the amount within 10 to 500 credits in steps of 10", async () => {
@@ -333,7 +304,7 @@ describe("ChickenRoadPage errors", () => {
     expect(alertText()).toBe("La apuesta no es válida.");
     next = new ApiError("internal", "boom", 500);
     await startGame();
-    expect(alertText()).toBe("Ocurrió un error inesperado. Intente de nuevo.");
+    expect(alertText()).toBe("Ocurrió un error inesperado. Intenta de nuevo.");
   });
 
   it("retries a start after a network error with the same Idempotency-Key", async () => {
@@ -347,7 +318,7 @@ describe("ChickenRoadPage errors", () => {
     }));
     await renderPage(api);
     await startGame();
-    expect(alertText()).toBe("No hay conexión con el servidor. Intente de nuevo.");
+    expect(alertText()).toBe("No hay conexión con el servidor. Intenta de nuevo.");
     await startGame();
     expect(within(panel()).getByText("Listo para cruzar")).toBeTruthy();
     expect(keys).toHaveLength(2);
@@ -472,7 +443,7 @@ describe("ChickenRoadPage errors", () => {
     await renderPage(api);
     await startGame();
     await stepOnce();
-    expect(alertText()).toBe("No hay conexión con el servidor. Intente de nuevo.");
+    expect(alertText()).toBe("No hay conexión con el servidor. Intenta de nuevo.");
     expect(within(panel()).getByText("Listo para cruzar")).toBeTruthy();
     await stepOnce();
     expect(within(panel()).getByText("Carril 1 de 6")).toBeTruthy();

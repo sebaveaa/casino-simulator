@@ -37,6 +37,7 @@ export function ResultDialog({
   onClose: () => void;
 }) {
   const titleId = useId();
+  const dialogRef = useRef<HTMLElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const { title, net, tone } = roundSummary(hand);
   // A settled hand reads its final total only: "16", not "6 / 16".
@@ -47,7 +48,26 @@ export function ResultDialog({
   useEffect(() => {
     first.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      const firstEl = focusable[0];
+      const lastEl = focusable.at(-1);
+      if (!firstEl || !lastEl) return;
+      if (event.shiftKey && document.activeElement === firstEl) {
+        event.preventDefault();
+        lastEl.focus();
+      } else if (!event.shiftKey && document.activeElement === lastEl) {
+        event.preventDefault();
+        firstEl.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -56,7 +76,13 @@ export function ResultDialog({
   const toneClass = tone === "won" ? " is-won" : tone === "lost" ? " is-lost" : "";
   return (
     <div className="bj-result-backdrop">
-      <section role="dialog" aria-labelledby={titleId} className={`bj-result${toneClass}`}>
+      <section
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={`bj-result${toneClass}`}
+      >
         <p className="bj-result-amount amount">{amountLine(hand, net)}</p>
         <h2 id={titleId} className="bj-result-title">
           {title}

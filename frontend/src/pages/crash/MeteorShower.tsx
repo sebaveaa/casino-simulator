@@ -21,7 +21,19 @@ function Rock({ angle }: { angle: number }) {
         strokeWidth="4"
         fill="none"
       />
-      <path d="M-14-19l5-7 9 1 1 7-11 5ZM11 13l6-3 5 6-7 7-7-2Z" fill="#321932" />
+      <ellipse
+        cx="-14"
+        cy="-18"
+        rx="9"
+        ry="6"
+        transform="rotate(-28 -14 -18)"
+        fill="#57203a"
+        stroke="#f77736"
+        strokeWidth="1.5"
+      />
+      <ellipse cx="-16" cy="-19" rx="6" ry="3.5" fill="#321932" />
+      <ellipse cx="14" cy="14" rx="10" ry="8" fill="#351935" stroke="#873042" strokeWidth="2" />
+      <path d="M5 15Q12 2 23 11Q10 10 5 15M-18 15L-10 13L-8 18L-16 21Z" fill="#201735" />
       <path d="M-29 -12L-18 -29L5 -34" fill="none" stroke="#ffdc67" strokeWidth="3" />
     </g>
   );
@@ -74,9 +86,9 @@ function Comet({ at, flight, size }: { at: number; flight: Flight; size: number 
       </g>
       <g transform={`translate(${x} ${y}) scale(${size})`}>
         <g>
-          <circle r="72" fill="#ff5324" opacity=".22" />
-          <circle r="55" fill="#ffba28" opacity=".64" />
-          <circle r="45" fill="#fff6ad" />
+          <circle r="52" fill="#ff5324" opacity=".34" />
+          <circle r="45" fill="#ffba28" opacity=".85" />
+          <circle r="41" fill="#fff6ad" />
         </g>
         <Rock angle={at * 298} />
       </g>
@@ -143,39 +155,52 @@ function Burst({ x, y, age, size = 1 }: { x: number; y: number; age: number; siz
     </g>
   );
 }
-const shower = [
-  [-147, 0.46, 0.36],
-  [246, 0.58, 0.31],
-  [16, 0.73, 0.52],
-  [347, 0.85, 0.64],
-  [94, 0.95, 0.3],
-  [-71, 1.06, 0.5],
-  [147, groundContact, 1.09],
-  [57, 1.3, 0.59],
-  [314, 1.44, 0.46],
-] as const;
+function Dazed({ age }: { age: number }) {
+  const turn = Math.min(1.9, age) * 6;
+  return (
+    <g transform="translate(258 93)" opacity={out(age / 0.18)}>
+      <ellipse rx="57" ry="10" stroke="#fff6a0" strokeWidth="3" fill="none" />
+      {[0, 2.094, 4.189].map((offset) => {
+        const a = turn + offset;
+        return (
+          <path
+            key={offset}
+            transform={`translate(${57 * Math.cos(a)} ${10 * Math.sin(a)}) rotate(${a * 44}) scale(${1 + Math.sin(a) * 0.15})`}
+            fill="#ffda36"
+            stroke="#271735"
+            strokeWidth="3"
+            strokeLinejoin="round"
+            d="M0-17L5-6L18-5L9 4L11 16L0 10L-12 16L-9 4L-18-5L-5-6Z"
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+const size = 2.63;
+const target = 105;
+const flight: Flight = (t) => {
+  const age = t - groundContact;
+  return {
+    x: target + 81 * age - 850 * age ** 2,
+    y: 211 - size * 35 + age * 733,
+  };
+};
+
 export function MeteorShower({ time, behind = false }: { time: number; behind?: boolean }) {
-  return shower.map(([x, end, size]) => {
-    const age = time - end;
-    const distant = end < groundContact;
-    if (distant !== behind || age < -0.56) return null;
-    const flight: Flight = (t) => ({
-      x: x - (t - end) * 430,
-      y: 211 - size * 37 + (t - end) * 772,
-    });
-    return (
-      <g key={x}>
-        {age < 0 ? (
-          <Comet at={time} flight={flight} size={size} />
-        ) : (
-          <>
-            <g transform={`translate(${x} ${211 - size * 35}) scale(${size})`}>
-              <Rock angle={298 * end} />
-            </g>
-            <Burst x={x} y={210} age={age} size={size} />
-          </>
-        )}
+  const age = time - groundContact;
+  if (behind) return <Burst x={target} y={210} age={age} size={1.75} />;
+  if (age < 0) return <Comet at={time} flight={flight} size={size} />;
+  const recoil = Math.sin(age * 23) * Math.exp(-age * 7);
+  return (
+    <>
+      <ellipse cx={target} cy="211" rx="112" ry="10" fill="#3c1e32" opacity=".6" />
+      <g transform={`translate(${target} ${211 - size * 35 - 9 * recoil}) scale(${size})`}>
+        <Rock angle={298 * groundContact + 5 * recoil} />
       </g>
-    );
-  });
+      <Burst x={target} y={210} age={age} size={0.92} />
+      <Dazed age={age} />
+    </>
+  );
 }

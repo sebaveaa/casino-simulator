@@ -4,7 +4,7 @@ import { Link, Navigate, useLocation } from "react-router";
 import { ApiError, useApi } from "../api";
 import { redirectTarget } from "../app/RequireSession";
 import { useSession, useSessionStore } from "../session";
-import { RATE_LIMITED_MESSAGE } from "./betErrorMessage";
+import { useDemoLogin } from "../session/useDemoLogin";
 import { PageHead } from "./PageHead";
 
 type Mode = "login" | "register";
@@ -24,7 +24,7 @@ const COPY: Record<
     title: "Iniciar sesión",
     submit: "Entrar",
     pending: "Entrando…",
-    other: "¿No tiene cuenta?",
+    other: "¿No tienes cuenta?",
     otherLink: "Crear una cuenta",
     otherTo: "/register",
   },
@@ -32,7 +32,7 @@ const COPY: Record<
     title: "Crear una cuenta",
     submit: "Crear cuenta",
     pending: "Creando cuenta…",
-    other: "¿Ya tiene cuenta?",
+    other: "¿Ya tienes cuenta?",
     otherLink: "Iniciar sesión",
     otherTo: "/login",
   },
@@ -49,12 +49,12 @@ function validate(
   const errors: FieldErrors = {};
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
-      if (issue.path[0] === "email") errors.email ??= "Ingrese un correo electrónico válido.";
+      if (issue.path[0] === "email") errors.email ??= "Ingresa un correo electrónico válido.";
       if (issue.path[0] === "password") {
         errors.password ??=
           mode === "login"
-            ? "Ingrese su contraseña."
-            : "La contraseña debe tener entre 8 y 72 bytes (los acentos cuentan doble).";
+            ? "Ingresa tu contraseña."
+            : "La contraseña debe tener entre 8 y 72 caracteres.";
       }
     }
   }
@@ -67,13 +67,13 @@ function validate(
 
 function serverErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.code === "network") return "No hay conexión con el servidor. Intente de nuevo.";
+    if (error.code === "network") return "No hay conexión con el servidor. Intenta de nuevo.";
+    if (error.code === "too_many_requests") return "Demasiados intentos. Espera unos segundos.";
     if (error.code === "conflict") return "Ese correo electrónico ya está registrado.";
     if (error.code === "unauthorized") return "Credenciales inválidas.";
     if (error.code === "invalid_request") return "Los datos ingresados no son válidos.";
-    if (error.code === "too_many_requests") return RATE_LIMITED_MESSAGE;
   }
-  return "Ocurrió un error inesperado. Intente de nuevo.";
+  return "Ocurrió un error inesperado. Intenta de nuevo.";
 }
 
 /** Email and password form shared by the login and register screens. */
@@ -82,17 +82,20 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const store = useSessionStore();
   const session = useSession();
   const location = useLocation();
+  const demo = useDemoLogin();
   const copy = COPY[mode];
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  const target = redirectTarget(location.state);
   // Signing in (or already being signed in) leaves the screen for the requested page.
-  if (session) return <Navigate to={redirectTarget(location.state)} replace />;
+  if (session) return <Navigate to={target} replace />;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -140,16 +143,26 @@ export function AuthForm({ mode }: { mode: Mode }) {
         )}
 
         <label htmlFor="auth-password">Contraseña</label>
-        <input
-          id="auth-password"
-          className="wallet-input"
-          type="password"
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-invalid={errors.password ? true : undefined}
-          aria-describedby={errors.password ? "auth-password-error" : undefined}
-        />
+        <div className="auth-password-row">
+          <input
+            id="auth-password"
+            className="wallet-input"
+            type={showPassword ? "text" : "password"}
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={errors.password ? true : undefined}
+            aria-describedby={errors.password ? "auth-password-error" : undefined}
+          />
+          <button
+            type="button"
+            className="button button-secondary auth-password-toggle"
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((prev) => !prev)}
+          >
+            {showPassword ? "Ocultar" : "Mostrar"}
+          </button>
+        </div>
         {errors.password && (
           <p id="auth-password-error" className="wallet-error">
             {errors.password}
@@ -162,7 +175,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <input
               id="auth-confirm"
               className="wallet-input"
-              type="password"
+              type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
@@ -177,12 +190,35 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </>
         )}
 
-        <div aria-live="polite" role="alert" className="wallet-status">
-          {formError && <p className="wallet-error">{formError}</p>}
+        <div aria-live="polite" className="wallet-status">
+          {formError && (
+            <p className="wallet-error" role="alert">
+              {formError}
+            </p>
+          )}
         </div>
-        <button type="submit" className="button" disabled={pending}>
+        <button type="submit" className="button" disabled={pending || demo.pending}>
           {pending ? copy.pending : copy.submit}
         </button>
+
+        {demo.isDemo && (
+          <div className="auth-demo">
+            <span className="auth-demo-divider">o explora sin registrarte</span>
+            <button
+              type="button"
+              className="button button-secondary auth-demo-btn"
+              disabled={pending || demo.pending}
+              onClick={() => void demo.enterDemo(target)}
+            >
+              {demo.pending ? "Abriendo demo…" : "Probar demo al instante (con panel Operaciones)"}
+            </button>
+            {demo.error && (
+              <p className="wallet-error" role="alert">
+                {demo.error}
+              </p>
+            )}
+          </div>
+        )}
       </form>
       <p className="auth-switch">
         {copy.other}{" "}

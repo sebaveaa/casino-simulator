@@ -1,35 +1,39 @@
-import type { RaceRound } from "@casino/shared";
 import { Link } from "react-router";
-import { raceVerifyHref } from "../verify/links";
+import { buildVerifyUrl } from "../verifyUrl";
 
-/**
- * Provably fair data of the round: the hash before bets, the seed once the result is out, and then
- * the link that verifies the race in the browser (#15).
- */
-export function RaceFairness({ round }: { round: RaceRound }) {
-  const href = raceVerifyHref(round);
+/** Provably fair data of the round: the hash before bets, the seed once the result is out. */
+export function RaceFairness({
+  roundId,
+  serverSeedHash,
+  serverSeed,
+}: {
+  roundId?: string;
+  serverSeedHash: string;
+  serverSeed?: string;
+}) {
   return (
     <details className="roulette-fairness races-fairness">
       <summary>Datos de equidad</summary>
       <p className="races-fairness-note">
-        El hash del server seed se publica antes de abrir las apuestas. Al terminar la carrera se
-        revela el server seed, con el que puede comprobar el resultado.
+        El hash de la semilla del servidor se publica antes de abrir las apuestas. Al terminar la
+        carrera se revela la semilla, con la que puedes comprobar el resultado.
       </p>
       <dl>
-        <dt>Hash del server seed</dt>
-        <dd className="amount">{round.serverSeedHash}</dd>
-        {round.serverSeed && (
+        <dt>Hash de la semilla del servidor</dt>
+        <dd className="amount">{serverSeedHash}</dd>
+        {serverSeed && (
           <>
-            <dt>Server seed revelado</dt>
-            <dd className="amount">{round.serverSeed}</dd>
+            <dt>Semilla revelada</dt>
+            <dd className="amount">{serverSeed}</dd>
           </>
         )}
       </dl>
-      {href && (
-        <Link to={href} className="verify-link">
-          Verificar
-        </Link>
-      )}
+      <Link
+        to={buildVerifyUrl({ game: "races", roundId, serverSeedHash, serverSeed })}
+        className="fairness-verify-link"
+      >
+        Verificar en el navegador →
+      </Link>
     </details>
   );
 }
