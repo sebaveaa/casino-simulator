@@ -68,6 +68,7 @@ function validate(
 function serverErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "network") return "No hay conexión con el servidor. Intenta de nuevo.";
+    if (error.code === "too_many_requests") return "Demasiados intentos. Espera unos segundos.";
     if (error.code === "conflict") return "Ese correo electrónico ya está registrado.";
     if (error.code === "unauthorized") return "Credenciales inválidas.";
     if (error.code === "invalid_request") return "Los datos ingresados no son válidos.";
